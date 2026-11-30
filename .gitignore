@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+*.spec
+.DS_Store
+Thumbs.db
+# 运行时导出与临时文件
+*.tmp
+examples/_generated/
