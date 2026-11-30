@@ -1,0 +1,41 @@
+name: build-windows
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Run tests (T01-T15)
+        run: python -m pytest
+      - name: Build onedir package
+        shell: pwsh
+        run: ./build_windows.ps1 -SkipTests
+      - name: Smoke test (offscreen launch)
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $exe = "dist/JianYuePaperDesigner/JianYuePaperDesigner.exe"
+          if (-not (Test-Path $exe)) { throw "未生成 exe" }
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) { throw "应用启动后立即退出，退出码 $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JianYuePaperDesigner-windows-x64
+          path: dist/JianYuePaperDesigner
+          retention-days: 14

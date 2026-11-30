@@ -1,0 +1,5915 @@
+{
+  "schema_version": "1.0",
+  "manifest_schema": "https://jianyue.local/schema/paper-layout-1.0.json",
+  "generator": "jypaper-designer 1.0.0",
+  "template_id": "jypaper-standard-v1",
+  "layout_revision": 1,
+  "layout_hash": "926dd2abf40d39d72039978c4d6ac8f7e6c28f3d2e29bf1e18fecce08372974e",
+  "pdf_sha256": "28d0857cfd24259d808c0bce79472b48e4ff565a3e1c3be09ad0f5ddad801211",
+  "pdf_file_name": "信号与系统_A卷.pdf",
+  "coordinate_system": "page_top_left_mm",
+  "page_count": 2,
+  "paper": {
+    "width_mm": 364.0,
+    "height_mm": 257.0
+  },
+  "total_score": 100.0,
+  "target_total_score": 100.0,
+  "score_summary": [
+    {
+      "kind": "single",
+      "label": "单选题",
+      "count": 15,
+      "score_per_question": 2.0,
+      "subtotal": 30.0
+    },
+    {
+      "kind": "fill",
+      "label": "填空",
+      "count": 5,
+      "score_per_question": 0.0,
+      "subtotal": 10.0
+    },
+    {
+      "kind": "calculation",
+      "label": "计算",
+      "count": 4,
+      "score_per_question": 0.0,
+      "subtotal": 60.0
+    }
+  ],
+  "font_families": [
+    "DroidSansFallback",
+    "NotoSansCJKsc-Regular"
+  ],
+  "counts": {
+    "page_count": 2,
+    "objective_questions": 15,
+    "subjective_questions": 9,
+    "objective_bubbles": 60,
+    "objective_question_anchors": 30,
+    "objective_row_anchors": 12,
+    "objective_rows": 1,
+    "page_corner_markers": 8,
+    "page_direction_markers": 2,
+    "student_id_rois": 110,
+    "student_id_markers": 24,
+    "subjective_boundary_markers": 24,
+    "subjective_boundaries": 12,
+    "markers_total": 100,
+    "total_score": 100.0
+  },
+  "warnings": [],
+  "pages": [
+    {
+      "page_index": 1,
+      "width_mm": 364.0,
+      "height_mm": 257.0,
+      "page_frame": {
+        "x": 36.0,
+        "y": 14.0,
+        "w": 316.0,
+        "h": 232.0
+      },
+      "divider": {
+        "x": 194.0,
+        "y1": 14.0,
+        "y2": 246.0
+      },
+      "seal": {
+        "side": "left",
+        "line_x": 30.0
+      },
+      "columns": [
+        {
+          "column_id": "p1-L",
+          "side": "L",
+          "rect": {
+            "x": 36.0,
+            "y": 14.0,
+            "w": 158.0,
+            "h": 232.0
+          }
+        },
+        {
+          "column_id": "p1-R",
+          "side": "R",
+          "rect": {
+            "x": 194.0,
+            "y": 14.0,
+            "w": 158.0,
+            "h": 232.0
+          }
+        }
+      ],
+      "markers": [
+        {
+          "id": "p1-global-tl",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "page",
+          "owner_id": "p1",
+          "rect": {
+            "x": 5.5,
+            "y": 5.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            8.0,
+            8.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-global-tr",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "page",
+          "owner_id": "p1",
+          "rect": {
+            "x": 353.5,
+            "y": 5.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            356.0,
+            8.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-global-bl",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "page",
+          "owner_id": "p1",
+          "rect": {
+            "x": 5.5,
+            "y": 246.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            8.0,
+            249.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-global-br",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "page",
+          "owner_id": "p1",
+          "rect": {
+            "x": 353.5,
+            "y": 246.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            356.0,
+            249.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-dir",
+          "role": "page_direction",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "page",
+          "owner_id": "p1",
+          "rect": {
+            "x": 13.0,
+            "y": 5.5,
+            "w": 2.5,
+            "h": 5.0
+          },
+          "center": [
+            14.25,
+            8.0
+          ],
+          "search_tolerance_mm": 1.5,
+          "subrole": "direction"
+        },
+        {
+          "id": "p1-sid-corner-tl",
+          "role": "student_id_corner_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.0,
+            "y": 17.0,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            124.0,
+            18.25
+          ],
+          "search_tolerance_mm": 1.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-sid-corner-tr",
+          "role": "student_id_corner_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 187.5,
+            "y": 17.0,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            189.5,
+            18.25
+          ],
+          "search_tolerance_mm": 1.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-sid-corner-bl",
+          "role": "student_id_corner_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.0,
+            "y": 69.5,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            124.0,
+            70.75
+          ],
+          "search_tolerance_mm": 1.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-sid-corner-br",
+          "role": "student_id_corner_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 187.5,
+            "y": 69.5,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            189.5,
+            70.75
+          ],
+          "search_tolerance_mm": 1.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p1-sid-L-v0",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 30.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            31.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 0
+        },
+        {
+          "id": "p1-sid-R-v0",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 30.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            31.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 0
+        },
+        {
+          "id": "p1-sid-L-v1",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 34.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            35.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 1
+        },
+        {
+          "id": "p1-sid-R-v1",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 34.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            35.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 1
+        },
+        {
+          "id": "p1-sid-L-v2",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 38.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            39.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 2
+        },
+        {
+          "id": "p1-sid-R-v2",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 38.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            39.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 2
+        },
+        {
+          "id": "p1-sid-L-v3",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 42.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            43.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 3
+        },
+        {
+          "id": "p1-sid-R-v3",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 42.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            43.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 3
+        },
+        {
+          "id": "p1-sid-L-v4",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 46.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            47.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 4
+        },
+        {
+          "id": "p1-sid-R-v4",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 46.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            47.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 4
+        },
+        {
+          "id": "p1-sid-L-v5",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 50.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            51.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 5
+        },
+        {
+          "id": "p1-sid-R-v5",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 50.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            51.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 5
+        },
+        {
+          "id": "p1-sid-L-v6",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 54.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            55.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 6
+        },
+        {
+          "id": "p1-sid-R-v6",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 54.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            55.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 6
+        },
+        {
+          "id": "p1-sid-L-v7",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 58.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            59.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 7
+        },
+        {
+          "id": "p1-sid-R-v7",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 58.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            59.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 7
+        },
+        {
+          "id": "p1-sid-L-v8",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 62.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            63.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 8
+        },
+        {
+          "id": "p1-sid-R-v8",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 62.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            63.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 8
+        },
+        {
+          "id": "p1-sid-L-v9",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 122.5,
+            "y": 66.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            124.0,
+            67.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "digit_row",
+          "option_index": 9
+        },
+        {
+          "id": "p1-sid-R-v9",
+          "role": "student_id_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "student_id",
+          "owner_id": "p1-sid",
+          "rect": {
+            "x": 188.0,
+            "y": 66.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            189.5,
+            67.5
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "digit_row",
+          "option_index": 9
+        },
+        {
+          "id": "row-01-L-top",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 39.8,
+            "y": 118.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            41.3,
+            119.5
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "top"
+        },
+        {
+          "id": "row-01-R-top",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 187.2,
+            "y": 118.75,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            188.7,
+            119.5
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "top"
+        },
+        {
+          "id": "row-01-L-opt0",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 39.8,
+            "y": 125.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            41.3,
+            126.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "option",
+          "option_index": 0
+        },
+        {
+          "id": "row-01-R-opt0",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 187.2,
+            "y": 125.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            188.7,
+            126.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "option",
+          "option_index": 0
+        },
+        {
+          "id": "row-01-L-opt1",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 39.8,
+            "y": 129.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            41.3,
+            130.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "option",
+          "option_index": 1
+        },
+        {
+          "id": "row-01-R-opt1",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 187.2,
+            "y": 129.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            188.7,
+            130.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "option",
+          "option_index": 1
+        },
+        {
+          "id": "row-01-L-opt2",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 39.8,
+            "y": 133.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            41.3,
+            134.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "option",
+          "option_index": 2
+        },
+        {
+          "id": "row-01-R-opt2",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 187.2,
+            "y": 133.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            188.7,
+            134.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "option",
+          "option_index": 2
+        },
+        {
+          "id": "row-01-L-opt3",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 39.8,
+            "y": 137.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            41.3,
+            138.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "option",
+          "option_index": 3
+        },
+        {
+          "id": "row-01-R-opt3",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 187.2,
+            "y": 137.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            188.7,
+            138.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "option",
+          "option_index": 3
+        },
+        {
+          "id": "row-01-L-bot",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 39.8,
+            "y": 139.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            41.3,
+            140.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "bottom"
+        },
+        {
+          "id": "row-01-R-bot",
+          "role": "objective_row_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_row",
+          "owner_id": "row-01",
+          "rect": {
+            "x": 187.2,
+            "y": 139.25,
+            "w": 3.0,
+            "h": 1.5
+          },
+          "center": [
+            188.7,
+            140.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "bottom"
+        },
+        {
+          "id": "q-dbbeebd1e171-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-dbbeebd1e171",
+          "rect": {
+            "x": 44.95,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            45.55,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-dbbeebd1e171-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-dbbeebd1e171",
+          "rect": {
+            "x": 49.25,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            49.85,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-8a4d781a460b-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-8a4d781a460b",
+          "rect": {
+            "x": 51.75,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            52.35,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-8a4d781a460b-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-8a4d781a460b",
+          "rect": {
+            "x": 56.05,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            56.65,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-321064dc152e-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-321064dc152e",
+          "rect": {
+            "x": 58.55,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            59.15,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-321064dc152e-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-321064dc152e",
+          "rect": {
+            "x": 62.85,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            63.45,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-e85512fa4146-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-e85512fa4146",
+          "rect": {
+            "x": 65.35,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            65.95,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-e85512fa4146-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-e85512fa4146",
+          "rect": {
+            "x": 69.65,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            70.25,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-0719ff8f6148-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-0719ff8f6148",
+          "rect": {
+            "x": 72.15,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            72.75,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-0719ff8f6148-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-0719ff8f6148",
+          "rect": {
+            "x": 76.45,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            77.05,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-7171c5ada8fe-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-7171c5ada8fe",
+          "rect": {
+            "x": 80.75,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            81.35,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-7171c5ada8fe-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-7171c5ada8fe",
+          "rect": {
+            "x": 85.05,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            85.65,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-c31f805095da-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-c31f805095da",
+          "rect": {
+            "x": 87.55,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            88.15,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-c31f805095da-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-c31f805095da",
+          "rect": {
+            "x": 91.85,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            92.45,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-6cec1e979a46-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-6cec1e979a46",
+          "rect": {
+            "x": 94.35,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            94.95,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-6cec1e979a46-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-6cec1e979a46",
+          "rect": {
+            "x": 98.65,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            99.25,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-a52992b37ee7-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-a52992b37ee7",
+          "rect": {
+            "x": 101.15,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            101.75,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-a52992b37ee7-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-a52992b37ee7",
+          "rect": {
+            "x": 105.45,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            106.05,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-64aa84af6bf0-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-64aa84af6bf0",
+          "rect": {
+            "x": 107.95,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            108.55,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-64aa84af6bf0-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-64aa84af6bf0",
+          "rect": {
+            "x": 112.25,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            112.85,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-619fb4db1a95-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-619fb4db1a95",
+          "rect": {
+            "x": 116.55,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            117.15,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-619fb4db1a95-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-619fb4db1a95",
+          "rect": {
+            "x": 120.85,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            121.45,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-826601b503e0-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-826601b503e0",
+          "rect": {
+            "x": 123.35,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            123.95,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-826601b503e0-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-826601b503e0",
+          "rect": {
+            "x": 127.65,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            128.25,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-d2fc5d69640c-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-d2fc5d69640c",
+          "rect": {
+            "x": 130.15,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            130.75,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-d2fc5d69640c-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-d2fc5d69640c",
+          "rect": {
+            "x": 134.45,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            135.05,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-11ba75b49cf2-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-11ba75b49cf2",
+          "rect": {
+            "x": 136.95,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            137.55,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-11ba75b49cf2-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-11ba75b49cf2",
+          "rect": {
+            "x": 141.25,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            141.85,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-0413dd683bfb-left",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-0413dd683bfb",
+          "rect": {
+            "x": 143.75,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            144.35,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "left",
+          "subrole": "question_column"
+        },
+        {
+          "id": "q-0413dd683bfb-right",
+          "role": "objective_question_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "objective_question",
+          "owner_id": "q-0413dd683bfb",
+          "rect": {
+            "x": 148.05,
+            "y": 119.0,
+            "w": 1.2,
+            "h": 1.6
+          },
+          "center": [
+            148.65,
+            119.8
+          ],
+          "search_tolerance_mm": 0.8,
+          "side": "right",
+          "subrole": "question_column"
+        },
+        {
+          "id": "b-top-q-bef81b493751-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-top-q-bef81b493751",
+          "rect": {
+            "x": 37.5,
+            "y": 143.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            39.5,
+            145.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-top-q-bef81b493751-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-top-q-bef81b493751",
+          "rect": {
+            "x": 188.5,
+            "y": 143.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            190.5,
+            145.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-bef81b493751-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-bef81b493751",
+          "rect": {
+            "x": 37.5,
+            "y": 165.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            39.5,
+            167.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-bef81b493751-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-bef81b493751",
+          "rect": {
+            "x": 188.5,
+            "y": 165.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            190.5,
+            167.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-73ad1e323e02-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-73ad1e323e02",
+          "rect": {
+            "x": 37.5,
+            "y": 187.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            39.5,
+            189.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-73ad1e323e02-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-73ad1e323e02",
+          "rect": {
+            "x": 188.5,
+            "y": 187.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            190.5,
+            189.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-131529ae5704-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-131529ae5704",
+          "rect": {
+            "x": 37.5,
+            "y": 209.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            39.5,
+            211.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-131529ae5704-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-131529ae5704",
+          "rect": {
+            "x": 188.5,
+            "y": 209.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            190.5,
+            211.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-8563e6baeada-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-8563e6baeada",
+          "rect": {
+            "x": 37.5,
+            "y": 231.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            39.5,
+            233.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-8563e6baeada-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-8563e6baeada",
+          "rect": {
+            "x": 188.5,
+            "y": 231.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            190.5,
+            233.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-top-q-fba88d908e5a-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-top-q-fba88d908e5a",
+          "rect": {
+            "x": 195.5,
+            "y": 14.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            197.5,
+            16.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-top-q-fba88d908e5a-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-top-q-fba88d908e5a",
+          "rect": {
+            "x": 346.5,
+            "y": 14.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            348.5,
+            16.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-fba88d908e5a-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-fba88d908e5a",
+          "rect": {
+            "x": 195.5,
+            "y": 36.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            197.5,
+            38.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-fba88d908e5a-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-fba88d908e5a",
+          "rect": {
+            "x": 346.5,
+            "y": 36.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            348.5,
+            38.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-9cc52a07697d-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-9cc52a07697d",
+          "rect": {
+            "x": 195.5,
+            "y": 96.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            197.5,
+            98.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-9cc52a07697d-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-9cc52a07697d",
+          "rect": {
+            "x": 346.5,
+            "y": 96.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            348.5,
+            98.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-35f287ad7147-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-35f287ad7147",
+          "rect": {
+            "x": 195.5,
+            "y": 166.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            197.5,
+            168.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-35f287ad7147-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 1,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-35f287ad7147",
+          "rect": {
+            "x": 346.5,
+            "y": 166.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            348.5,
+            168.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        }
+      ],
+      "objective_rows": [
+        {
+          "id": "row-01",
+          "page_index": 1,
+          "column_id": "p1-L",
+          "rect": {
+            "x": 38.3,
+            "y": 118.0,
+            "w": 153.4,
+            "h": 23.0
+          },
+          "option_labels": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "option_center_y": [
+            126.0,
+            130.0,
+            134.0,
+            138.0
+          ],
+          "question_ids": [
+            "q-dbbeebd1e171",
+            "q-8a4d781a460b",
+            "q-321064dc152e",
+            "q-e85512fa4146",
+            "q-0719ff8f6148",
+            "q-7171c5ada8fe",
+            "q-c31f805095da",
+            "q-6cec1e979a46",
+            "q-a52992b37ee7",
+            "q-64aa84af6bf0",
+            "q-619fb4db1a95",
+            "q-826601b503e0",
+            "q-d2fc5d69640c",
+            "q-11ba75b49cf2",
+            "q-0413dd683bfb"
+          ],
+          "marker_ids": [
+            "row-01-L-top",
+            "row-01-R-top",
+            "row-01-L-opt0",
+            "row-01-R-opt0",
+            "row-01-L-opt1",
+            "row-01-R-opt1",
+            "row-01-L-opt2",
+            "row-01-R-opt2",
+            "row-01-L-opt3",
+            "row-01-R-opt3",
+            "row-01-L-bot",
+            "row-01-R-bot"
+          ],
+          "top_marker_ids": [
+            "row-01-L-top",
+            "row-01-R-top"
+          ],
+          "bottom_marker_ids": [
+            "row-01-L-bot",
+            "row-01-R-bot"
+          ],
+          "option_marker_ids": [
+            [
+              "row-01-L-opt0",
+              "row-01-R-opt0"
+            ],
+            [
+              "row-01-L-opt1",
+              "row-01-R-opt1"
+            ],
+            [
+              "row-01-L-opt2",
+              "row-01-R-opt2"
+            ],
+            [
+              "row-01-L-opt3",
+              "row-01-R-opt3"
+            ]
+          ]
+        }
+      ],
+      "boundaries": [
+        {
+          "id": "b-top-q-bef81b493751",
+          "page_index": 1,
+          "column_id": "p1-L",
+          "y": 145.0,
+          "segments": [
+            {
+              "x1": 43.0,
+              "y1": 145.0,
+              "x2": 187.0,
+              "y2": 145.0
+            }
+          ],
+          "above_question_id": null,
+          "below_question_id": "q-bef81b493751",
+          "marker_ids": [
+            "b-top-q-bef81b493751-L",
+            "b-top-q-bef81b493751-R"
+          ],
+          "shared": false
+        },
+        {
+          "id": "b-bot-q-bef81b493751",
+          "page_index": 1,
+          "column_id": "p1-L",
+          "y": 167.0,
+          "segments": [
+            {
+              "x1": 43.0,
+              "y1": 167.0,
+              "x2": 187.0,
+              "y2": 167.0
+            }
+          ],
+          "above_question_id": "q-bef81b493751",
+          "below_question_id": "q-73ad1e323e02",
+          "marker_ids": [
+            "b-bot-q-bef81b493751-L",
+            "b-bot-q-bef81b493751-R"
+          ],
+          "shared": true
+        },
+        {
+          "id": "b-bot-q-73ad1e323e02",
+          "page_index": 1,
+          "column_id": "p1-L",
+          "y": 189.0,
+          "segments": [
+            {
+              "x1": 43.0,
+              "y1": 189.0,
+              "x2": 187.0,
+              "y2": 189.0
+            }
+          ],
+          "above_question_id": "q-73ad1e323e02",
+          "below_question_id": "q-131529ae5704",
+          "marker_ids": [
+            "b-bot-q-73ad1e323e02-L",
+            "b-bot-q-73ad1e323e02-R"
+          ],
+          "shared": true
+        },
+        {
+          "id": "b-bot-q-131529ae5704",
+          "page_index": 1,
+          "column_id": "p1-L",
+          "y": 211.0,
+          "segments": [
+            {
+              "x1": 43.0,
+              "y1": 211.0,
+              "x2": 187.0,
+              "y2": 211.0
+            }
+          ],
+          "above_question_id": "q-131529ae5704",
+          "below_question_id": "q-8563e6baeada",
+          "marker_ids": [
+            "b-bot-q-131529ae5704-L",
+            "b-bot-q-131529ae5704-R"
+          ],
+          "shared": true
+        },
+        {
+          "id": "b-bot-q-8563e6baeada",
+          "page_index": 1,
+          "column_id": "p1-L",
+          "y": 233.0,
+          "segments": [
+            {
+              "x1": 43.0,
+              "y1": 233.0,
+              "x2": 187.0,
+              "y2": 233.0
+            }
+          ],
+          "above_question_id": "q-8563e6baeada",
+          "below_question_id": null,
+          "marker_ids": [
+            "b-bot-q-8563e6baeada-L",
+            "b-bot-q-8563e6baeada-R"
+          ],
+          "shared": false
+        },
+        {
+          "id": "b-top-q-fba88d908e5a",
+          "page_index": 1,
+          "column_id": "p1-R",
+          "y": 16.0,
+          "segments": [
+            {
+              "x1": 201.0,
+              "y1": 16.0,
+              "x2": 345.0,
+              "y2": 16.0
+            }
+          ],
+          "above_question_id": null,
+          "below_question_id": "q-fba88d908e5a",
+          "marker_ids": [
+            "b-top-q-fba88d908e5a-L",
+            "b-top-q-fba88d908e5a-R"
+          ],
+          "shared": false
+        },
+        {
+          "id": "b-bot-q-fba88d908e5a",
+          "page_index": 1,
+          "column_id": "p1-R",
+          "y": 38.0,
+          "segments": [
+            {
+              "x1": 201.0,
+              "y1": 38.0,
+              "x2": 345.0,
+              "y2": 38.0
+            }
+          ],
+          "above_question_id": "q-fba88d908e5a",
+          "below_question_id": "q-9cc52a07697d",
+          "marker_ids": [
+            "b-bot-q-fba88d908e5a-L",
+            "b-bot-q-fba88d908e5a-R"
+          ],
+          "shared": true
+        },
+        {
+          "id": "b-bot-q-9cc52a07697d",
+          "page_index": 1,
+          "column_id": "p1-R",
+          "y": 98.0,
+          "segments": [
+            {
+              "x1": 201.0,
+              "y1": 98.0,
+              "x2": 345.0,
+              "y2": 98.0
+            }
+          ],
+          "above_question_id": "q-9cc52a07697d",
+          "below_question_id": "q-35f287ad7147",
+          "marker_ids": [
+            "b-bot-q-9cc52a07697d-L",
+            "b-bot-q-9cc52a07697d-R"
+          ],
+          "shared": true
+        },
+        {
+          "id": "b-bot-q-35f287ad7147",
+          "page_index": 1,
+          "column_id": "p1-R",
+          "y": 168.0,
+          "segments": [
+            {
+              "x1": 201.0,
+              "y1": 168.0,
+              "x2": 345.0,
+              "y2": 168.0
+            }
+          ],
+          "above_question_id": "q-35f287ad7147",
+          "below_question_id": null,
+          "marker_ids": [
+            "b-bot-q-35f287ad7147-L",
+            "b-bot-q-35f287ad7147-R"
+          ],
+          "shared": false
+        }
+      ],
+      "student_id_region": {
+        "page_index": 1,
+        "column_id": "p1-L",
+        "rect": {
+          "x": 121.5,
+          "y": 17.0,
+          "w": 70.5,
+          "h": 58.0
+        },
+        "digits": 11,
+        "handwrite_row": true,
+        "column_pitch_mm": 5.5,
+        "row_pitch_mm": 4.0,
+        "bubble_size_mm": [
+          4.0,
+          2.5
+        ],
+        "column_centers": [
+          129.25,
+          134.75,
+          140.25,
+          145.75,
+          151.25,
+          156.75,
+          162.25,
+          167.75,
+          173.25,
+          178.75,
+          184.25
+        ],
+        "row_centers": [
+          31.5,
+          35.5,
+          39.5,
+          43.5,
+          47.5,
+          51.5,
+          55.5,
+          59.5,
+          63.5,
+          67.5
+        ],
+        "handwrite_rects": [
+          {
+            "x": 127.25,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 132.75,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 138.25,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 143.75,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 149.25,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 154.75,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 160.25,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 165.75,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 171.25,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 176.75,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          },
+          {
+            "x": 182.25,
+            "y": 24.7,
+            "w": 4.0,
+            "h": 4.6
+          }
+        ],
+        "bubbles": [
+          {
+            "value": "0",
+            "digit_index": 1,
+            "row_index": 0,
+            "rect": {
+              "x": 127.25,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 1,
+            "row_index": 1,
+            "rect": {
+              "x": 127.25,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 1,
+            "row_index": 2,
+            "rect": {
+              "x": 127.25,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 1,
+            "row_index": 3,
+            "rect": {
+              "x": 127.25,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 1,
+            "row_index": 4,
+            "rect": {
+              "x": 127.25,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 1,
+            "row_index": 5,
+            "rect": {
+              "x": 127.25,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 1,
+            "row_index": 6,
+            "rect": {
+              "x": 127.25,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 1,
+            "row_index": 7,
+            "rect": {
+              "x": 127.25,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 1,
+            "row_index": 8,
+            "rect": {
+              "x": 127.25,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 1,
+            "row_index": 9,
+            "rect": {
+              "x": 127.25,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              129.25,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 2,
+            "row_index": 0,
+            "rect": {
+              "x": 132.75,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 2,
+            "row_index": 1,
+            "rect": {
+              "x": 132.75,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 2,
+            "row_index": 2,
+            "rect": {
+              "x": 132.75,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 2,
+            "row_index": 3,
+            "rect": {
+              "x": 132.75,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 2,
+            "row_index": 4,
+            "rect": {
+              "x": 132.75,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 2,
+            "row_index": 5,
+            "rect": {
+              "x": 132.75,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 2,
+            "row_index": 6,
+            "rect": {
+              "x": 132.75,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 2,
+            "row_index": 7,
+            "rect": {
+              "x": 132.75,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 2,
+            "row_index": 8,
+            "rect": {
+              "x": 132.75,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 2,
+            "row_index": 9,
+            "rect": {
+              "x": 132.75,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              134.75,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 3,
+            "row_index": 0,
+            "rect": {
+              "x": 138.25,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 3,
+            "row_index": 1,
+            "rect": {
+              "x": 138.25,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 3,
+            "row_index": 2,
+            "rect": {
+              "x": 138.25,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 3,
+            "row_index": 3,
+            "rect": {
+              "x": 138.25,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 3,
+            "row_index": 4,
+            "rect": {
+              "x": 138.25,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 3,
+            "row_index": 5,
+            "rect": {
+              "x": 138.25,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 3,
+            "row_index": 6,
+            "rect": {
+              "x": 138.25,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 3,
+            "row_index": 7,
+            "rect": {
+              "x": 138.25,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 3,
+            "row_index": 8,
+            "rect": {
+              "x": 138.25,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 3,
+            "row_index": 9,
+            "rect": {
+              "x": 138.25,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              140.25,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 4,
+            "row_index": 0,
+            "rect": {
+              "x": 143.75,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 4,
+            "row_index": 1,
+            "rect": {
+              "x": 143.75,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 4,
+            "row_index": 2,
+            "rect": {
+              "x": 143.75,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 4,
+            "row_index": 3,
+            "rect": {
+              "x": 143.75,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 4,
+            "row_index": 4,
+            "rect": {
+              "x": 143.75,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 4,
+            "row_index": 5,
+            "rect": {
+              "x": 143.75,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 4,
+            "row_index": 6,
+            "rect": {
+              "x": 143.75,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 4,
+            "row_index": 7,
+            "rect": {
+              "x": 143.75,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 4,
+            "row_index": 8,
+            "rect": {
+              "x": 143.75,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 4,
+            "row_index": 9,
+            "rect": {
+              "x": 143.75,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              145.75,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 5,
+            "row_index": 0,
+            "rect": {
+              "x": 149.25,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 5,
+            "row_index": 1,
+            "rect": {
+              "x": 149.25,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 5,
+            "row_index": 2,
+            "rect": {
+              "x": 149.25,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 5,
+            "row_index": 3,
+            "rect": {
+              "x": 149.25,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 5,
+            "row_index": 4,
+            "rect": {
+              "x": 149.25,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 5,
+            "row_index": 5,
+            "rect": {
+              "x": 149.25,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 5,
+            "row_index": 6,
+            "rect": {
+              "x": 149.25,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 5,
+            "row_index": 7,
+            "rect": {
+              "x": 149.25,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 5,
+            "row_index": 8,
+            "rect": {
+              "x": 149.25,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 5,
+            "row_index": 9,
+            "rect": {
+              "x": 149.25,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              151.25,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 6,
+            "row_index": 0,
+            "rect": {
+              "x": 154.75,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 6,
+            "row_index": 1,
+            "rect": {
+              "x": 154.75,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 6,
+            "row_index": 2,
+            "rect": {
+              "x": 154.75,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 6,
+            "row_index": 3,
+            "rect": {
+              "x": 154.75,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 6,
+            "row_index": 4,
+            "rect": {
+              "x": 154.75,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 6,
+            "row_index": 5,
+            "rect": {
+              "x": 154.75,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 6,
+            "row_index": 6,
+            "rect": {
+              "x": 154.75,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 6,
+            "row_index": 7,
+            "rect": {
+              "x": 154.75,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 6,
+            "row_index": 8,
+            "rect": {
+              "x": 154.75,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 6,
+            "row_index": 9,
+            "rect": {
+              "x": 154.75,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              156.75,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 7,
+            "row_index": 0,
+            "rect": {
+              "x": 160.25,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 7,
+            "row_index": 1,
+            "rect": {
+              "x": 160.25,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 7,
+            "row_index": 2,
+            "rect": {
+              "x": 160.25,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 7,
+            "row_index": 3,
+            "rect": {
+              "x": 160.25,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 7,
+            "row_index": 4,
+            "rect": {
+              "x": 160.25,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 7,
+            "row_index": 5,
+            "rect": {
+              "x": 160.25,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 7,
+            "row_index": 6,
+            "rect": {
+              "x": 160.25,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 7,
+            "row_index": 7,
+            "rect": {
+              "x": 160.25,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 7,
+            "row_index": 8,
+            "rect": {
+              "x": 160.25,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 7,
+            "row_index": 9,
+            "rect": {
+              "x": 160.25,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              162.25,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 8,
+            "row_index": 0,
+            "rect": {
+              "x": 165.75,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 8,
+            "row_index": 1,
+            "rect": {
+              "x": 165.75,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 8,
+            "row_index": 2,
+            "rect": {
+              "x": 165.75,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 8,
+            "row_index": 3,
+            "rect": {
+              "x": 165.75,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 8,
+            "row_index": 4,
+            "rect": {
+              "x": 165.75,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 8,
+            "row_index": 5,
+            "rect": {
+              "x": 165.75,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 8,
+            "row_index": 6,
+            "rect": {
+              "x": 165.75,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 8,
+            "row_index": 7,
+            "rect": {
+              "x": 165.75,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 8,
+            "row_index": 8,
+            "rect": {
+              "x": 165.75,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 8,
+            "row_index": 9,
+            "rect": {
+              "x": 165.75,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              167.75,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 9,
+            "row_index": 0,
+            "rect": {
+              "x": 171.25,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 9,
+            "row_index": 1,
+            "rect": {
+              "x": 171.25,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 9,
+            "row_index": 2,
+            "rect": {
+              "x": 171.25,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 9,
+            "row_index": 3,
+            "rect": {
+              "x": 171.25,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 9,
+            "row_index": 4,
+            "rect": {
+              "x": 171.25,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 9,
+            "row_index": 5,
+            "rect": {
+              "x": 171.25,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 9,
+            "row_index": 6,
+            "rect": {
+              "x": 171.25,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 9,
+            "row_index": 7,
+            "rect": {
+              "x": 171.25,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 9,
+            "row_index": 8,
+            "rect": {
+              "x": 171.25,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 9,
+            "row_index": 9,
+            "rect": {
+              "x": 171.25,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              173.25,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 10,
+            "row_index": 0,
+            "rect": {
+              "x": 176.75,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 10,
+            "row_index": 1,
+            "rect": {
+              "x": 176.75,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 10,
+            "row_index": 2,
+            "rect": {
+              "x": 176.75,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 10,
+            "row_index": 3,
+            "rect": {
+              "x": 176.75,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 10,
+            "row_index": 4,
+            "rect": {
+              "x": 176.75,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 10,
+            "row_index": 5,
+            "rect": {
+              "x": 176.75,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 10,
+            "row_index": 6,
+            "rect": {
+              "x": 176.75,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 10,
+            "row_index": 7,
+            "rect": {
+              "x": 176.75,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 10,
+            "row_index": 8,
+            "rect": {
+              "x": 176.75,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 10,
+            "row_index": 9,
+            "rect": {
+              "x": 176.75,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              178.75,
+              67.5
+            ]
+          },
+          {
+            "value": "0",
+            "digit_index": 11,
+            "row_index": 0,
+            "rect": {
+              "x": 182.25,
+              "y": 30.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              31.5
+            ]
+          },
+          {
+            "value": "1",
+            "digit_index": 11,
+            "row_index": 1,
+            "rect": {
+              "x": 182.25,
+              "y": 34.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              35.5
+            ]
+          },
+          {
+            "value": "2",
+            "digit_index": 11,
+            "row_index": 2,
+            "rect": {
+              "x": 182.25,
+              "y": 38.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              39.5
+            ]
+          },
+          {
+            "value": "3",
+            "digit_index": 11,
+            "row_index": 3,
+            "rect": {
+              "x": 182.25,
+              "y": 42.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              43.5
+            ]
+          },
+          {
+            "value": "4",
+            "digit_index": 11,
+            "row_index": 4,
+            "rect": {
+              "x": 182.25,
+              "y": 46.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              47.5
+            ]
+          },
+          {
+            "value": "5",
+            "digit_index": 11,
+            "row_index": 5,
+            "rect": {
+              "x": 182.25,
+              "y": 50.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              51.5
+            ]
+          },
+          {
+            "value": "6",
+            "digit_index": 11,
+            "row_index": 6,
+            "rect": {
+              "x": 182.25,
+              "y": 54.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              55.5
+            ]
+          },
+          {
+            "value": "7",
+            "digit_index": 11,
+            "row_index": 7,
+            "rect": {
+              "x": 182.25,
+              "y": 58.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              59.5
+            ]
+          },
+          {
+            "value": "8",
+            "digit_index": 11,
+            "row_index": 8,
+            "rect": {
+              "x": 182.25,
+              "y": 62.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              63.5
+            ]
+          },
+          {
+            "value": "9",
+            "digit_index": 11,
+            "row_index": 9,
+            "rect": {
+              "x": 182.25,
+              "y": 66.25,
+              "w": 4.0,
+              "h": 2.5
+            },
+            "center": [
+              184.25,
+              67.5
+            ]
+          }
+        ],
+        "marker_ids": [
+          "p1-sid-corner-tl",
+          "p1-sid-corner-tr",
+          "p1-sid-corner-bl",
+          "p1-sid-corner-br",
+          "p1-sid-L-v0",
+          "p1-sid-R-v0",
+          "p1-sid-L-v1",
+          "p1-sid-R-v1",
+          "p1-sid-L-v2",
+          "p1-sid-R-v2",
+          "p1-sid-L-v3",
+          "p1-sid-R-v3",
+          "p1-sid-L-v4",
+          "p1-sid-R-v4",
+          "p1-sid-L-v5",
+          "p1-sid-R-v5",
+          "p1-sid-L-v6",
+          "p1-sid-R-v6",
+          "p1-sid-L-v7",
+          "p1-sid-R-v7",
+          "p1-sid-L-v8",
+          "p1-sid-R-v8",
+          "p1-sid-L-v9",
+          "p1-sid-R-v9"
+        ],
+        "corner_marker_ids": [
+          "p1-sid-corner-tl",
+          "p1-sid-corner-tr",
+          "p1-sid-corner-bl",
+          "p1-sid-corner-br"
+        ],
+        "row_marker_ids": [
+          "p1-sid-L-v0",
+          "p1-sid-R-v0",
+          "p1-sid-L-v1",
+          "p1-sid-R-v1",
+          "p1-sid-L-v2",
+          "p1-sid-R-v2",
+          "p1-sid-L-v3",
+          "p1-sid-R-v3",
+          "p1-sid-L-v4",
+          "p1-sid-R-v4",
+          "p1-sid-L-v5",
+          "p1-sid-R-v5",
+          "p1-sid-L-v6",
+          "p1-sid-R-v6",
+          "p1-sid-L-v7",
+          "p1-sid-R-v7",
+          "p1-sid-L-v8",
+          "p1-sid-R-v8",
+          "p1-sid-L-v9",
+          "p1-sid-R-v9"
+        ]
+      },
+      "footer": "第 1 页，共 2 页",
+      "questions": [
+        {
+          "question_id": "q-dbbeebd1e171",
+          "number": 1,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 44.3,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-dbbeebd1e171-left",
+            "q-dbbeebd1e171-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 45.6,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                47.7,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 45.6,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                47.7,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 45.6,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                47.7,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 45.6,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                47.7,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-8a4d781a460b",
+          "number": 2,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 51.1,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-8a4d781a460b-left",
+            "q-8a4d781a460b-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 52.4,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                54.5,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 52.4,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                54.5,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 52.4,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                54.5,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 52.4,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                54.5,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-321064dc152e",
+          "number": 3,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 57.9,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-321064dc152e-left",
+            "q-321064dc152e-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 59.2,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                61.3,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 59.2,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                61.3,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 59.2,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                61.3,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 59.2,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                61.3,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-e85512fa4146",
+          "number": 4,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 64.7,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-e85512fa4146-left",
+            "q-e85512fa4146-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 66.0,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                68.1,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 66.0,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                68.1,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 66.0,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                68.1,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 66.0,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                68.1,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-0719ff8f6148",
+          "number": 5,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 71.5,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-0719ff8f6148-left",
+            "q-0719ff8f6148-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 72.8,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                74.9,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 72.8,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                74.9,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 72.8,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                74.9,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 72.8,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                74.9,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-7171c5ada8fe",
+          "number": 6,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 80.1,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-7171c5ada8fe-left",
+            "q-7171c5ada8fe-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 81.4,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                83.5,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 81.4,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                83.5,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 81.4,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                83.5,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 81.4,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                83.5,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-c31f805095da",
+          "number": 7,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 86.9,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-c31f805095da-left",
+            "q-c31f805095da-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 88.2,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                90.3,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 88.2,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                90.3,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 88.2,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                90.3,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 88.2,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                90.3,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-6cec1e979a46",
+          "number": 8,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 93.7,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-6cec1e979a46-left",
+            "q-6cec1e979a46-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 95.0,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                97.1,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 95.0,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                97.1,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 95.0,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                97.1,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 95.0,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                97.1,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-a52992b37ee7",
+          "number": 9,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 100.5,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-a52992b37ee7-left",
+            "q-a52992b37ee7-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 101.8,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                103.9,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 101.8,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                103.9,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 101.8,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                103.9,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 101.8,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                103.9,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-64aa84af6bf0",
+          "number": 10,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 107.3,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-64aa84af6bf0-left",
+            "q-64aa84af6bf0-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 108.6,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                110.7,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 108.6,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                110.7,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 108.6,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                110.7,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 108.6,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                110.7,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-619fb4db1a95",
+          "number": 11,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 115.9,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-619fb4db1a95-left",
+            "q-619fb4db1a95-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 117.2,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                119.3,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 117.2,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                119.3,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 117.2,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                119.3,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 117.2,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                119.3,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-826601b503e0",
+          "number": 12,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 122.7,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-826601b503e0-left",
+            "q-826601b503e0-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 124.0,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                126.1,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 124.0,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                126.1,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 124.0,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                126.1,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 124.0,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                126.1,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-d2fc5d69640c",
+          "number": 13,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 129.5,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-d2fc5d69640c-left",
+            "q-d2fc5d69640c-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 130.8,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                132.9,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 130.8,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                132.9,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 130.8,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                132.9,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 130.8,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                132.9,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-11ba75b49cf2",
+          "number": 14,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 136.3,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-11ba75b49cf2-left",
+            "q-11ba75b49cf2-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 137.6,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                139.7,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 137.6,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                139.7,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 137.6,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                139.7,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 137.6,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                139.7,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-0413dd683bfb",
+          "number": 15,
+          "type": "single_choice",
+          "kind": "single",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "row_id": "row-01",
+          "question_rect": {
+            "x": 143.1,
+            "y": 118.0,
+            "w": 6.8,
+            "h": 23.0
+          },
+          "marker_ids": [
+            "q-0413dd683bfb-left",
+            "q-0413dd683bfb-right"
+          ],
+          "bubbles": [
+            {
+              "value": "A",
+              "option_index": 0,
+              "rect": {
+                "x": 144.4,
+                "y": 124.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                146.5,
+                126.0
+              ]
+            },
+            {
+              "value": "B",
+              "option_index": 1,
+              "rect": {
+                "x": 144.4,
+                "y": 128.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                146.5,
+                130.0
+              ]
+            },
+            {
+              "value": "C",
+              "option_index": 2,
+              "rect": {
+                "x": 144.4,
+                "y": 132.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                146.5,
+                134.0
+              ]
+            },
+            {
+              "value": "D",
+              "option_index": 3,
+              "rect": {
+                "x": 144.4,
+                "y": 136.75,
+                "w": 4.2,
+                "h": 2.5
+              },
+              "center": [
+                146.5,
+                138.0
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "q-bef81b493751",
+          "number": 16,
+          "type": "fill_blank",
+          "kind": "fill",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "question_rect": {
+            "x": 43.0,
+            "y": 145.0,
+            "w": 144.0,
+            "h": 22.0
+          },
+          "header_rect": {
+            "x": 43.0,
+            "y": 145.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 51.0,
+            "y": 153.0,
+            "w": 128.0,
+            "h": 10.0
+          },
+          "top_boundary_id": "b-top-q-bef81b493751",
+          "bottom_boundary_id": "b-bot-q-bef81b493751",
+          "marker_ids": [
+            "b-top-q-bef81b493751-L",
+            "b-top-q-bef81b493751-R",
+            "b-bot-q-bef81b493751-L",
+            "b-bot-q-bef81b493751-R"
+          ]
+        },
+        {
+          "question_id": "q-73ad1e323e02",
+          "number": 17,
+          "type": "fill_blank",
+          "kind": "fill",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "question_rect": {
+            "x": 43.0,
+            "y": 167.0,
+            "w": 144.0,
+            "h": 22.0
+          },
+          "header_rect": {
+            "x": 43.0,
+            "y": 167.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 51.0,
+            "y": 175.0,
+            "w": 128.0,
+            "h": 10.0
+          },
+          "top_boundary_id": "b-bot-q-bef81b493751",
+          "bottom_boundary_id": "b-bot-q-73ad1e323e02",
+          "marker_ids": [
+            "b-bot-q-bef81b493751-L",
+            "b-bot-q-bef81b493751-R",
+            "b-bot-q-73ad1e323e02-L",
+            "b-bot-q-73ad1e323e02-R"
+          ]
+        },
+        {
+          "question_id": "q-131529ae5704",
+          "number": 18,
+          "type": "fill_blank",
+          "kind": "fill",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "question_rect": {
+            "x": 43.0,
+            "y": 189.0,
+            "w": 144.0,
+            "h": 22.0
+          },
+          "header_rect": {
+            "x": 43.0,
+            "y": 189.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 51.0,
+            "y": 197.0,
+            "w": 128.0,
+            "h": 10.0
+          },
+          "top_boundary_id": "b-bot-q-73ad1e323e02",
+          "bottom_boundary_id": "b-bot-q-131529ae5704",
+          "marker_ids": [
+            "b-bot-q-73ad1e323e02-L",
+            "b-bot-q-73ad1e323e02-R",
+            "b-bot-q-131529ae5704-L",
+            "b-bot-q-131529ae5704-R"
+          ]
+        },
+        {
+          "question_id": "q-8563e6baeada",
+          "number": 19,
+          "type": "fill_blank",
+          "kind": "fill",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-L",
+          "question_rect": {
+            "x": 43.0,
+            "y": 211.0,
+            "w": 144.0,
+            "h": 22.0
+          },
+          "header_rect": {
+            "x": 43.0,
+            "y": 211.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 51.0,
+            "y": 219.0,
+            "w": 128.0,
+            "h": 10.0
+          },
+          "top_boundary_id": "b-bot-q-131529ae5704",
+          "bottom_boundary_id": "b-bot-q-8563e6baeada",
+          "marker_ids": [
+            "b-bot-q-131529ae5704-L",
+            "b-bot-q-131529ae5704-R",
+            "b-bot-q-8563e6baeada-L",
+            "b-bot-q-8563e6baeada-R"
+          ]
+        },
+        {
+          "question_id": "q-fba88d908e5a",
+          "number": 20,
+          "type": "fill_blank",
+          "kind": "fill",
+          "score": 2.0,
+          "page_index": 1,
+          "column_id": "p1-R",
+          "question_rect": {
+            "x": 201.0,
+            "y": 16.0,
+            "w": 144.0,
+            "h": 22.0
+          },
+          "header_rect": {
+            "x": 201.0,
+            "y": 16.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 209.0,
+            "y": 24.0,
+            "w": 128.0,
+            "h": 10.0
+          },
+          "top_boundary_id": "b-top-q-fba88d908e5a",
+          "bottom_boundary_id": "b-bot-q-fba88d908e5a",
+          "marker_ids": [
+            "b-top-q-fba88d908e5a-L",
+            "b-top-q-fba88d908e5a-R",
+            "b-bot-q-fba88d908e5a-L",
+            "b-bot-q-fba88d908e5a-R"
+          ]
+        },
+        {
+          "question_id": "q-9cc52a07697d",
+          "number": 21,
+          "type": "calculation",
+          "kind": "calculation",
+          "score": 10.0,
+          "page_index": 1,
+          "column_id": "p1-R",
+          "question_rect": {
+            "x": 201.0,
+            "y": 38.0,
+            "w": 144.0,
+            "h": 60.0
+          },
+          "header_rect": {
+            "x": 201.0,
+            "y": 38.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 209.0,
+            "y": 46.0,
+            "w": 128.0,
+            "h": 48.0
+          },
+          "top_boundary_id": "b-bot-q-fba88d908e5a",
+          "bottom_boundary_id": "b-bot-q-9cc52a07697d",
+          "marker_ids": [
+            "b-bot-q-fba88d908e5a-L",
+            "b-bot-q-fba88d908e5a-R",
+            "b-bot-q-9cc52a07697d-L",
+            "b-bot-q-9cc52a07697d-R"
+          ]
+        },
+        {
+          "question_id": "q-35f287ad7147",
+          "number": 22,
+          "type": "calculation",
+          "kind": "calculation",
+          "score": 15.0,
+          "page_index": 1,
+          "column_id": "p1-R",
+          "question_rect": {
+            "x": 201.0,
+            "y": 98.0,
+            "w": 144.0,
+            "h": 70.0
+          },
+          "header_rect": {
+            "x": 201.0,
+            "y": 98.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 209.0,
+            "y": 106.0,
+            "w": 128.0,
+            "h": 58.0
+          },
+          "top_boundary_id": "b-bot-q-9cc52a07697d",
+          "bottom_boundary_id": "b-bot-q-35f287ad7147",
+          "marker_ids": [
+            "b-bot-q-9cc52a07697d-L",
+            "b-bot-q-9cc52a07697d-R",
+            "b-bot-q-35f287ad7147-L",
+            "b-bot-q-35f287ad7147-R"
+          ]
+        }
+      ]
+    },
+    {
+      "page_index": 2,
+      "width_mm": 364.0,
+      "height_mm": 257.0,
+      "page_frame": {
+        "x": 12.0,
+        "y": 14.0,
+        "w": 316.0,
+        "h": 232.0
+      },
+      "divider": {
+        "x": 170.0,
+        "y1": 14.0,
+        "y2": 246.0
+      },
+      "seal": {
+        "side": "right",
+        "line_x": 334.0
+      },
+      "columns": [
+        {
+          "column_id": "p2-L",
+          "side": "L",
+          "rect": {
+            "x": 12.0,
+            "y": 14.0,
+            "w": 158.0,
+            "h": 232.0
+          }
+        },
+        {
+          "column_id": "p2-R",
+          "side": "R",
+          "rect": {
+            "x": 170.0,
+            "y": 14.0,
+            "w": 158.0,
+            "h": 232.0
+          }
+        }
+      ],
+      "markers": [
+        {
+          "id": "p2-global-tl",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "page",
+          "owner_id": "p2",
+          "rect": {
+            "x": 5.5,
+            "y": 5.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            8.0,
+            8.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p2-global-tr",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "page",
+          "owner_id": "p2",
+          "rect": {
+            "x": 353.5,
+            "y": 5.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            356.0,
+            8.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p2-global-bl",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "page",
+          "owner_id": "p2",
+          "rect": {
+            "x": 5.5,
+            "y": 246.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            8.0,
+            249.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p2-global-br",
+          "role": "page_corner",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "page",
+          "owner_id": "p2",
+          "rect": {
+            "x": 353.5,
+            "y": 246.5,
+            "w": 5.0,
+            "h": 5.0
+          },
+          "center": [
+            356.0,
+            249.0
+          ],
+          "search_tolerance_mm": 2.0,
+          "subrole": "corner"
+        },
+        {
+          "id": "p2-dir",
+          "role": "page_direction",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "page",
+          "owner_id": "p2",
+          "rect": {
+            "x": 13.0,
+            "y": 5.5,
+            "w": 2.5,
+            "h": 5.0
+          },
+          "center": [
+            14.25,
+            8.0
+          ],
+          "search_tolerance_mm": 1.5,
+          "subrole": "direction"
+        },
+        {
+          "id": "b-top-q-5eff1ed5a03f-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "boundary",
+          "owner_id": "b-top-q-5eff1ed5a03f",
+          "rect": {
+            "x": 13.5,
+            "y": 14.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            15.5,
+            16.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-top-q-5eff1ed5a03f-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "boundary",
+          "owner_id": "b-top-q-5eff1ed5a03f",
+          "rect": {
+            "x": 164.5,
+            "y": 14.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            166.5,
+            16.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-5eff1ed5a03f-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-5eff1ed5a03f",
+          "rect": {
+            "x": 13.5,
+            "y": 94.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            15.5,
+            96.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-5eff1ed5a03f-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-5eff1ed5a03f",
+          "rect": {
+            "x": 164.5,
+            "y": 94.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            166.5,
+            96.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-2d4c33875956-L",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-2d4c33875956",
+          "rect": {
+            "x": 13.5,
+            "y": 184.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            15.5,
+            186.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "left",
+          "subrole": "boundary"
+        },
+        {
+          "id": "b-bot-q-2d4c33875956-R",
+          "role": "subjective_boundary_anchor",
+          "shape": "rect",
+          "page_index": 2,
+          "owner_type": "boundary",
+          "owner_id": "b-bot-q-2d4c33875956",
+          "rect": {
+            "x": 164.5,
+            "y": 184.75,
+            "w": 4.0,
+            "h": 2.5
+          },
+          "center": [
+            166.5,
+            186.0
+          ],
+          "search_tolerance_mm": 1.0,
+          "side": "right",
+          "subrole": "boundary"
+        }
+      ],
+      "objective_rows": [],
+      "boundaries": [
+        {
+          "id": "b-top-q-5eff1ed5a03f",
+          "page_index": 2,
+          "column_id": "p2-L",
+          "y": 16.0,
+          "segments": [
+            {
+              "x1": 19.0,
+              "y1": 16.0,
+              "x2": 163.0,
+              "y2": 16.0
+            }
+          ],
+          "above_question_id": null,
+          "below_question_id": "q-5eff1ed5a03f",
+          "marker_ids": [
+            "b-top-q-5eff1ed5a03f-L",
+            "b-top-q-5eff1ed5a03f-R"
+          ],
+          "shared": false
+        },
+        {
+          "id": "b-bot-q-5eff1ed5a03f",
+          "page_index": 2,
+          "column_id": "p2-L",
+          "y": 96.0,
+          "segments": [
+            {
+              "x1": 19.0,
+              "y1": 96.0,
+              "x2": 163.0,
+              "y2": 96.0
+            }
+          ],
+          "above_question_id": "q-5eff1ed5a03f",
+          "below_question_id": "q-2d4c33875956",
+          "marker_ids": [
+            "b-bot-q-5eff1ed5a03f-L",
+            "b-bot-q-5eff1ed5a03f-R"
+          ],
+          "shared": true
+        },
+        {
+          "id": "b-bot-q-2d4c33875956",
+          "page_index": 2,
+          "column_id": "p2-L",
+          "y": 186.0,
+          "segments": [
+            {
+              "x1": 19.0,
+              "y1": 186.0,
+              "x2": 163.0,
+              "y2": 186.0
+            }
+          ],
+          "above_question_id": "q-2d4c33875956",
+          "below_question_id": null,
+          "marker_ids": [
+            "b-bot-q-2d4c33875956-L",
+            "b-bot-q-2d4c33875956-R"
+          ],
+          "shared": false
+        }
+      ],
+      "student_id_region": null,
+      "footer": "第 2 页，共 2 页",
+      "questions": [
+        {
+          "question_id": "q-5eff1ed5a03f",
+          "number": 23,
+          "type": "calculation",
+          "kind": "calculation",
+          "score": 15.0,
+          "page_index": 2,
+          "column_id": "p2-L",
+          "question_rect": {
+            "x": 19.0,
+            "y": 16.0,
+            "w": 144.0,
+            "h": 80.0
+          },
+          "header_rect": {
+            "x": 19.0,
+            "y": 16.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 27.0,
+            "y": 24.0,
+            "w": 128.0,
+            "h": 68.0
+          },
+          "top_boundary_id": "b-top-q-5eff1ed5a03f",
+          "bottom_boundary_id": "b-bot-q-5eff1ed5a03f",
+          "marker_ids": [
+            "b-top-q-5eff1ed5a03f-L",
+            "b-top-q-5eff1ed5a03f-R",
+            "b-bot-q-5eff1ed5a03f-L",
+            "b-bot-q-5eff1ed5a03f-R"
+          ]
+        },
+        {
+          "question_id": "q-2d4c33875956",
+          "number": 24,
+          "type": "calculation",
+          "kind": "calculation",
+          "score": 20.0,
+          "page_index": 2,
+          "column_id": "p2-L",
+          "question_rect": {
+            "x": 19.0,
+            "y": 96.0,
+            "w": 144.0,
+            "h": 90.0
+          },
+          "header_rect": {
+            "x": 19.0,
+            "y": 96.0,
+            "w": 144.0,
+            "h": 8.0
+          },
+          "answer_roi": {
+            "x": 27.0,
+            "y": 104.0,
+            "w": 128.0,
+            "h": 78.0
+          },
+          "top_boundary_id": "b-bot-q-5eff1ed5a03f",
+          "bottom_boundary_id": "b-bot-q-2d4c33875956",
+          "marker_ids": [
+            "b-bot-q-5eff1ed5a03f-L",
+            "b-bot-q-5eff1ed5a03f-R",
+            "b-bot-q-2d4c33875956-L",
+            "b-bot-q-2d4c33875956-R"
+          ]
+        }
+      ]
+    }
+  ]
+}

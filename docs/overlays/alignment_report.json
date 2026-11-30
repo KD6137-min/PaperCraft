@@ -1,0 +1,191 @@
+{
+  "examples": [
+    {
+      "example": "信号与系统_A卷",
+      "pages": 2,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "926dd2abf40d39d72039978c4d6ac8f7e6c28f3d2e29bf1e18fecce08372974e",
+      "pdf_sha256": "28d0857cfd24259d808c0bce79472b48e4ff565a3e1c3be09ad0f5ddad801211",
+      "counts": {
+        "page_count": 2,
+        "objective_questions": 15,
+        "subjective_questions": 9,
+        "objective_bubbles": 60,
+        "objective_question_anchors": 30,
+        "objective_row_anchors": 12,
+        "objective_rows": 1,
+        "page_corner_markers": 8,
+        "page_direction_markers": 2,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 24,
+        "subjective_boundaries": 12,
+        "markers_total": 100,
+        "total_score": 100.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.0566,
+      "warnings": [],
+      "scan_simulation_ok": true,
+      "scan_simulation_max_residual_mm": 0.0218
+    },
+    {
+      "example": "容量验收_100题",
+      "pages": 1,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "fd37419c1eccdc8e9c2853b4c0b13c82d85449ab218104281029fd5145282eed",
+      "pdf_sha256": "b6534a07870c11b36bda3086f1946a6297b414bf846c8e3d3baf41a6a59db806",
+      "counts": {
+        "page_count": 1,
+        "objective_questions": 100,
+        "subjective_questions": 0,
+        "objective_bubbles": 400,
+        "objective_question_anchors": 200,
+        "objective_row_anchors": 60,
+        "objective_rows": 5,
+        "page_corner_markers": 4,
+        "page_direction_markers": 1,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 0,
+        "subjective_boundaries": 0,
+        "markers_total": 289,
+        "total_score": 100.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.0479,
+      "warnings": [],
+      "scan_simulation_ok": true,
+      "scan_simulation_max_residual_mm": 0.0357
+    },
+    {
+      "example": "100题混合_客观加计算",
+      "pages": 1,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "426f442c2eb0f8ad2b8d0357d050d734d20b4e667bc9b86718acd55b9b076ac9",
+      "pdf_sha256": "9821da7840d1030b4db7fa2e6c43d05cb3df7d68945f16fd6c6927856da99286",
+      "counts": {
+        "page_count": 1,
+        "objective_questions": 100,
+        "subjective_questions": 2,
+        "objective_bubbles": 400,
+        "objective_question_anchors": 200,
+        "objective_row_anchors": 60,
+        "objective_rows": 5,
+        "page_corner_markers": 4,
+        "page_direction_markers": 1,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 6,
+        "subjective_boundaries": 3,
+        "markers_total": 295,
+        "total_score": 150.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.0489,
+      "warnings": []
+    },
+    {
+      "example": "溢出压力_101题",
+      "pages": 1,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "f003fc8fb90946bf196ff4c6dcbe6d24bcd47c9cbc0aa83a1b52d0c3fd32a36b",
+      "pdf_sha256": "7e19a95deccf95b79b216ff1e5669d071b3961e1cc0a0ee08445a2803938a9a8",
+      "counts": {
+        "page_count": 1,
+        "objective_questions": 101,
+        "subjective_questions": 0,
+        "objective_bubbles": 404,
+        "objective_question_anchors": 202,
+        "objective_row_anchors": 72,
+        "objective_rows": 6,
+        "page_corner_markers": 4,
+        "page_direction_markers": 1,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 0,
+        "subjective_boundaries": 0,
+        "markers_total": 303,
+        "total_score": 101.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.0479,
+      "warnings": []
+    },
+    {
+      "example": "溢出压力_200题",
+      "pages": 1,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "5dd8e11fcf9fe69172520001281e31aa01535f06ac78063ed84b6f1d02ecd45b",
+      "pdf_sha256": "9cf3527ee12fba715f22febdda98d83b83e0940428de40b01e1b8e180bd47445",
+      "counts": {
+        "page_count": 1,
+        "objective_questions": 200,
+        "subjective_questions": 0,
+        "objective_bubbles": 800,
+        "objective_question_anchors": 400,
+        "objective_row_anchors": 120,
+        "objective_rows": 10,
+        "page_corner_markers": 4,
+        "page_direction_markers": 1,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 0,
+        "subjective_boundaries": 0,
+        "markers_total": 549,
+        "total_score": 200.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.0569,
+      "warnings": []
+    },
+    {
+      "example": "主观题拖动示例",
+      "pages": 1,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "442e50f2cb40744e163296ab92975a92a48bddd0926e99091a8985d59c3d51a1",
+      "pdf_sha256": "005a490895f1f8296a529c666fc3937ad58966801ef90be274acff92ccaf00cf",
+      "counts": {
+        "page_count": 1,
+        "objective_questions": 0,
+        "subjective_questions": 4,
+        "objective_bubbles": 0,
+        "objective_question_anchors": 0,
+        "objective_row_anchors": 0,
+        "objective_rows": 0,
+        "page_corner_markers": 4,
+        "page_direction_markers": 1,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 12,
+        "subjective_boundaries": 6,
+        "markers_total": 41,
+        "total_score": 100.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.0489,
+      "warnings": [],
+      "scan_simulation_ok": true,
+      "scan_simulation_max_residual_mm": 0.0218
+    }
+  ],
+  "calibration_page": "examples/简阅_打印校准页.pdf"
+}

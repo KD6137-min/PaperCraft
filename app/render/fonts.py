@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from PySide6.QtGui import QFontDatabase
@@ -11,7 +12,15 @@ _REGISTERED = False
 
 
 def resources_dir() -> Path:
-    return Path(__file__).resolve().parent.parent / "resources"
+    local = Path(__file__).resolve().parent.parent / "resources"
+    candidates = [local]
+    bundle = getattr(sys, "_MEIPASS", None)
+    if bundle:
+        candidates.extend([Path(bundle) / "app" / "resources", Path(bundle) / "resources"])
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return local
 
 
 def font_files() -> list[Path]:

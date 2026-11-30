@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "template_id": "jypaper-standard-v1",
+  "school_name": "中国民航飞行学院试卷",
+  "course_name": "信号与系统 A",
+  "class_names": "电子 2301-2307、导航 2301-2304",
+  "exam_duration_min": 120,
+  "variant": "A",
+  "target_total_score": 100.0,
+  "seal_line": true,
+  "show_score_table": true,
+  "student_id": {
+    "digits": 11,
+    "handwrite_row": true
+  },
+  "objective_sections": [
+    {
+      "kind": "single",
+      "score_per_question": 2.0,
+      "option_labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "question_ids": [
+        "q-dbbeebd1e171",
+        "q-8a4d781a460b",
+        "q-321064dc152e",
+        "q-e85512fa4146",
+        "q-0719ff8f6148",
+        "q-7171c5ada8fe",
+        "q-c31f805095da",
+        "q-6cec1e979a46",
+        "q-a52992b37ee7",
+        "q-64aa84af6bf0",
+        "q-619fb4db1a95",
+        "q-826601b503e0",
+        "q-d2fc5d69640c",
+        "q-11ba75b49cf2",
+        "q-0413dd683bfb"
+      ]
+    },
+    {
+      "kind": "multi",
+      "score_per_question": 3.0,
+      "option_labels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "question_ids": []
+    },
+    {
+      "kind": "judge",
+      "score_per_question": 2.0,
+      "option_labels": [
+        "对",
+        "错"
+      ],
+      "question_ids": []
+    }
+  ],
+  "subjective_questions": [
+    {
+      "id": "q-bef81b493751",
+      "kind": "fill",
+      "score": 2.0,
+      "height_mm": 22.0,
+      "hint": ""
+    },
+    {
+      "id": "q-73ad1e323e02",
+      "kind": "fill",
+      "score": 2.0,
+      "height_mm": 22.0,
+      "hint": ""
+    },
+    {
+      "id": "q-131529ae5704",
+      "kind": "fill",
+      "score": 2.0,
+      "height_mm": 22.0,
+      "hint": ""
+    },
+    {
+      "id": "q-8563e6baeada",
+      "kind": "fill",
+      "score": 2.0,
+      "height_mm": 22.0,
+      "hint": ""
+    },
+    {
+      "id": "q-fba88d908e5a",
+      "kind": "fill",
+      "score": 2.0,
+      "height_mm": 22.0,
+      "hint": ""
+    },
+    {
+      "id": "q-9cc52a07697d",
+      "kind": "calculation",
+      "score": 10.0,
+      "height_mm": 60.0,
+      "hint": "写出主要计算过程"
+    },
+    {
+      "id": "q-35f287ad7147",
+      "kind": "calculation",
+      "score": 15.0,
+      "height_mm": 70.0,
+      "hint": ""
+    },
+    {
+      "id": "q-5eff1ed5a03f",
+      "kind": "calculation",
+      "score": 15.0,
+      "height_mm": 80.0,
+      "hint": ""
+    },
+    {
+      "id": "q-2d4c33875956",
+      "kind": "calculation",
+      "score": 20.0,
+      "height_mm": 90.0,
+      "hint": ""
+    }
+  ],
+  "paper_spec": {
+    "width_mm": 364.0,
+    "height_mm": 257.0,
+    "seal_width_mm": 36.0,
+    "outer_margin_mm": 12.0,
+    "top_margin_mm": 14.0,
+    "bottom_margin_mm": 11.0,
+    "frame_line_width_mm": 0.55,
+    "divider_line_width_mm": 0.45,
+    "table_line_width_mm": 0.3,
+    "subjective_line_width_mm": 0.35,
+    "corner_marker_size_mm": 5.0,
+    "corner_marker_inset_mm": 8.0,
+    "direction_marker_w_mm": 2.5,
+    "direction_marker_h_mm": 5.0,
+    "direction_marker_x_mm": 13.0,
+    "direction_marker_y_mm": 5.5,
+    "column_padding_mm": 2.0,
+    "header_top_mm": 17.0,
+    "header_band_height_mm": 58.0,
+    "score_table_height_mm": 19.0,
+    "title_height_mm": 7.0,
+    "objective_header_height_mm": 7.0,
+    "block_gap_mm": 2.0,
+    "objective_rows_per_line": 20,
+    "objective_slot_width_mm": 6.8,
+    "objective_group_size": 5,
+    "objective_group_gap_mm": 1.8,
+    "objective_side_band_mm": 6.0,
+    "objective_bubble_w_mm": 4.2,
+    "objective_bubble_h_mm": 2.5,
+    "objective_option_pitch_mm": 4.0,
+    "objective_row_height_4opt_mm": 23.0,
+    "objective_number_center_y_mm": 4.6,
+    "objective_q_anchor_y_mm": 1.8,
+    "objective_q_anchor_w_mm": 1.2,
+    "objective_q_anchor_h_mm": 1.6,
+    "objective_q_anchor_dx_mm": 2.15,
+    "objective_row_anchor_w_mm": 3.0,
+    "objective_row_anchor_h_mm": 1.5,
+    "objective_row_top_boundary_y_mm": 1.5,
+    "objective_bottom_clearance_mm": 1.0,
+    "objective_side_band_center_offset_mm": 3.0,
+    "objective_subjective_gap_mm": 4.0,
+    "subjective_side_band_mm": 7.0,
+    "subjective_boundary_marker_w_mm": 4.0,
+    "subjective_boundary_marker_h_mm": 2.5,
+    "subjective_header_height_mm": 8.0,
+    "subjective_answer_inset_mm": 8.0,
+    "subjective_min_answer_mm": 12.0,
+    "student_region_band_mm": 5.0,
+    "student_column_pitch_mm": 5.5,
+    "student_row_pitch_mm": 4.0,
+    "student_bubble_w_mm": 4.0,
+    "student_bubble_h_mm": 2.5,
+    "student_handwrite_h_mm": 5.0,
+    "student_title_h_mm": 5.5,
+    "student_column_index_h_mm": 2.0,
+    "student_corner_marker_w_mm": 4.0,
+    "student_corner_marker_h_mm": 2.5,
+    "student_row_marker_w_mm": 3.0,
+    "student_row_marker_h_mm": 1.5,
+    "student_min_info_width_mm": 48.0,
+    "student_info_gap_mm": 6.0
+  },
+  "layout_options": {
+    "rows_per_line": 20,
+    "first_page_subjective_slack": true
+  },
+  "font_family": "Droid Sans Fallback",
+  "revision": 1
+}

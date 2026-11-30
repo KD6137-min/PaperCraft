@@ -235,11 +235,12 @@ class PaperView(QGraphicsView):
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.LeftButton and self._layout:
-            hit = self._find_boundary(event.position())
+            scene_pos = self.mapToScene(event.position().toPoint())
+            hit = self._find_boundary(scene_pos)
             if hit is not None:
                 item, boundary = hit
                 self._drag_boundary_id = boundary.id
-                self._press_y = self.mapToScene(event.position().toPoint()).y()
+                self._press_y = scene_pos.y()
                 started = False
                 if self.on_drag_start:
                     started = bool(self.on_drag_start(boundary.id))
@@ -250,7 +251,7 @@ class PaperView(QGraphicsView):
                     self.viewport().setCursor(Qt.SizeVerCursor)
                     event.accept()
                     return
-            qid = self._question_at(event.position())
+            qid = self._question_at(scene_pos)
             if qid:
                 self.questionSelected.emit(qid)
             else:
@@ -265,7 +266,8 @@ class PaperView(QGraphicsView):
                 self.on_drag_move(delta_mm)
             event.accept()
             return
-        hit = self._find_boundary(event.position())
+        scene_pos = self.mapToScene(event.position().toPoint())
+        hit = self._find_boundary(scene_pos)
         if hit is not None:
             self.viewport().setCursor(Qt.SizeVerCursor)
             self.set_hover_boundary(hit[1].id)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
 
 from app.layout import build_layout
 from app.model.project import Project
@@ -126,3 +126,49 @@ def test_panel_refresh_keeps_table_and_selection(window) -> None:
     window.panel.refresh(window.project)
     assert window.panel.table.rowCount() == 9
     assert window.panel._row_question_id(window.panel._current_row()) == q.id
+
+
+def test_real_mouse_drag_on_boundary(window, qapp) -> None:
+    from PySide6.QtTest import QTest
+    window.view.set_zoom_percent(100)
+    window.view.goto_page(1)
+    item = window.view._items[0]
+    b = next(x for x in item.page.boundaries
+             if x.drag_kind == "shared" and x.column_id.endswith("-L"))
+    scene = item.mapToScene(QPointF(1150, b.y * U))
+    pos = window.view.mapFromScene(scene)
+    before = {q.id: q.height_mm for q in window.project.subjective_questions}
+    QTest.mousePress(window.view.viewport(), Qt.LeftButton, Qt.NoModifier, pos)
+    qapp.processEvents()
+    assert window.drag_session is not None
+    QTest.mouseMove(window.view.viewport(), pos + QPoint(0, 20))
+    qapp.processEvents()
+    QTest.mouseRelease(window.view.viewport(), Qt.LeftButton, Qt.NoModifier,
+                       pos + QPoint(0, 20))
+    qapp.processEvents()
+    assert window.drag_session is None
+    after = {q.id: q.height_mm for q in window.project.subjective_questions}
+    assert after != before or not window.history.dirty  # 吸附步长可能落在 0 位移
+
+
+def test_escape_cancels_real_drag(window, qapp) -> None:
+    from PySide6.QtTest import QTest
+    window.view.set_zoom_percent(100)
+    window.view.goto_page(1)
+    item = window.view._items[0]
+    b = next(x for x in item.page.boundaries
+             if x.drag_kind == "shared" and x.column_id.endswith("-L"))
+    scene = item.mapToScene(QPointF(1150, b.y * U))
+    pos = window.view.mapFromScene(scene)
+    before = {q.id: q.height_mm for q in window.project.subjective_questions}
+    h = window.layout.layout_hash
+    QTest.mousePress(window.view.viewport(), Qt.LeftButton, Qt.NoModifier, pos)
+    qapp.processEvents()
+    assert window.drag_session is not None
+    QTest.mouseMove(window.view.viewport(), pos + QPoint(0, 20))
+    qapp.processEvents()
+    QTest.keyClick(window.view, Qt.Key_Escape)
+    qapp.processEvents()
+    assert window.drag_session is None
+    assert {q.id: q.height_mm for q in window.project.subjective_questions} == before
+    assert window.layout.layout_hash == h
