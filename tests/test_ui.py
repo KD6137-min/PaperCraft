@@ -172,3 +172,25 @@ def test_escape_cancels_real_drag(window, qapp) -> None:
     assert window.drag_session is None
     assert {q.id: q.height_mm for q in window.project.subjective_questions} == before
     assert window.layout.layout_hash == h
+
+
+def test_noop_edit_and_drag_do_not_create_history(window) -> None:
+    index = window.history.index
+    window._on_panel_edit("obj_count", ("single", window.project.objective_count))
+    assert window.history.index == index
+    b = next(x for p in window.layout.pages for x in p.boundaries if x.drag_kind == "shared")
+    assert window._drag_start(b.id)
+    window._drag_move(0.2)  # 吸附到 0 mm
+    window._drag_end(True)
+    assert window.history.index == index
+    assert not window.history.dirty
+
+
+def test_preview_highlights_layout_errors(window) -> None:
+    q = window.project.subjective_questions[0]
+    q.height_mm = 300.0
+    window.project.touch()
+    window._relayout(refresh_panel=True)
+    assert window.layout.errors
+    item = window.view._items[0]
+    assert q.id in item.error_qids or item.page_error

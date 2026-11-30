@@ -152,6 +152,9 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
             for seg in b.get("segments", []):
                 if not all(isinstance(seg.get(k), (int, float)) for k in ("x1", "y1", "x2", "y2")):
                     err(f"边界 {b.get('id')} 线段无效")
+                elif not (0 <= seg["x1"] <= pw and 0 <= seg["x2"] <= pw
+                          and 0 <= seg["y1"] <= ph):
+                    err(f"边界 {b.get('id')} 线段超出页面")
         for row in page.get("objective_rows", []):
             kids = row.get("question_ids", [])
             total_q_anchors += 2 * len(kids)
@@ -168,6 +171,36 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
             for cy in row.get("option_center_y", []):
                 if not (rect["y"] <= cy <= rect["y"] + rect["h"]):
                     err(f"横排 {row.get('id')} 选项中心超出横排")
+        page_referenced: set[str] = set()
+        for row in page.get("objective_rows", []):
+            page_referenced.update(row.get("marker_ids", []))
+        for q in page.get("questions", []):
+            page_referenced.update(q.get("marker_ids", []))
+        for bnd in page.get("boundaries", []):
+            page_referenced.update(bnd.get("marker_ids", []))
+        student = page.get("student_id_region") or {}
+        page_referenced.update(student.get("marker_ids", []))
+        local_roles = {"objective_question_anchor", "objective_row_anchor",
+                       "student_id_corner_anchor", "student_id_row_anchor",
+                       "subjective_boundary_anchor"}
+        for m in page.get("markers", []):
+            if m.get("role") in local_roles and m.get("id") not in page_referenced:
+                err(f"局部标记 {m.get('id')} 未被任何对象引用")
+        frame = page.get("page_frame") or {}
+        if _rect_ok(frame) and not (0 <= frame["x"] and 0 <= frame["y"]
+                                    and frame["x"] + frame["w"] <= pw + 1e-6
+                                    and frame["y"] + frame["h"] <= ph + 1e-6):
+            err(f"第 {page_index} 页 page_frame 超出纸张")
+
+        def check_in_page(rect: dict, label: str) -> None:
+            if not _rect_ok(rect):
+                return
+            if rect["x"] < -1e-6 or rect["y"] < -1e-6 or \
+                    rect["x"] + rect["w"] > pw + 1e-6 or rect["y"] + rect["h"] > ph + 1e-6:
+                err(f"{label} 超出页面范围")
+
+        for row in page.get("objective_rows", []):
+            check_in_page(row.get("rect") or {}, f"横排 {row.get('id')} ")
         for q in page.get("questions", []):
             qid = q.get("question_id")
             if not qid:
@@ -181,6 +214,8 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
             rect = q.get("question_rect") or {}
             if not _rect_ok(rect):
                 err(f"题目 {qid} question_rect 无效")
+            else:
+                check_in_page(rect, f"题目 {qid} question_rect ")
             if q.get("column_id") not in [c.get("column_id") for c in page.get("columns", [])]:
                 err(f"题目 {qid} column_id 无效")
             if q.get("type") in ("single_choice", "multi_choice", "true_false"):
@@ -217,6 +252,10 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
                 for bid in (q.get("top_boundary_id"), q.get("bottom_boundary_id")):
                     if bid not in {b.get("id") for b in page.get("boundaries", [])}:
                         err(f"主观题 {qid} 引用未定义边界 {bid}")
+    for page in pages:
+        student = page.get("student_id_region") or {}
+        if student and student.get("rect"):
+            check_in_page(student["rect"], f"第 {page.get('page_index')} 页学号区 ")
     counts = doc.get("counts") or {}
     total_markers = sum(len(p.get("markers", [])) for p in pages)
     if counts.get("markers_total", total_markers) != total_markers:

@@ -4,8 +4,8 @@
   "generator": "jypaper-designer 1.0.0",
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
-  "layout_hash": "442e50f2cb40744e163296ab92975a92a48bddd0926e99091a8985d59c3d51a1",
-  "pdf_sha256": "005a490895f1f8296a529c666fc3937ad58966801ef90be274acff92ccaf00cf",
+  "layout_hash": "29f679c31967f2832c1b801cbbce666911a61b7e17e9436dc3fd7bc2ab9fe562",
+  "pdf_sha256": "5b24765dd4c2d7b21e29dacc860810b5d9d32ff3053c7f78dc43f67971d089ce",
   "pdf_file_name": "主观题拖动示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -64,7 +64,13 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0
+        "line_x": 30.0,
+        "region": {
+          "x": 0.0,
+          "y": 14.0,
+          "w": 36.0,
+          "h": 232.0
+        }
       },
       "columns": [
         {

@@ -298,7 +298,17 @@ class PageLayout:
             "divider": {"x": self.frame.divider_x,
                         "y1": self.frame.frame_rect.y,
                         "y2": self.frame.frame_rect.bottom},
-            "seal": {"side": self.frame.seal_side, "line_x": self.frame.seal_line_x},
+            "seal": {
+                "side": self.frame.seal_side,
+                "line_x": self.frame.seal_line_x,
+                "region": {
+                    "x": 0.0 if self.frame.seal_side == "left" else self.frame.frame_rect.right,
+                    "y": self.frame.frame_rect.y,
+                    "w": self.frame.frame_rect.x if self.frame.seal_side == "left"
+                    else self.frame.width_mm - self.frame.frame_rect.right,
+                    "h": self.frame.frame_rect.h,
+                },
+            },
             "columns": [{"column_id": c.column_id, "side": c.side, "rect": c.rect.to_dict()}
                         for c in self.frame.columns],
             "markers": [m.to_dict() for m in self.markers],

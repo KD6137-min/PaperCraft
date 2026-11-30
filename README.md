@@ -64,7 +64,7 @@ app/
 references/               原始参考 PDF（两页）
 examples/                 示例 .jypaper / PDF / .layout.json / 校准页
 docs/                     审计、协议、测试报告、打印验证计划、叠加图、Schema
-tests/                    70 个自动化测试
+tests/                    75 个自动化测试
 tools/build_examples.py   重新生成示例
 build_windows.ps1         Windows 打包脚本
 .github/workflows/        Windows CI
@@ -72,7 +72,7 @@ build_windows.ps1         Windows 打包脚本
 
 ## 测试结果摘要
 
-`pytest`：**70 passed**（Linux offscreen）。覆盖 0/1/5/15/16/19/20/21/39/40/41/99/100/101/200 题、多选 5 选项、判断 2 选项、学号 8/11/12/16 位、拖动/取消/撤销、缩放映射、保存重开、PDF 尺寸与字体、PDF/JSON 标记对齐（300 DPI 最大中心误差 ≤0.096 mm，阈值 0.3 mm）、模拟旋转/缩放/透视/裁边的扫描配准、缺失标记显式失败。详见 `docs/test_report.md`。
+`pytest`：**75 passed**（Linux offscreen）。覆盖 0/1/5/15/16/19/20/21/39/40/41/99/100/101/200 题、多选 5 选项、判断 2 选项、学号 8/11/12/16 位、拖动/取消/撤销、缩放映射、保存重开、PDF 尺寸与字体、PDF/JSON 标记对齐（300 DPI 最大中心误差 ≤0.057 mm，阈值 0.3 mm）、模拟旋转/缩放/透视/裁边的扫描配准、缺失标记显式失败。详见 `docs/test_report.md`。
 
 ## Windows 打包
 

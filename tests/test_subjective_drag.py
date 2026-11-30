@@ -39,7 +39,6 @@ def test_shared_boundary_drag_transfers_height_and_moves_markers() -> None:
     assert blocks[above].rect.y == pytest.approx(outer_top)
     assert blocks[above].rect.bottom == pytest.approx(b.y + 4.0)
     assert blocks[below].rect.bottom == pytest.approx(outer_bottom)
-    assert blocks[below].rect.height if False else True
     # 作答 ROI 随题块一起更新
     assert blocks[above].answer_roi.bottom < blocks[above].rect.bottom
     assert blocks[below].answer_roi.y == pytest.approx(blocks[below].rect.y + 8.0)

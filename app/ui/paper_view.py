@@ -23,6 +23,8 @@ class PageItem(QGraphicsItem):
         self.selected_ids: set[str] = set()
         self.hover_boundary_id: str | None = None
         self.drag_text: str | None = None
+        self.error_qids: set[str] = set()
+        self.page_error = False
         self.setFlag(QGraphicsItem.ItemClipsToShape, False)
 
     def boundingRect(self) -> QRectF:
@@ -38,14 +40,37 @@ class PageItem(QGraphicsItem):
                   selected_ids=self.selected_ids,
                   hover_boundary_id=self.hover_boundary_id,
                   drag_text=self.drag_text, preview=True)
+        if self.error_qids or self.page_error:
+            painter.setRenderHint(QPainter.Antialiasing, True)
+            err_pen = QPen(QColor(200, 40, 40), 0.7 * U)
+            for q in self.page.objective_questions:
+                if q.question_id in self.error_qids:
+                    painter.setPen(err_pen)
+                    painter.setBrush(QColor(220, 40, 40, 28))
+                    r = q.question_rect
+                    painter.drawRect(QRectF(r.x * U, r.y * U, r.w * U, r.h * U))
+            for b in self.page.subjective_blocks:
+                if b.question_id in self.error_qids:
+                    painter.setPen(err_pen)
+                    painter.setBrush(QColor(220, 40, 40, 20))
+                    r = b.rect
+                    painter.drawRect(QRectF(r.x * U, r.y * U, r.w * U, r.h * U))
+            if self.page_error:
+                painter.setPen(err_pen)
+                painter.setBrush(Qt.NoBrush)
+                painter.drawRect(self.boundingRect().adjusted(3, 3, -3, -3))
         painter.restore()
 
     def update_state(self, *, debug: bool, selected_ids: set[str],
-                     hover: str | None, drag_text: str | None) -> None:
+                     hover: str | None, drag_text: str | None,
+                     error_qids: set[str] | None = None,
+                     page_error: bool = False) -> None:
         self.debug = debug
         self.selected_ids = selected_ids
         self.hover_boundary_id = hover
         self.drag_text = drag_text
+        self.error_qids = set(error_qids or ())
+        self.page_error = page_error
         self.update()
 
 
@@ -74,6 +99,8 @@ class PaperView(QGraphicsView):
         self._selected_ids: set[str] = set()
         self._hover_boundary: str | None = None
         self._drag_text: str | None = None
+        self._error_qids: dict[int, set[str]] = {}
+        self._error_pages: set[int] = set()
         self._dragging = False
         self._press_y = 0.0
         self._drag_boundary_id: str | None = None
@@ -113,7 +140,9 @@ class PaperView(QGraphicsView):
     def _apply_item_state(self) -> None:
         for item in self._items:
             item.update_state(debug=self._debug, selected_ids=self._selected_ids,
-                              hover=self._hover_boundary, drag_text=self._drag_text)
+                              hover=self._hover_boundary, drag_text=self._drag_text,
+                              error_qids=self._error_qids.get(item.page.page_index, set()),
+                              page_error=item.page.page_index in self._error_pages)
         self.viewport().update()
 
     @property
@@ -134,6 +163,21 @@ class PaperView(QGraphicsView):
         self._hover_boundary = boundary_id
         self._apply_item_state()
         self.hoverChanged.emit(boundary_id or "")
+
+    def set_errors(self, issues) -> None:
+        qids: dict[int, set[str]] = {}
+        pages: set[int] = set()
+        for issue in issues:
+            if getattr(issue, "severity", "") != "error":
+                continue
+            if issue.page_index:
+                if issue.question_id:
+                    qids.setdefault(issue.page_index, set()).add(issue.question_id)
+                else:
+                    pages.add(issue.page_index)
+        self._error_qids = qids
+        self._error_pages = pages
+        self._apply_item_state()
 
     def set_drag_text(self, text: str | None) -> None:
         self._drag_text = text
@@ -247,6 +291,7 @@ class PaperView(QGraphicsView):
                 if started:
                     self._dragging = True
                     self._drag_started = True
+                    self.setFocus(Qt.MouseFocusReason)
                     self.set_hover_boundary(boundary.id)
                     self.viewport().setCursor(Qt.SizeVerCursor)
                     event.accept()

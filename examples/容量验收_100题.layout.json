@@ -4,8 +4,8 @@
   "generator": "jypaper-designer 1.0.0",
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
-  "layout_hash": "fd37419c1eccdc8e9c2853b4c0b13c82d85449ab218104281029fd5145282eed",
-  "pdf_sha256": "b6534a07870c11b36bda3086f1946a6297b414bf846c8e3d3baf41a6a59db806",
+  "layout_hash": "6d1e87e2f1bef16f74969cb41d83303f9d01269501de837b5ecfe0d09dd550e1",
+  "pdf_sha256": "ceb6af0b71faa3327460a5fd5c44c531964ae1a9625f5bd4dfa656bef2463aff",
   "pdf_file_name": "容量验收_100题.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -64,7 +64,13 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0
+        "line_x": 30.0,
+        "region": {
+          "x": 0.0,
+          "y": 14.0,
+          "w": 36.0,
+          "h": 232.0
+        }
       },
       "columns": [
         {

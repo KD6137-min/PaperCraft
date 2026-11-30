@@ -17,8 +17,9 @@ U = 10.0
 
 
 def _font(painter: QPainter, pt: float, bold: bool = False) -> QFont:
+    from app.render.fonts import ensure_fonts
     dpi = painter.device().logicalDpiY() or 96.0
-    f = QFont("Noto Sans CJK SC")
+    f = QFont(ensure_fonts())
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
     f.setBold(bold)
     return f

@@ -366,8 +366,8 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
               spec.subjective_line_width_mm, BLACK)
     for b in page.subjective_blocks:
         rect = b.rect
-        _line(painter, rect.x, rect.y, rect.x, rect.bottom, 0.25, BLACK)
-        _line(painter, rect.right, rect.y, rect.right, rect.bottom, 0.25, BLACK)
+        _line(painter, rect.x, rect.y, rect.x, rect.bottom, 0.35, BLACK)
+        _line(painter, rect.right, rect.y, rect.right, rect.bottom, 0.35, BLACK)
         q = by_id.get(b.question_id)
         text = f"{b.number}、（{b.score:g}分）"
         w = _text(painter, rect.x + 8.0, rect.y + 4.0, text, 9.0)

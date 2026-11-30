@@ -71,7 +71,7 @@ VSVersionInfo(
 
 # 4. PyInstaller
 $mode = if ($OneFile) { "--onefile" } else { "--onedir" }
-$args = @(
+$pyinstallerArgs = @(
     "--noconfirm", "--clean", "--windowed", $mode,
     "--name", "JianYuePaperDesigner",
     "--version-file", $versionFile,
@@ -80,7 +80,7 @@ $args = @(
     "--add-data", "docs;docs",
     "run.py"
 )
-& $py -m PyInstaller @args
+& $py -m PyInstaller @pyinstallerArgs
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller 打包失败" }
 
 # 5. 附带说明与许可证

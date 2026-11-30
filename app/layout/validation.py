@@ -532,6 +532,27 @@ class _Validator:
         for page in self.r.pages:
             for m in page.markers:
                 by_id[m.id].append(m)
+        referenced: set[str] = set()
+        for page in self.r.pages:
+            for row in page.objective_rows:
+                referenced.update(row.marker_ids)
+            for q in page.objective_questions:
+                referenced.update(q.marker_ids)
+            for b in page.subjective_blocks:
+                referenced.update(b.marker_ids)
+            for bound in page.boundaries:
+                referenced.update(bound.marker_ids)
+            if page.header:
+                referenced.update(page.header.student.marker_ids)
+        local_roles = {"objective_question_anchor", "objective_row_anchor",
+                       "student_id_corner_anchor", "student_id_row_anchor",
+                       "subjective_boundary_anchor"}
+        for page in self.r.pages:
+            for m in page.markers:
+                if m.role in local_roles and m.id not in referenced:
+                    self.add("error", "orphan_marker",
+                             f"局部标记 {m.id} 未被任何题目、横排、边界或学号区引用。",
+                             page.page_index)
         for page in self.r.pages:
             for row in page.objective_rows:
                 for mid in row.marker_ids:

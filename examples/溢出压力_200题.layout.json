@@ -4,8 +4,8 @@
   "generator": "jypaper-designer 1.0.0",
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
-  "layout_hash": "5dd8e11fcf9fe69172520001281e31aa01535f06ac78063ed84b6f1d02ecd45b",
-  "pdf_sha256": "9cf3527ee12fba715f22febdda98d83b83e0940428de40b01e1b8e180bd47445",
+  "layout_hash": "3cbc5a94d59c922098a6297ffb74f95238ac202e895940b995cbd8e7408e7183",
+  "pdf_sha256": "a3900b41cba4eb0cf6e38e39f0d17c21eb9028a3dcf8b0873b2853a349b86191",
   "pdf_file_name": "溢出压力_200题.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -64,7 +64,13 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0
+        "line_x": 30.0,
+        "region": {
+          "x": 0.0,
+          "y": 14.0,
+          "w": 36.0,
+          "h": 232.0
+        }
       },
       "columns": [
         {

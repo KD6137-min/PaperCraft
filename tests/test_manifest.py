@@ -103,3 +103,24 @@ def test_manifest_marker_roles_and_ownership(manifest: dict) -> None:
     assert roles["objective_row_anchor"] == 60
     assert roles["student_id_corner_anchor"] == 4
     assert roles["student_id_row_anchor"] == 20
+
+
+def test_manifest_rejects_orphan_local_marker(manifest: dict) -> None:
+    broken = copy.deepcopy(manifest)
+    page = broken["pages"][0]
+    template = next(m for m in page["markers"] if m["role"] == "objective_row_anchor")
+    orphan = copy.deepcopy(template)
+    orphan["id"] = "orphan-row-marker"
+    orphan["owner_id"] = "no-such-row"
+    page["markers"].append(orphan)
+    broken["counts"]["markers_total"] += 1
+    errors = validate_manifest(broken)
+    assert any("orphan-row-marker" in e for e in errors)
+
+
+def test_manifest_rejects_question_out_of_page(manifest: dict) -> None:
+    broken = copy.deepcopy(manifest)
+    q = broken["pages"][0]["questions"][0]
+    q["question_rect"]["x"] = 360.0
+    errors = validate_manifest(broken)
+    assert errors

@@ -154,7 +154,8 @@ class MainWindow(QMainWindow):
         toolbar.setMovable(False)
         toolbar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.addToolBar(toolbar)
-        for a in (self.act_new, self.act_open, self.act_save, self.act_undo, self.act_redo):
+        for a in (self.act_new, self.act_open, self.act_save, self.act_save_as,
+                  self.act_undo, self.act_redo):
             toolbar.addAction(a)
         toolbar.addSeparator()
         toolbar.addAction(self.act_prev_page)
@@ -258,6 +259,12 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "无法应用修改", str(exc))
             self.panel.refresh(self.project)
 
+    @staticmethod
+    def _same_content(a: dict, b: dict) -> bool:
+        """忽略 revision 比较项目内容，避免无操作产生撤销记录。"""
+        return {k: v for k, v in a.items() if k != "revision"} == \
+               {k: v for k, v in b.items() if k != "revision"}
+
     def _commit(self, label: str, fn) -> None:
         before = self.project.to_dict()
         try:
@@ -268,7 +275,9 @@ class MainWindow(QMainWindow):
             self.project = Project.from_dict(before)
             raise
         after = self.project.to_dict()
-        if after == before:
+        if self._same_content(after, before):
+            self.project.revision = before["revision"]
+            self.panel.refresh(self.project)
             return
         self.history.push(after, label)
         self._relayout(refresh_panel=True)
@@ -282,6 +291,13 @@ class MainWindow(QMainWindow):
         self.history.push(self.project.to_dict(), "新增主观题")
         self.selected_qid = new_id
         self._relayout(refresh_panel=True)
+        self._focus_question(new_id)
+
+    def _focus_question(self, qid: str) -> None:
+        q = self.layout.question_layout(qid)
+        if q is not None:
+            self.current_page = q.page_index
+            self.view.goto_page(q.page_index)
 
     def _add_subjective_batch(self, kind: str, count: int) -> None:
         before = self.project.to_dict()
@@ -293,6 +309,8 @@ class MainWindow(QMainWindow):
         if last:
             self.selected_qid = last.id
         self._relayout(refresh_panel=True)
+        if last:
+            self._focus_question(last.id)
 
     def _remove_subjective(self, index: int) -> None:
         if not (0 <= index < len(self.project.subjective_questions)):
@@ -321,7 +339,9 @@ class MainWindow(QMainWindow):
         else:
             return
         self.project.touch()
-        if self.project.to_dict() == before:
+        if self._same_content(self.project.to_dict(), before):
+            self.project.revision = before["revision"]
+            self.panel.refresh(self.project)
             return
         self.history.push(self.project.to_dict(), "修改主观题")
         self._relayout(refresh_panel=True)
@@ -342,6 +362,7 @@ class MainWindow(QMainWindow):
     def _relayout(self, *, refresh_panel: bool = True) -> None:
         self.layout = build_layout(self.project)
         self.view.set_layout(self.layout)
+        self.view.set_errors(self.layout.errors)
         if self.selected_qid and self.layout.question_layout(self.selected_qid) is None:
             self.selected_qid = None
         self.view.set_selected({self.selected_qid} if self.selected_qid else set())
@@ -408,6 +429,7 @@ class MainWindow(QMainWindow):
             return
         self.layout = preview.layout
         self.view.set_layout(preview.layout, preserve_view=True)
+        self.view.set_errors(preview.layout.errors)
         self.view.set_selected({self.selected_qid} if self.selected_qid else set())
         self.view.set_drag_text(preview.text)
         self.view.set_hover_boundary(session.boundary.id)
@@ -421,14 +443,22 @@ class MainWindow(QMainWindow):
         if commit:
             heights = session.final_heights()
             before = self.project.to_dict()
+            changed = False
             for q in self.project.subjective_questions:
                 if q.id in heights:
-                    q.height_mm = max(q.min_height_mm, heights[q.id])
-            self.project.touch()
-            after = self.project.to_dict()
-            if after != before:
-                self.history.push(after, "拖动分隔线")
-            self._relayout(refresh_panel=True)
+                    new_h = max(q.min_height_mm, heights[q.id])
+                    if abs(new_h - q.height_mm) > 1e-9:
+                        q.height_mm = new_h
+                        changed = True
+            if changed:
+                self.project.touch()
+                self.history.push(self.project.to_dict(), "拖动分隔线")
+                self._relayout(refresh_panel=True)
+            else:
+                self.layout = session.original_layout
+                self.view.set_layout(self.layout)
+                self.view.set_selected({self.selected_qid} if self.selected_qid else set())
+                self.project.revision = before["revision"]
         else:
             self.layout = session.original_layout
             self.view.set_layout(self.layout)
@@ -482,8 +512,10 @@ class MainWindow(QMainWindow):
     def _update_actions(self) -> None:
         self.act_undo.setEnabled(self.history.can_undo)
         self.act_redo.setEnabled(self.history.can_redo)
-        self.act_undo.setText(f"撤销 {self.history.undo_label}" if self.history.can_undo else "撤销")
-        self.act_redo.setText(f"重做 {self.history.redo_label}" if self.history.can_redo else "重做")
+        self.act_undo.setToolTip(
+            f"撤销：{self.history.undo_label}" if self.history.can_undo else "撤销")
+        self.act_redo.setToolTip(
+            f"重做：{self.history.redo_label}" if self.history.can_redo else "重做")
         self.act_prev_page.setEnabled(self.current_page > 1)
         self.act_next_page.setEnabled(self.current_page < self.layout.page_count)
 
@@ -700,6 +732,13 @@ class MainWindow(QMainWindow):
             return
         self.project = Project.from_dict(state)
         self._relayout(refresh_panel=True)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape and self.drag_session is not None:
+            self._drag_end(False)
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def _restore_settings(self) -> None:
         geo = self.settings.value("window_geometry")

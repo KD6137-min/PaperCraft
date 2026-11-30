@@ -4,8 +4,8 @@
   "generator": "jypaper-designer 1.0.0",
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
-  "layout_hash": "426f442c2eb0f8ad2b8d0357d050d734d20b4e667bc9b86718acd55b9b076ac9",
-  "pdf_sha256": "9821da7840d1030b4db7fa2e6c43d05cb3df7d68945f16fd6c6927856da99286",
+  "layout_hash": "b2065a9707c3735bb5b295e603ee2caa726fbe00e57c397d45fd761befc24a6e",
+  "pdf_sha256": "f40b9ad2f298501b3afebaee0989898decc50a19e68e07da38f1b78b7413c315",
   "pdf_file_name": "100题混合_客观加计算.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -71,7 +71,13 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0
+        "line_x": 30.0,
+        "region": {
+          "x": 0.0,
+          "y": 14.0,
+          "w": 36.0,
+          "h": 232.0
+        }
       },
       "columns": [
         {

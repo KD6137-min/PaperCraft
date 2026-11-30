@@ -22,7 +22,7 @@ jobs:
         run: python -m pytest
       - name: Build onedir package
         shell: pwsh
-        run: ./build_windows.ps1 -SkipTests
+        run: ./build_windows.ps1 -SkipTests -Python python
       - name: Smoke test (offscreen launch)
         shell: pwsh
         run: |

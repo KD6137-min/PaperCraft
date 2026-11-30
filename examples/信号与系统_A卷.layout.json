@@ -4,8 +4,8 @@
   "generator": "jypaper-designer 1.0.0",
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
-  "layout_hash": "926dd2abf40d39d72039978c4d6ac8f7e6c28f3d2e29bf1e18fecce08372974e",
-  "pdf_sha256": "28d0857cfd24259d808c0bce79472b48e4ff565a3e1c3be09ad0f5ddad801211",
+  "layout_hash": "46fb1d2920e392a726c11ad9bc0a8c3aa2b695c170aa9df9d7ad03e66919a945",
+  "pdf_sha256": "fbfd545c1b4c813bd7c655a6d714e7738c35e548d18738889cdb5cd20d40fe09",
   "pdf_file_name": "信号与系统_A卷.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 2,
@@ -78,7 +78,13 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0
+        "line_x": 30.0,
+        "region": {
+          "x": 0.0,
+          "y": 14.0,
+          "w": 36.0,
+          "h": 232.0
+        }
       },
       "columns": [
         {
@@ -5518,7 +5524,13 @@
       },
       "seal": {
         "side": "right",
-        "line_x": 334.0
+        "line_x": 334.0,
+        "region": {
+          "x": 328.0,
+          "y": 14.0,
+          "w": 36.0,
+          "h": 232.0
+        }
       },
       "columns": [
         {
