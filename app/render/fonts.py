@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtGui import QFontDatabase
 
 _FAMILY: str | None = None
+_FAMILIES: list[str] | None = None
 _REGISTERED = False
 
 
@@ -64,3 +65,23 @@ def ensure_fonts() -> str:
                 break
     _FAMILY = preferred or "Sans Serif"
     return _FAMILY
+
+
+def ensure_font_families() -> list[str]:
+    """返回显式回退链：中文用 Droid Sans Fallback，拉丁/数字用 DejaVu Sans。
+
+    DroidSansFallbackFull 只含 CJK 字形；若不指定拉丁回退，Qt 会按系统字体
+    选择数字字体，导致不同 Windows 环境字形/文本层不一致。
+    """
+    global _FAMILIES
+    if _FAMILIES:
+        return _FAMILIES
+    primary = ensure_fonts()
+    available = set(QFontDatabase.families())
+    chain = [primary]
+    for name in ("DejaVu Sans", "Liberation Sans", "Noto Sans", "Arial", "Segoe UI"):
+        if name in available and name not in chain:
+            chain.append(name)
+            break
+    _FAMILIES = chain
+    return _FAMILIES

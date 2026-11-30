@@ -6,6 +6,8 @@
 - 技术栈：Python 3.11 + PySide6（Qt Widgets）+ QPainter/QPdfWriter + PyMuPDF（PDF 校验）+ PyInstaller。
 - 纸张默认 **364 × 257 mm 横向**（沿用参考 PDF 尺寸），双栏、奇偶页密封线镜像。
 
+![主界面](docs/screenshots/main_window.png)
+
 > 本仓库包含可运行软件、导出功能、自动化测试、示例项目与 Windows 构建脚本。Windows 安装包需在 Windows 上构建；本开发环境为 Linux，T16（Windows 干净环境）尚未实测，详见 `docs/test_report.md`。
 
 ## 功能
@@ -64,7 +66,7 @@ app/
 references/               原始参考 PDF（两页）
 examples/                 示例 .jypaper / PDF / .layout.json / 校准页
 docs/                     审计、协议、测试报告、打印验证计划、叠加图、Schema
-tests/                    75 个自动化测试
+tests/                    78 个自动化测试
 tools/build_examples.py   重新生成示例
 build_windows.ps1         Windows 打包脚本
 .github/workflows/        Windows CI
@@ -72,7 +74,7 @@ build_windows.ps1         Windows 打包脚本
 
 ## 测试结果摘要
 
-`pytest`：**75 passed**（Linux offscreen）。覆盖 0/1/5/15/16/19/20/21/39/40/41/99/100/101/200 题、多选 5 选项、判断 2 选项、学号 8/11/12/16 位、拖动/取消/撤销、缩放映射、保存重开、PDF 尺寸与字体、PDF/JSON 标记对齐（300 DPI 最大中心误差 ≤0.057 mm，阈值 0.3 mm）、模拟旋转/缩放/透视/裁边的扫描配准、缺失标记显式失败。详见 `docs/test_report.md`。
+`pytest`：**78 passed**（Linux offscreen）。覆盖 0/1/5/15/16/19/20/21/39/40/41/99/100/101/200 题、多选 5 选项、判断 2 选项、学号 8/11/12/16 位、拖动/取消/撤销、缩放映射、保存重开、PDF 尺寸与字体、PDF/JSON 标记对齐（300 DPI 最大中心误差 ≤0.057 mm，阈值 0.3 mm）、模拟旋转/缩放/透视/裁边的扫描配准、缺失标记显式失败。详见 `docs/test_report.md`。
 
 ## Windows 打包
 
@@ -93,11 +95,11 @@ powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 - 实际学号位数/学校固定规则未确认（默认 11，可配 8–16）。
 - 未实现跨考生散页匹配、逐题题库编辑、Word 导出、个性化印刷。
 - 主观题题框不可跨栏/页；超高时拒绝导出并提示调整。
-- 字体采用随包分发的 **Droid Sans Fallback**（Apache 2.0）。原因：Qt 6.7.3 嵌入 Noto Sans CJK 后文本层会把部分汉字映射为兼容部首，复制/检索异常；切换后文本层正确。详见审计文档。
+- 字体采用随包分发的 **Droid Sans Fallback**（CJK，Apache 2.0）+ **DejaVu Sans**（拉丁/数字，Bitstream Vera/DejaVu 许可）。原因：Qt 6.7.3 嵌入 Noto Sans CJK 后文本层会把部分汉字映射为兼容部首，复制/检索异常；Droid 只含 CJK，故显式指定 DejaVu 作为拉丁回退，保证各 Windows 环境字形与文本层一致。详见审计文档。
 - 清单中的 `pdf_sha256` 依赖 PDF 元数据/压缩，字节级哈希可能随 Qt 版本变化；几何一致性以 `layout_hash` 与栅格对齐为准。
 
 ## 许可与第三方
 
 - 代码由本项目开发。
-- `app/resources/fonts/DroidSansFallbackFull.ttf`：Apache License 2.0，许可证文本随附于同目录。
+- `app/resources/fonts/DroidSansFallbackFull.ttf`：Apache License 2.0；`DejaVuSans*.ttf`：Bitstream Vera/DejaVu 许可。许可证文本随附于同目录。
 - `references/` 中为用户提供的参考试卷，仅用于版式审计，不参与导出。

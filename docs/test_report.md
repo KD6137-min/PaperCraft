@@ -1,11 +1,11 @@
 # 测试报告
 
 执行环境：Linux 7.0.0-44-generic x86_64（离屏 Qt），Python 3.11.18，PySide6 6.7.3，PyMuPDF 1.24.10，pytest 8.3.3，pytest-qt 4.4.0。
-命令：`.venv/bin/pytest -q`。结果：**75 passed，0 failed**（约 15 s）。
+命令：`.venv/bin/pytest -q`。结果：**78 passed，0 failed**（约 15 s）。
 
 | 测试文件 | 用例数 | 覆盖 |
 | --- | ---: | --- |
-| `tests/test_layout_capacity.py` | 20 | 题量矩阵、100 题容量、101/200 压力、15↔16、20↔21、混合题型 |
+| `tests/test_layout_capacity.py` | 23 | 题量矩阵、100 题容量、101/200 压力、15↔16、20↔21、混合题型 |
 | `tests/test_student_id.py` | 6 | 学号 8/11/12/16 位、每侧 10 行标、四角、超宽阻止 |
 | `tests/test_subjective_drag.py` | 6 | 共享边界高度转移、最小高度限位、末边界限位、边界唯一/共享、超高拒绝、无空白末页 |
 | `tests/test_manifest.py` | 11 | JSON Schema、独立校验器、断引用/重复 ID/ROI 越界/NaN/计数错误 |
@@ -34,7 +34,7 @@
 | T12 | 保存重开、只改缩放 | 通过：模型/布局哈希一致；缩放、选择、调试层不改变 `layout_hash`。 |
 | T13 | PDF 与 JSON 几何对齐 | 通过：300 DPI 独立栅格检测 289 个标记，最大中心误差 **0.048 mm**（示例验收卷），尺寸误差 ≤0.06 mm（阈值 0.3 mm）。 |
 | T14 | 模拟旋转/透视、缺一标记 | 通过：2°/1.02×/透视/裁边 2 mm 最大残差 0.036 mm；4°/1.05×/裁边 5 mm 通过；缺失标记明确失败并列入 `failed_markers`；缺角标在求 Homography 前失败。 |
-| T15 | 字体、无调试层、页面尺寸 | 通过：中文正确、文本可检索、字体嵌入（DroidSansFallback）、PDF 无位图、无标记 ID/调试文字、页数/尺寸正确。 |
+| T15 | 字体、无调试层、页面尺寸 | 通过：中文正确、文本可检索、字体嵌入（DroidSansFallback + DejaVuSans）、PDF 无位图、无标记 ID/调试文字、页数/尺寸正确。 |
 | T16 | Windows 干净环境、离线、中文路径 | **未执行**：当前无 Windows 环境；已提供 `build_windows.ps1` 与 Windows CI 配置，需在 Windows/CI 上构建并实测。 |
 
 ## 示例与对齐证据

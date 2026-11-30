@@ -5,7 +5,7 @@
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
   "layout_hash": "1db3e8b482bb394fc8901297e82f9e03cc654a42a58f380e03fa2fa618aa3b62",
-  "pdf_sha256": "5d4b00a2a058621fdd483b2a9f547f8ecbf9d355ab9e4aad9fc1988384bd4a74",
+  "pdf_sha256": "fe9628c1b84bf31d569500e48d57cd3b0d451801ff2d000a45bbcd46d7eec8a2",
   "pdf_file_name": "溢出压力_101题.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -26,7 +26,8 @@
   ],
   "font_families": [
     "DroidSansFallback",
-    "NotoSansCJKsc-Regular"
+    "DejaVuSans",
+    "DejaVuSans-Bold"
   ],
   "counts": {
     "page_count": 1,

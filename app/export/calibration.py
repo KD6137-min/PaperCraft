@@ -17,9 +17,10 @@ U = 10.0
 
 
 def _font(painter: QPainter, pt: float, bold: bool = False) -> QFont:
-    from app.render.fonts import ensure_fonts
+    from app.render.fonts import ensure_font_families
     dpi = painter.device().logicalDpiY() or 96.0
-    f = QFont(ensure_fonts())
+    f = QFont()
+    f.setFamilies(ensure_font_families())
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
     f.setBold(bold)
     return f
@@ -58,7 +59,11 @@ def export_calibration_pdf(path: str | os.PathLike[str], spec: PaperSpec | None 
         # 页框
         pen = QPen(QColor(0, 0, 0)); pen.setWidthF(spec.frame_line_width_mm * U)
         painter.setPen(pen); painter.setBrush(Qt.NoBrush)
-        painter.drawRect(QRectF(36 * U, 14 * U, 316 * U, 232 * U))
+        frame_x = spec.seal_width_mm
+        frame_w = spec.width_mm - spec.seal_width_mm - spec.outer_margin_mm
+        frame_h = spec.height_mm - spec.top_margin_mm - spec.bottom_margin_mm
+        painter.drawRect(QRectF(frame_x * U, spec.top_margin_mm * U,
+                                frame_w * U, frame_h * U))
         # 四角标记
         painter.setPen(Qt.NoPen); painter.setBrush(QColor(0, 0, 0))
         for cx, cy in ((8, 8), (spec.width_mm - 8, 8), (8, spec.height_mm - 8),

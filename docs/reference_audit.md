@@ -52,7 +52,8 @@
 
 - 规范建议 Noto Sans CJK SC。实测 Qt 6.7.3 的 `QPdfWriter` 嵌入 Noto Sans CJK 后，PDF 文本层会把部分汉字映射为兼容部首（例如“民→⺠、航→⻜、页→⻚、生→⽣、用→⽤、子→⼦、至→⾄”），屏幕显示正常但复制/检索得到错误字符。
 - 改用 **Droid Sans Fallback**（Apache License 2.0，可嵌入分发，随包放在 `app/resources/fonts/DroidSansFallbackFull.ttf`）。同一导出流程下文本层为正确汉字，PDF 字体名 `DroidSansFallback`。
-- 预览、PDF、清单使用同一字体族；加粗由 Qt 合成，打印为矢量。
+- DroidSansFallbackFull 只含 CJK 字形，数字与拉丁字母会触发系统字体回退。为避免不同 Windows 环境字形不一，另随包分发 **DejaVu Sans**（Bitstream Vera/DejaVu 许可），并显式设置字体回退链 `["Droid Sans Fallback", "DejaVu Sans"]`；PDF 中数字/拉丁使用 `DejaVuSans`，汉字使用 `DroidSansFallback`，两者文本层均正确。
+- 预览、PDF、清单使用同一字体族链；加粗由 Qt 合成/对应粗体，打印为矢量。
 - 该选择属于实现层字体替代，不改变版式与定位协议。
 
 ## 6. 尚未验证、需实物确认

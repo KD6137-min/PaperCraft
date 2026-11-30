@@ -5,7 +5,7 @@
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
   "layout_hash": "46fb1d2920e392a726c11ad9bc0a8c3aa2b695c170aa9df9d7ad03e66919a945",
-  "pdf_sha256": "fbfd545c1b4c813bd7c655a6d714e7738c35e548d18738889cdb5cd20d40fe09",
+  "pdf_sha256": "b9ec8146c5cbfe0ad4cdcc2c333b4ca9ebc08f8c851484a9fadb6085532c412c",
   "pdf_file_name": "信号与系统_A卷.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 2,
@@ -40,7 +40,8 @@
   ],
   "font_families": [
     "DroidSansFallback",
-    "NotoSansCJKsc-Regular"
+    "DejaVuSans",
+    "DejaVuSans-Bold"
   ],
   "counts": {
     "page_count": 2,

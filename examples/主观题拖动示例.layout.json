@@ -5,7 +5,7 @@
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
   "layout_hash": "29f679c31967f2832c1b801cbbce666911a61b7e17e9436dc3fd7bc2ab9fe562",
-  "pdf_sha256": "5b24765dd4c2d7b21e29dacc860810b5d9d32ff3053c7f78dc43f67971d089ce",
+  "pdf_sha256": "cd75b37d2ab033ea2339960ee5945d958c403ea5e08787ca035403577acf9b2d",
   "pdf_file_name": "主观题拖动示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -26,7 +26,8 @@
   ],
   "font_families": [
     "DroidSansFallback",
-    "NotoSansCJKsc-Regular"
+    "DejaVuSans",
+    "DejaVuSans-Bold"
   ],
   "counts": {
     "page_count": 1,

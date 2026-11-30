@@ -152,3 +152,44 @@ def test_mixed_objective_types_keep_own_rows_and_global_numbering() -> None:
     assert {b.value for q in judge for b in q.bubbles} == {"对", "错"}
     # 每排高度按选项数计算：23 + 4*(k-4)
     assert [round(r.rect.h, 3) for r in rows] == [23.0, 27.0, 15.0]
+
+
+def test_score_table_hidden_reclaims_vertical_space() -> None:
+    project = Project.capacity_example(100)
+    project.show_score_table = False
+    layout = build_layout(project)
+    assert not layout.errors, [i.message for i in layout.errors]
+    page = layout.pages[0]
+    assert page.header.score_table_rect is None
+    assert page.objective_rows[0].rect.y == 97.0
+    assert len([q for q in page.objective_questions if q.column_id.endswith("-L")]) == 100
+
+
+def test_narrow_paper_requires_fewer_columns() -> None:
+    project = Project.capacity_example(20)
+    project.paper_spec.width_mm = 320.0
+    layout = build_layout(project)
+    assert any(i.code == "objective_row_too_wide" for i in layout.errors)
+    project.layout_options.rows_per_line = 15
+    layout = build_layout(project)
+    assert not layout.errors, [i.message for i in layout.errors]
+    assert layout.pages[0].objective_rows[0].rect.w == pytest.approx(117.6)
+
+
+def test_no_objective_subjective_starts_after_header_or_right_column() -> None:
+    project = Project.capacity_example(0)
+    for i in range(3):
+        project.add_subjective("short", 10.0, 45.0)
+    project.target_total_score = 30.0
+    layout = build_layout(project)
+    assert not layout.errors, [i.message for i in layout.errors]
+    first = min((b for p in layout.pages for b in p.subjective_blocks),
+                key=lambda b: b.number)
+    assert first.column_id == "p1-L"
+    assert first.rect.y == 118.0
+    project.layout_options.first_page_subjective_slack = False
+    layout = build_layout(project)
+    first = min((b for p in layout.pages for b in p.subjective_blocks),
+                key=lambda b: b.number)
+    assert first.column_id == "p1-R"
+    assert first.rect.y == 16.0

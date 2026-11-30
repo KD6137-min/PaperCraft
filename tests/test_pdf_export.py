@@ -63,7 +63,8 @@ def test_capacity_pdf_geometry_manifest_and_alignment(tmp_path: Path, qapp) -> N
         assert "中国民航飞行学院试卷" in text
         assert "第 1 页，共 1 页" in text
         fonts = [f[3] for f in page.get_fonts(full=True)]
-        assert any("Noto" in name for name in fonts)
+        assert any("Droid" in name for name in fonts)
+        assert any("DejaVu" in name for name in fonts)
         assert "p1-global" not in text and "q-" not in text and "row-" not in text
     finally:
         doc.close()
@@ -103,6 +104,11 @@ def test_default_project_two_pages_mirror(tmp_path: Path, qapp) -> None:
     assert manifest["pages"][1]["page_frame"]["x"] == pytest.approx(12.0)
     assert manifest["pages"][0]["seal"]["side"] == "left"
     assert manifest["pages"][1]["seal"]["side"] == "right"
+    from app.scan_geometry import verify_scan
+    report = verify_scan(bundle.pdf.path, manifest, page_index=2,
+                         apply_transform=False, tolerance_mm=0.3, dpi=300)
+    assert report.ok, report.message
+    assert report.max_residual_mm <= 0.3
 
 
 def test_warning_requires_confirmation(tmp_path: Path, qapp) -> None:

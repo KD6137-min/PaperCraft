@@ -5,7 +5,7 @@
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
   "layout_hash": "3cbc5a94d59c922098a6297ffb74f95238ac202e895940b995cbd8e7408e7183",
-  "pdf_sha256": "a3900b41cba4eb0cf6e38e39f0d17c21eb9028a3dcf8b0873b2853a349b86191",
+  "pdf_sha256": "245dcfa8c3ee9ee9034b9013617d51b8252ae8df47508688e4f215dc3b99b26a",
   "pdf_file_name": "溢出压力_200题.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -26,7 +26,8 @@
   ],
   "font_families": [
     "DroidSansFallback",
-    "NotoSansCJKsc-Regular"
+    "DejaVuSans",
+    "DejaVuSans-Bold"
   ],
   "counts": {
     "page_count": 1,

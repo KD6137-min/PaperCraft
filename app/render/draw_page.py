@@ -31,7 +31,9 @@ def _u(v: float) -> float:
 
 def _font(painter: QPainter, pt: float, bold: bool = False, family: str | None = None) -> QFont:
     dpi = painter.device().logicalDpiY() or 96.0
+    from .fonts import ensure_font_families
     f = QFont(family or _family())
+    f.setFamilies([family] if family else ensure_font_families())
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
     f.setBold(bold)
     f.setHintingPreference(QFont.PreferNoHinting)

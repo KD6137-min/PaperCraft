@@ -5,7 +5,7 @@
   "template_id": "jypaper-standard-v1",
   "layout_revision": 1,
   "layout_hash": "b2065a9707c3735bb5b295e603ee2caa726fbe00e57c397d45fd761befc24a6e",
-  "pdf_sha256": "f40b9ad2f298501b3afebaee0989898decc50a19e68e07da38f1b78b7413c315",
+  "pdf_sha256": "508b6f975aefb3ea384d487e7d6d9a6c980d690df1fd0cb829df304d54c34f40",
   "pdf_file_name": "100题混合_客观加计算.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -33,7 +33,8 @@
   ],
   "font_families": [
     "DroidSansFallback",
-    "NotoSansCJKsc-Regular"
+    "DejaVuSans",
+    "DejaVuSans-Bold"
   ],
   "counts": {
     "page_count": 1,
