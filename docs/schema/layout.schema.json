@@ -1,0 +1,749 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jianyue.local/schema/paper-layout-1.0.json",
+  "title": "简阅试卷布局清单 Layout Manifest",
+  "description": "与导出的 PDF 同源的机器定位协议。坐标单位为毫米，页面左上角为原点，X 向右、Y 向下。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "template_id",
+    "layout_revision",
+    "layout_hash",
+    "pdf_sha256",
+    "coordinate_system",
+    "page_count",
+    "paper",
+    "counts",
+    "pages"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "manifest_schema": {
+      "type": "string"
+    },
+    "generator": {
+      "type": "string"
+    },
+    "template_id": {
+      "type": "string"
+    },
+    "layout_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "layout_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pdf_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pdf_file_name": {
+      "type": "string"
+    },
+    "coordinate_system": {
+      "const": "page_top_left_mm"
+    },
+    "page_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "paper": {
+      "type": "object",
+      "required": [
+        "width_mm",
+        "height_mm"
+      ],
+      "properties": {
+        "width_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "total_score": {
+      "type": "number"
+    },
+    "target_total_score": {
+      "type": "number"
+    },
+    "score_summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "count",
+          "subtotal"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "score_per_question": {
+            "type": "number"
+          },
+          "subtotal": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "font_families": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "warning",
+              "error"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "page_index": {
+            "type": "integer"
+          },
+          "question_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "rect": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "h": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "center": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "marker": {
+      "type": "object",
+      "required": [
+        "id",
+        "role",
+        "shape",
+        "page_index",
+        "owner_type",
+        "owner_id",
+        "rect",
+        "center",
+        "search_tolerance_mm"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "enum": [
+            "page_corner",
+            "page_direction",
+            "objective_question_anchor",
+            "objective_row_anchor",
+            "student_id_corner_anchor",
+            "student_id_row_anchor",
+            "subjective_boundary_anchor"
+          ]
+        },
+        "shape": {
+          "type": "string"
+        },
+        "subrole": {
+          "type": "string"
+        },
+        "page_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "owner_type": {
+          "enum": [
+            "page",
+            "objective_row",
+            "objective_question",
+            "boundary",
+            "student_id"
+          ]
+        },
+        "owner_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "option_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rect": {
+          "$ref": "#/$defs/rect"
+        },
+        "center": {
+          "$ref": "#/$defs/center"
+        },
+        "search_tolerance_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "bubble": {
+      "type": "object",
+      "required": [
+        "value",
+        "rect",
+        "center"
+      ],
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "option_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rect": {
+          "$ref": "#/$defs/rect"
+        },
+        "center": {
+          "$ref": "#/$defs/center"
+        }
+      },
+      "additionalProperties": true
+    },
+    "row": {
+      "type": "object",
+      "required": [
+        "id",
+        "page_index",
+        "column_id",
+        "rect",
+        "option_labels",
+        "option_center_y",
+        "question_ids",
+        "marker_ids"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "page_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column_id": {
+          "type": "string"
+        },
+        "rect": {
+          "$ref": "#/$defs/rect"
+        },
+        "option_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2
+        },
+        "option_center_y": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "question_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "top_marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bottom_marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "option_marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "boundary": {
+      "type": "object",
+      "required": [
+        "id",
+        "page_index",
+        "column_id",
+        "y",
+        "segments",
+        "marker_ids"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "page_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column_id": {
+          "type": "string"
+        },
+        "y": {
+          "type": "number"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ],
+            "properties": {
+              "x1": {
+                "type": "number"
+              },
+              "y1": {
+                "type": "number"
+              },
+              "x2": {
+                "type": "number"
+              },
+              "y2": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "above_question_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "below_question_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2
+        },
+        "shared": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "question": {
+      "type": "object",
+      "required": [
+        "question_id",
+        "number",
+        "type",
+        "score",
+        "page_index",
+        "column_id",
+        "question_rect",
+        "marker_ids"
+      ],
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "enum": [
+            "single_choice",
+            "multi_choice",
+            "true_false",
+            "fill_blank",
+            "short_answer",
+            "calculation",
+            "drawing",
+            "other"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0
+        },
+        "page_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column_id": {
+          "type": "string"
+        },
+        "row_id": {
+          "type": "string"
+        },
+        "question_rect": {
+          "$ref": "#/$defs/rect"
+        },
+        "header_rect": {
+          "$ref": "#/$defs/rect"
+        },
+        "answer_roi": {
+          "$ref": "#/$defs/rect"
+        },
+        "top_boundary_id": {
+          "type": "string"
+        },
+        "bottom_boundary_id": {
+          "type": "string"
+        },
+        "marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bubbles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bubble"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "column": {
+      "type": "object",
+      "required": [
+        "column_id",
+        "side",
+        "rect"
+      ],
+      "properties": {
+        "column_id": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "L",
+            "R"
+          ]
+        },
+        "rect": {
+          "$ref": "#/$defs/rect"
+        }
+      },
+      "additionalProperties": true
+    },
+    "student_region": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "rect",
+        "digits",
+        "column_centers",
+        "row_centers",
+        "bubbles",
+        "marker_ids",
+        "corner_marker_ids",
+        "row_marker_ids"
+      ],
+      "properties": {
+        "page_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column_id": {
+          "type": "string"
+        },
+        "rect": {
+          "$ref": "#/$defs/rect"
+        },
+        "digits": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "handwrite_row": {
+          "type": "boolean"
+        },
+        "column_pitch_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "row_pitch_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bubble_size_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2
+        },
+        "column_centers": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "row_centers": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "handwrite_rects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rect"
+          }
+        },
+        "bubbles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bubble"
+          }
+        },
+        "marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "corner_marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "row_marker_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "page": {
+      "type": "object",
+      "required": [
+        "page_index",
+        "width_mm",
+        "height_mm",
+        "page_frame",
+        "columns",
+        "markers",
+        "objective_rows",
+        "boundaries",
+        "questions"
+      ],
+      "properties": {
+        "page_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "width_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "page_frame": {
+          "$ref": "#/$defs/rect"
+        },
+        "divider": {
+          "type": "object",
+          "required": [
+            "x",
+            "y1",
+            "y2"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y1": {
+              "type": "number"
+            },
+            "y2": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true
+        },
+        "seal": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "enum": [
+                "left",
+                "right"
+              ]
+            },
+            "line_x": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/marker"
+          }
+        },
+        "objective_rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/boundary"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/question"
+          }
+        },
+        "student_id_region": {
+          "$ref": "#/$defs/student_region"
+        },
+        "footer": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

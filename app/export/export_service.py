@@ -81,7 +81,8 @@ def export_pdf_and_manifest(layout: LayoutResult, pdf_path: str | os.PathLike[st
     tmp_json = Path(tmp_json_name)
     try:
         manifest = build_manifest(layout, pdf_sha256=result.sha256,
-                                  pdf_file_name=target.name)
+                                  pdf_file_name=target.name,
+                                  font_families=result.font_names)
         errors = validate_manifest(manifest)
         if errors:
             raise RuntimeError("清单校验失败：" + "；".join(errors[:5]))

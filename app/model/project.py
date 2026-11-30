@@ -62,7 +62,7 @@ class Project:
     subjective_questions: list[SubjectiveQuestion] = None  # type: ignore[assignment]
     paper_spec: PaperSpec = None  # type: ignore[assignment]
     layout_options: LayoutOptions = None  # type: ignore[assignment]
-    font_family: str = "Noto Sans CJK SC"
+    font_family: str = "Droid Sans Fallback"
     revision: int = 1
     schema_version: str = SCHEMA_VERSION
     template_id: str = TEMPLATE_ID
@@ -341,7 +341,7 @@ class Project:
             subjective_questions=[SubjectiveQuestion.from_dict(q) for q in (d.get("subjective_questions") or [])],
             paper_spec=PaperSpec.from_dict(d.get("paper_spec")),
             layout_options=LayoutOptions.from_dict(d.get("layout_options")),
-            font_family=str(d.get("font_family", "Noto Sans CJK SC")),
+            font_family=str(d.get("font_family", "Droid Sans Fallback")),
             revision=int(d.get("revision", 1)),
             schema_version=SCHEMA_VERSION,
             template_id=str(d.get("template_id", TEMPLATE_ID)),

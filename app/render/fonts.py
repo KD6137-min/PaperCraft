@@ -16,7 +16,7 @@ def resources_dir() -> Path:
 
 def font_files() -> list[Path]:
     base = resources_dir() / "fonts"
-    return sorted(base.glob("NotoSansCJK-*.ttc"))
+    return sorted(list(base.glob("*.ttf")) + list(base.glob("*.ttc")) + list(base.glob("*.otf")))
 
 
 def ensure_fonts() -> str:
@@ -34,14 +34,20 @@ def ensure_fonts() -> str:
                 families.extend(QFontDatabase.applicationFontFamilies(fid))
         _REGISTERED = True
     preferred = None
-    for name in families:
-        if "SC" in name:
+    # Droid Sans Fallback：Qt 生成的 ToUnicode 文本层正确（Noto CJK 会把部分汉字
+    # 映射为兼容部首，复制/检索异常），作为随包分发的默认字体。
+    for name in ("Droid Sans Fallback",):
+        if name in families:
             preferred = name
             break
+    if preferred is None:
+        for name in families:
+            if "SC" in name:
+                preferred = name
+                break
     if preferred is None and families:
         preferred = families[0]
     if preferred is None:
-        # 环境中没有内置字体时退回到系统中文字体
         for name in ("Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei",
                      "Droid Sans Fallback", "Microsoft YaHei"):
             if name in QFontDatabase.families():

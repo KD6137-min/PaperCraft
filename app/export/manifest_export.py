@@ -22,7 +22,8 @@ def _rect_ok(r: dict[str, Any]) -> bool:
     return all(isinstance(r.get(k), (int, float)) and math.isfinite(r[k]) for k in ("x", "y", "w", "h"))
 
 
-def build_manifest(layout: LayoutResult, *, pdf_sha256: str, pdf_file_name: str) -> dict[str, Any]:
+def build_manifest(layout: LayoutResult, *, pdf_sha256: str, pdf_file_name: str,
+                   font_families: list[str] | None = None) -> dict[str, Any]:
     project = layout.project
     pages: list[dict[str, Any]] = []
     for page in layout.pages:
@@ -65,7 +66,7 @@ def build_manifest(layout: LayoutResult, *, pdf_sha256: str, pdf_file_name: str)
              "score_per_question": per, "subtotal": subtotal}
             for k, label, count, per, subtotal in project.section_summaries()
         ],
-        "font_families": [project.font_family],
+        "font_families": list(font_families) if font_families else [project.font_family],
         "counts": dict(layout.counts),
         "warnings": [i.to_dict() for i in layout.warnings],
         "pages": pages,
@@ -217,6 +218,23 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
                     if bid not in {b.get("id") for b in page.get("boundaries", [])}:
                         err(f"主观题 {qid} 引用未定义边界 {bid}")
     counts = doc.get("counts") or {}
+    total_markers = sum(len(p.get("markers", [])) for p in pages)
+    if counts.get("markers_total", total_markers) != total_markers:
+        err("counts.markers_total 与清单内容不一致")
+    page_corners = sum(1 for p in pages for m in p.get("markers", [])
+                       if m.get("role") == "page_corner")
+    if page_corners != 4 * len(pages):
+        err(f"每页应有 4 个页角标记，共 {4 * len(pages)}，实际 {page_corners}")
+    directions = sum(1 for p in pages for m in p.get("markers", [])
+                     if m.get("role") == "page_direction")
+    if directions != len(pages):
+        err(f"每页应有 1 个方向标记，共 {len(pages)}，实际 {directions}")
+    total_student_rois = sum(len((p.get("student_id_region") or {}).get("bubbles", []))
+                             for p in pages)
+    if counts.get("student_id_rois", total_student_rois) != total_student_rois:
+        err("counts.student_id_rois 与清单内容不一致")
+    if counts.get("page_count", len(pages)) != len(pages):
+        err("counts.page_count 与 pages 数量不一致")
     if counts.get("objective_questions") != total_objective:
         err("counts.objective_questions 与清单内容不一致")
     if counts.get("objective_bubbles") != total_bubbles:
