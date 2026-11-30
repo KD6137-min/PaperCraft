@@ -1,0 +1,483 @@
+"""预览与 PDF 共享的页面绘制指令。
+
+坐标系：0.1 mm 为绘制单位（U=10）。预览与 PDF 只做缩放，不做重新排版。
+调试层、选中高亮和拖动提示只允许在预览调用时开启，绝不写入印刷 PDF。
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
+
+from app.layout.types import LayoutResult, PageLayout
+from app.model.template_spec import PaperSpec
+
+U = 10.0  # 1 mm = 10 绘制单位
+
+BLACK = QColor(0, 0, 0)
+DARK = QColor(35, 35, 35)
+GRAY = QColor(120, 120, 120)
+LIGHT = QColor(190, 190, 190)
+PALE = QColor(150, 150, 150)
+DEBUG_RED = QColor(210, 30, 30)
+DEBUG_BLUE = QColor(20, 90, 220)
+DEBUG_GREEN = QColor(0, 140, 70)
+DEBUG_ORANGE = QColor(230, 130, 0)
+SELECT_BLUE = QColor(30, 110, 230)
+
+
+def _u(v: float) -> float:
+    return v * U
+
+
+def _font(painter: QPainter, pt: float, bold: bool = False, family: str | None = None) -> QFont:
+    dpi = painter.device().logicalDpiY() or 96.0
+    f = QFont(family or _family())
+    f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
+    f.setBold(bold)
+    f.setHintingPreference(QFont.PreferNoHinting)
+    return f
+
+
+_FAMILY_CACHE: str | None = None
+
+
+def _family() -> str:
+    global _FAMILY_CACHE
+    if _FAMILY_CACHE is None:
+        from .fonts import ensure_fonts
+        _FAMILY_CACHE = ensure_fonts()
+    return _FAMILY_CACHE
+
+
+def _pen(painter: QPainter, width_mm: float, color: QColor = BLACK,
+         dash_mm: tuple[float, ...] | None = None) -> None:
+    pen = QPen(color)
+    pen.setWidthF(max(0.01, width_mm * U))
+    pen.setCapStyle(Qt.FlatCap)
+    pen.setJoinStyle(Qt.MiterJoin)
+    if dash_mm:
+        pen.setDashPattern([max(0.1, d / max(width_mm, 1e-3)) for d in dash_mm])
+    painter.setPen(pen)
+
+
+def _line(painter: QPainter, x1: float, y1: float, x2: float, y2: float,
+          width_mm: float = 0.3, color: QColor = BLACK,
+          dash_mm: tuple[float, ...] | None = None) -> None:
+    _pen(painter, width_mm, color, dash_mm)
+    painter.drawLine(_u(x1), _u(y1), _u(x2), _u(y2))
+
+
+def _rect(painter: QPainter, x: float, y: float, w: float, h: float,
+          width_mm: float = 0.3, color: QColor = BLACK, fill: QColor | None = None) -> None:
+    _pen(painter, width_mm, color)
+    painter.setBrush(fill if fill is not None else Qt.NoBrush)
+    painter.drawRect(QRectF(_u(x), _u(y), _u(w), _u(h)))
+
+
+def _fill(painter: QPainter, x: float, y: float, w: float, h: float, color: QColor) -> None:
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(color)
+    painter.drawRect(QRectF(_u(x), _u(y), _u(w), _u(h)))
+
+
+def _text_width_mm(painter: QPainter, text: str, pt: float, bold: bool = False) -> float:
+    fm = QFontMetricsF(_font(painter, pt, bold), painter.device())
+    return fm.horizontalAdvance(text) / U
+
+
+def _text(painter: QPainter, x: float, cy: float, text: str, pt: float, *,
+          bold: bool = False, color: QColor = BLACK, align: str = "left",
+          max_width_mm: float | None = None, family: str | None = None) -> float:
+    font = _font(painter, pt, bold, family)
+    fm = QFontMetricsF(font, painter.device())
+    painter.setFont(font)
+    painter.setPen(QPen(color))
+    if max_width_mm is not None:
+        text = fm.elidedText(text, Qt.ElideRight, int(max_width_mm * U))
+    width = fm.horizontalAdvance(text)
+    height = fm.height()
+    if align == "center":
+        rect = QRectF(_u(x) - width / 2, _u(cy) - height / 2, width, height)
+        flags = Qt.AlignCenter
+    elif align == "right":
+        rect = QRectF(_u(x) - width, _u(cy) - height / 2, width, height)
+        flags = Qt.AlignRight | Qt.AlignVCenter
+    else:
+        rect = QRectF(_u(x), _u(cy) - height / 2, width, height)
+        flags = Qt.AlignLeft | Qt.AlignVCenter
+    painter.drawText(rect, flags, text)
+    return width / U
+
+
+def _text_left_elided(painter: QPainter, x: float, cy: float, text: str, pt: float,
+                      max_width_mm: float, *, bold: bool = False, color: QColor = BLACK) -> None:
+    font = _font(painter, pt, bold)
+    fm = QFontMetricsF(font, painter.device())
+    elided = fm.elidedText(text, Qt.ElideRight, max(0, int(max_width_mm * U)))
+    painter.setFont(font)
+    painter.setPen(QPen(color))
+    h = fm.height()
+    painter.drawText(QRectF(_u(x), _u(cy) - h / 2, _u(max_width_mm), h),
+                     int(Qt.AlignLeft | Qt.AlignVCenter), elided)
+
+
+def _vtext(painter: QPainter, x: float, cy: float, text: str, pt: float,
+           color: QColor = BLACK) -> None:
+    font = _font(painter, pt)
+    fm = QFontMetricsF(font, painter.device())
+    w = fm.horizontalAdvance(text)
+    h = fm.height()
+    painter.save()
+    painter.translate(_u(x), _u(cy))
+    painter.rotate(-90)
+    painter.setFont(font)
+    painter.setPen(QPen(color))
+    painter.drawText(QRectF(-w / 2, -h / 2, w, h), int(Qt.AlignCenter), text)
+    painter.restore()
+
+
+def _brackets(painter: QPainter, cx: float, cy: float, w: float, h: float,
+              color: QColor = GRAY, width_mm: float = 0.18) -> None:
+    half = h / 2.0
+    tick = min(0.5, h * 0.22)
+    left = cx - w / 2.0
+    right = cx + w / 2.0
+    _line(painter, left, cy - half, left, cy + half, width_mm, color)
+    _line(painter, left, cy - half, left + tick, cy - half, width_mm, color)
+    _line(painter, left, cy + half, left + tick, cy + half, width_mm, color)
+    _line(painter, right, cy - half, right, cy + half, width_mm, color)
+    _line(painter, right, cy - half, right - tick, cy - half, width_mm, color)
+    _line(painter, right, cy + half, right - tick, cy + half, width_mm, color)
+
+
+# ---------------------------------------------------------------- 页面元素
+def _draw_global_markers(painter: QPainter, page: PageLayout) -> None:
+    for m in page.markers:
+        if m.role in ("page_corner", "page_direction"):
+            _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
+
+
+def _draw_title_footer(painter: QPainter, result: LayoutResult, page: PageLayout) -> None:
+    project = result.project
+    spec = page.frame
+    center_x = spec.frame_rect.cx
+    _text(painter, center_x, 8.6, project.school_name, 10.5, bold=True, align="center",
+          max_width_mm=spec.frame_rect.w - 10)
+    _text(painter, center_x, spec.height_mm - 5.6, page.footer_text, 7.0, align="center",
+          max_width_mm=spec.frame_rect.w - 20)
+
+
+def _draw_seal(painter: QPainter, result: LayoutResult, page: PageLayout, spec: PaperSpec) -> None:
+    if not result.project.seal_line:
+        return
+    frame = page.frame
+    x = frame.seal_line_x
+    _line(painter, x, frame.frame_rect.y + 6, x, frame.frame_rect.bottom - 6,
+          0.35, BLACK, dash_mm=(2.0, 2.2))
+    seal_text_x = x - 3.2 if frame.seal_side == "left" else x + 3.2
+    _vtext(painter, seal_text_x, spec.height_mm / 2.0, "试卷密封线", 7.0)
+    if frame.seal_side == "left":
+        labels = ["学号", "班级", "学生姓名", "专业", "年级", "考试日期"]
+        top = frame.frame_rect.y
+        h = frame.frame_rect.h
+        for i, label in enumerate(labels):
+            cy = top + h * (0.13 + 0.145 * i)
+            _vtext(painter, 9.5, cy, label, 7.0)
+            _line(painter, 13.0, cy - 6.0, 13.0, cy + 6.0, 0.2, LIGHT)
+    else:
+        labels = ["学号", "班级", "学生姓名", "专业", "年级", "考试日期"]
+        top = frame.frame_rect.y
+        h = frame.frame_rect.h
+        for i, label in enumerate(labels):
+            cy = top + h * (0.13 + 0.145 * i)
+            _vtext(painter, spec.width_mm - 9.5, cy, label, 7.0)
+            _line(painter, spec.width_mm - 13.0, cy - 6.0,
+                  spec.width_mm - 13.0, cy + 6.0, 0.2, LIGHT)
+
+
+def _draw_frame(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
+    f = page.frame.frame_rect
+    _rect(painter, f.x, f.y, f.w, f.h, spec.frame_line_width_mm, BLACK)
+    _line(painter, page.frame.divider_x, f.y, page.frame.divider_x, f.bottom,
+          spec.divider_line_width_mm, BLACK)
+
+
+def _draw_info(painter: QPainter, result: LayoutResult, page: PageLayout) -> None:
+    project = result.project
+    h = page.header
+    if h is None:
+        return
+    info = h.info_rect
+    lines = [
+        ("考试时间：", f"{project.exam_duration_min} 分钟"),
+        ("课程名称：", project.course_name),
+        ("适用班级：", project.class_names),
+    ]
+    y = info.y + 6.5
+    for label, value in lines:
+        _text(painter, info.x + 1.5, y, label, 8.5, bold=True)
+        lw = _text_width_mm(painter, label, 8.5, True)
+        start = info.x + 1.5 + lw
+        avail = info.right - 1.5 - start
+        shown = _text(painter, start, y, value, 8.5, max_width_mm=max(2.0, avail))
+        line_len = max(12.0, min(avail, max(shown + 2.0, 26.0)))
+        _line(painter, start, y + 1.9, start + line_len, y + 1.9, 0.25, BLACK)
+        y += 16.0
+
+
+def _draw_student_id(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
+    h = page.header
+    if h is None:
+        return
+    s = h.student
+    r = s.rect
+    matrix_x = r.x + spec.student_region_band_mm
+    matrix_w = s.digits * spec.student_column_pitch_mm
+    # 标题与列号
+    title_w = matrix_w
+    _text_left_elided(painter, matrix_x, r.y + 2.6, "学号（从左至右）", 5.5,
+                      matrix_w, bold=True)
+    _text(painter, matrix_x + matrix_w - 1.2, r.y + 2.6, "每列涂一个数字", 4.5,
+          align="right", color=GRAY, max_width_mm=matrix_w - 1.2)
+    col_index_top = r.y + spec.student_title_h_mm
+    for i, cx in enumerate(s.column_centers, start=1):
+        _text(painter, cx, col_index_top + spec.student_column_index_h_mm / 2.0,
+              str(i), 4.5, align="center", color=GRAY)
+    hand_top = col_index_top + spec.student_column_index_h_mm
+    # 手写方格
+    for rect in s.handwrite_rects:
+        _rect(painter, rect.x, rect.y, rect.w, rect.h, 0.2, LIGHT)
+    # 列分隔线
+    rows_top = hand_top + (spec.student_handwrite_h_mm if s.handwrite_row else 0.0)
+    rows_bottom = rows_top + 10 * spec.student_row_pitch_mm
+    for i in range(1, s.digits):
+        x = matrix_x + i * spec.student_column_pitch_mm
+        _line(painter, x, hand_top, x, rows_bottom, 0.12, QColor(205, 205, 205))
+    # 数字填涂格
+    for bubble in s.bubbles:
+        cx, cy = bubble.center
+        _brackets(painter, cx, cy, s.bubble_w_mm, s.bubble_h_mm, GRAY, 0.16)
+        _text(painter, cx, cy, bubble.value, 6.2, align="center", color=DARK)
+    # 四角与行标记
+    for m in page.markers:
+        if m.role in ("student_id_corner_anchor", "student_id_row_anchor"):
+            _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
+    note_y = r.bottom - 2.6
+    _text(painter, matrix_x + matrix_w / 2.0, note_y,
+          "请用2B铅笔填涂，修改时擦干净", 4.5, align="center", color=GRAY, max_width_mm=matrix_w)
+
+
+def _draw_score_table(painter: QPainter, result: LayoutResult, page: PageLayout) -> None:
+    h = page.header
+    if h is None or h.score_table_rect is None:
+        return
+    project = result.project
+    r = h.score_table_rect
+    rows = project.section_summaries()
+    n = max(1, len(rows))
+    label_w = 14.0
+    total_w = 14.0
+    col_w = (r.w - label_w - total_w) / n
+    row_h = r.h / 3.0
+    # 外框与网格
+    _rect(painter, r.x, r.y, r.w, r.h, 0.3, BLACK)
+    for i in range(1, 3):
+        _line(painter, r.x, r.y + row_h * i, r.right, r.y + row_h * i, 0.3, BLACK)
+    _line(painter, r.x + label_w, r.y, r.x + label_w, r.bottom, 0.3, BLACK)
+    x_total = r.right - total_w
+    _line(painter, x_total, r.y, x_total, r.bottom, 0.3, BLACK)
+    for i in range(1, n):
+        x = r.x + label_w + col_w * i
+        _line(painter, x, r.y, x, r.bottom, 0.25, BLACK)
+    ordinals = "一二三四五六七八九十"
+    for i, (kind, label, count, per, subtotal) in enumerate(rows):
+        cx = r.x + label_w + col_w * (i + 0.5)
+        mark = f"{ordinals[i] if i < len(ordinals) else str(i + 1)}、{label}"
+        _text(painter, cx, r.y + row_h * 0.5, mark, 7.0, align="center",
+              max_width_mm=col_w - 1.5)
+        _text(painter, cx, r.y + row_h * 1.5, f"{subtotal:g}", 7.0, align="center")
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 0.5, "题号", 7.0, align="center", bold=True)
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 1.5, "分数", 7.0, align="center", bold=True)
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 2.5, "阅卷签名", 7.0, align="center", bold=True)
+    _text(painter, x_total + total_w / 2.0, r.y + row_h * 0.5, "总分", 7.0, align="center", bold=True)
+    _text(painter, x_total + total_w / 2.0, r.y + row_h * 1.5,
+          f"{project.total_score:g}", 7.0, align="center", bold=True)
+    # 阅卷签名行留空
+
+
+def _draw_course_header(painter: QPainter, result: LayoutResult, page: PageLayout) -> None:
+    h = page.header
+    if h is None:
+        return
+    project = result.project
+    title = f"{project.course_name}（{project.variant} 卷）"
+    _text(painter, h.title_rect.cx, h.title_rect.cy, title, 12.0, bold=True, align="center",
+          max_width_mm=h.title_rect.w - 4)
+    # 客观题题头
+    parts = []
+    n = 1
+    for s in project.objective_sections:
+        if s.count:
+            end = n + s.count - 1
+            parts.append(f"{s.label}{n}–{end}（每题{s.score_per_question:g}分）")
+            n = end + 1
+    if parts:
+        summary = "；".join(parts)
+        hint = "请用2B铅笔填涂"
+        hint_w = _text_width_mm(painter, hint, 6.5)
+        max_first = h.objective_header_rect.w - hint_w - 8
+        shown = _text(painter, h.objective_header_rect.x + 2, h.objective_header_rect.cy,
+                      summary, 8.5, bold=True, max_width_mm=max_first)
+        _text(painter, h.objective_header_rect.right - 2, h.objective_header_rect.cy,
+              hint, 6.5, align="right")
+
+
+def _draw_objective(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
+    for row in page.objective_rows:
+        x0 = row.rect.x
+        x1 = row.rect.right
+        content_x1 = x1 - spec.objective_side_band_mm
+        content_x0 = x0 + spec.objective_side_band_mm
+        _line(painter, content_x0, row.rect.y, content_x1, row.rect.y, 0.3, BLACK)
+        _line(painter, content_x0, row.rect.bottom, content_x1, row.rect.bottom, 0.3, BLACK)
+    for q in page.objective_questions:
+        _text(painter, q.number_center[0], q.number_center[1], str(q.number), 7.0,
+              align="center", bold=False)
+        for m in page.markers:
+            if m.role == "objective_question_anchor" and m.owner_id == q.question_id:
+                _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
+        for bubble in q.bubbles:
+            cx, cy = bubble.center
+            _brackets(painter, cx, cy, spec.objective_bubble_w_mm, spec.objective_bubble_h_mm,
+                      GRAY, 0.17)
+            _text(painter, cx, cy, bubble.value, 7.2, align="center", color=DARK)
+    for row in page.objective_rows:
+        for m in page.markers:
+            if m.role == "objective_row_anchor" and m.owner_id == row.id:
+                _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
+
+
+def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
+                     spec: PaperSpec) -> None:
+    project = result.project
+    by_id = {q.id: q for q in project.subjective_questions}
+    for bound in page.boundaries:
+        _line(painter, bound.x1, bound.y, bound.x2, bound.y,
+              spec.subjective_line_width_mm, BLACK)
+    for b in page.subjective_blocks:
+        rect = b.rect
+        _line(painter, rect.x, rect.y, rect.x, rect.bottom, 0.25, BLACK)
+        _line(painter, rect.right, rect.y, rect.right, rect.bottom, 0.25, BLACK)
+        q = by_id.get(b.question_id)
+        text = f"{b.number}、（{b.score:g}分）"
+        w = _text(painter, rect.x + 8.0, rect.y + 4.0, text, 9.0)
+        if q and q.hint:
+            _text(painter, rect.x + 8.0 + w + 3.0, rect.y + 4.0, q.hint, 7.0,
+                  max_width_mm=rect.w - 16 - w - 3, color=QColor(60, 60, 60))
+    for m in page.markers:
+        if m.role == "subjective_boundary_anchor":
+            _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
+
+
+def _draw_debug(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
+    for m in page.markers:
+        _rect(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, 0.12, DEBUG_RED)
+        _text(painter, m.rect.x, m.rect.y - 1.0, m.id, 3.2, color=DEBUG_RED,
+              max_width_mm=28)
+    for q in page.objective_questions:
+        for bubble in q.bubbles:
+            r = bubble.rect
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(20, 90, 220, 40))
+            painter.drawRect(QRectF(_u(r.x), _u(r.y), _u(r.w), _u(r.h)))
+            _rect(painter, r.x, r.y, r.w, r.h, 0.1, DEBUG_BLUE)
+    if page.header:
+        for bubble in page.header.student.bubbles:
+            r = bubble.rect
+            _rect(painter, r.x, r.y, r.w, r.h, 0.08, QColor(0, 150, 170))
+        _rect(painter, page.header.student.rect.x, page.header.student.rect.y,
+              page.header.student.rect.w, page.header.student.rect.h, 0.15, DEBUG_ORANGE)
+    for b in page.subjective_blocks:
+        _rect(painter, b.rect.x, b.rect.y, b.rect.w, b.rect.h, 0.15, DEBUG_GREEN)
+        _rect(painter, b.answer_roi.x, b.answer_roi.y, b.answer_roi.w, b.answer_roi.h,
+              0.12, DEBUG_ORANGE)
+        _text(painter, b.rect.x + 2, b.rect.y + b.rect.h - 2, f"roi {b.answer_roi.w:.0f}×{b.answer_roi.h:.0f}",
+              3.2, color=DEBUG_ORANGE)
+    for bound in page.boundaries:
+        _line(painter, bound.x1, bound.y, bound.x2, bound.y, 0.2, DEBUG_GREEN)
+
+
+def _draw_selection(painter: QPainter, page: PageLayout, selected_ids: set[str]) -> None:
+    if not selected_ids:
+        return
+    for q in page.objective_questions:
+        if q.question_id in selected_ids:
+            r = q.question_rect
+            _fill(painter, r.x, r.y, r.w, r.h, QColor(30, 110, 230, 35))
+            _rect(painter, r.x, r.y, r.w, r.h, 0.25, SELECT_BLUE)
+    for b in page.subjective_blocks:
+        if b.question_id in selected_ids:
+            r = b.rect
+            _fill(painter, r.x, r.y, r.w, r.h, QColor(30, 110, 230, 26))
+            _rect(painter, r.x, r.y, r.w, r.h, 0.3, SELECT_BLUE)
+
+
+def _draw_hover_boundary(painter: QPainter, page: PageLayout, boundary_id: str | None,
+                         drag_text: str | None) -> None:
+    if not boundary_id:
+        return
+    for b in page.boundaries:
+        if b.id == boundary_id:
+            _line(painter, b.x1, b.y, b.x2, b.y, 0.55, SELECT_BLUE)
+            for x in (b.x1 + 2.0, b.x2 - 2.0):
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(SELECT_BLUE)
+                painter.drawEllipse(QRectF(_u(x - 0.7), _u(b.y - 0.7), _u(1.4), _u(1.4)))
+            if drag_text:
+                _text(painter, (b.x1 + b.x2) / 2, b.y - 4.0, drag_text, 7.0,
+                      align="center", color=SELECT_BLUE)
+            return
+
+
+def draw_page(painter: QPainter, result: LayoutResult, page: PageLayout, *,
+              debug: bool = False, selected_ids: frozenset[str] | set[str] = frozenset(),
+              hover_boundary_id: str | None = None, drag_text: str | None = None,
+              preview: bool = False) -> None:
+    """绘制一页。调用方负责将 painter 缩放到 0.1 mm 单位。"""
+    spec = result.project.paper_spec
+    painter.save()
+    try:
+        _draw_page_body(painter, result, page, debug=debug, selected_ids=selected_ids,
+                        hover_boundary_id=hover_boundary_id, drag_text=drag_text,
+                        preview=preview)
+    finally:
+        painter.restore()
+
+
+def _draw_page_body(painter: QPainter, result: LayoutResult, page: PageLayout, *,
+                    debug: bool, selected_ids, hover_boundary_id: str | None,
+                    drag_text: str | None, preview: bool) -> None:
+    spec = result.project.paper_spec
+    painter.setRenderHint(QPainter.Antialiasing, preview)
+    # 纸张底色（预览需要；PDF 默认白底）
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor(255, 255, 255))
+    painter.drawRect(QRectF(0, 0, _u(spec.width_mm), _u(spec.height_mm)))
+
+    _draw_title_footer(painter, result, page)
+    _draw_global_markers(painter, page)
+    if result.project.seal_line:
+        _draw_seal(painter, result, page, spec)
+    _draw_frame(painter, page, spec)
+    if page.header:
+        _draw_info(painter, result, page)
+        _draw_student_id(painter, page, spec)
+        _draw_score_table(painter, result, page)
+        _draw_course_header(painter, result, page)
+    _draw_objective(painter, page, spec)
+    _draw_subjective(painter, result, page, spec)
+    if preview:
+        _draw_selection(painter, page, set(selected_ids))
+        _draw_hover_boundary(painter, page, hover_boundary_id, drag_text)
+    if debug:
+        _draw_debug(painter, page, spec)
