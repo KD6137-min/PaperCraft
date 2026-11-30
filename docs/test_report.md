@@ -1,13 +1,13 @@
 # 测试报告
 
 执行环境：Linux 7.0.0-44-generic x86_64（离屏 Qt），Python 3.11.18，PySide6 6.7.3，PyMuPDF 1.24.10，pytest 8.3.3，pytest-qt 4.4.0。
-命令：`.venv/bin/pytest -q`。结果：**78 passed，0 failed**（约 15 s）。
+命令：`.venv/bin/pytest -q`。结果：**80 passed，0 failed**（约 15 s）。
 
 | 测试文件 | 用例数 | 覆盖 |
 | --- | ---: | --- |
-| `tests/test_layout_capacity.py` | 23 | 题量矩阵、100 题容量、101/200 压力、15↔16、20↔21、混合题型 |
+| `tests/test_layout_capacity.py` | 24 | 题量矩阵、100 题容量、101/200 压力、15↔16、20↔21、混合题型 |
 | `tests/test_student_id.py` | 6 | 学号 8/11/12/16 位、每侧 10 行标、四角、超宽阻止 |
-| `tests/test_subjective_drag.py` | 6 | 共享边界高度转移、最小高度限位、末边界限位、边界唯一/共享、超高拒绝、无空白末页 |
+| `tests/test_subjective_drag.py` | 7 | 共享边界高度转移、最小高度限位、末边界限位、边界唯一/共享、超高拒绝、无空白末页 |
 | `tests/test_manifest.py` | 11 | JSON Schema、独立校验器、断引用/重复 ID/ROI 越界/NaN/计数错误 |
 | `tests/test_pdf_export.py` | 6 | PDF 尺寸/页数/字体/文本、矢量无位图、PDF↔JSON 哈希、300 DPI 对齐、警告确认、错误阻止、原子发布 |
 | `tests/test_scan_simulation.py` | 5 | 理想栅格、旋转/缩放/透视/裁边、更强变换、缺失局部标记、缺失角标 |
@@ -43,7 +43,7 @@
 
 | 示例 | 页数 | 标记总数 | 理想栅格最大残差 | 模拟扫描 |
 | --- | ---: | ---: | ---: | --- |
-| 信号与系统_A卷 | 2 | 100 | 0.057 mm | 通过（2°/1.02×/透视/裁 2 mm） |
+| 信号与系统_A卷 | 2 | 100 | 0.049 mm | 通过（2°/1.02×/透视/裁 2 mm） |
 | 容量验收_100题 | 1 | 289 | 0.048 mm | 通过 |
 | 100题混合_客观加计算 | 1 | 295 | 0.049 mm | — |
 | 溢出压力_101题 | 1 | 303 | 0.048 mm | — |

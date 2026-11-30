@@ -257,12 +257,14 @@ class Project:
             section.option_labels = cleaned
         self.touch()
 
-    def add_subjective(self, kind: str = "short", score: float = 10.0,
+    def add_subjective(self, kind: str = "short", score: float | None = None,
                        height_mm: float | None = None, hint: str = "") -> SubjectiveQuestion:
+        from .question import DEFAULT_SUBJECTIVE_SCORE
         q = SubjectiveQuestion(
             id=new_question_id(),
             kind=kind,
-            score=float(score),
+            score=float(score if score is not None
+                        else DEFAULT_SUBJECTIVE_SCORE.get(kind, 10.0)),
             height_mm=float(height_mm if height_mm is not None
                             else DEFAULT_SUBJECTIVE_HEIGHT.get(kind, 45.0)),
             hint=hint,

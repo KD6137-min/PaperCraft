@@ -10,6 +10,19 @@ from app.ui.paper_view import PageItem
 from app.render.draw_page import U
 
 
+def _slack_boundary(window):
+    heights = {q.id: q.height_mm for q in window.project.subjective_questions}
+    mins = {q.id: q.min_height_mm for q in window.project.subjective_questions}
+    for page in window.layout.pages:
+        for b in page.boundaries:
+            if b.drag_kind != "shared":
+                continue
+            if heights[b.above_question_id] - mins[b.above_question_id] >= 1.0 and \
+                    heights[b.below_question_id] - mins[b.below_question_id] >= 1.0:
+                return b
+    raise AssertionError("no shared boundary with slack")
+
+
 @pytest.fixture()
 def window(qapp):
     w = MainWindow()
@@ -59,8 +72,7 @@ def test_selection_two_way_sync(window) -> None:
 
 def test_drag_shared_boundary_updates_model_and_undo(window) -> None:
     layout = window.layout
-    b = next(x for p in layout.pages for x in p.boundaries
-             if x.drag_kind == "shared" and x.page_index == 1 and x.column_id.endswith("-L"))
+    b = _slack_boundary(window)
     before = {q.id: q.height_mm for q in window.project.subjective_questions}
     assert window._drag_start(b.id)
     window._drag_move(3.0)
@@ -83,7 +95,7 @@ def test_drag_shared_boundary_updates_model_and_undo(window) -> None:
 def test_drag_cancel_restores_layout(window) -> None:
     layout = window.layout
     h_before = layout.layout_hash
-    b = next(x for p in layout.pages for x in p.boundaries if x.drag_kind == "shared")
+    b = _slack_boundary(window)
     heights = {q.id: q.height_mm for q in window.project.subjective_questions}
     assert window._drag_start(b.id)
     window._drag_move(-2.0)
@@ -133,9 +145,9 @@ def test_real_mouse_drag_on_boundary(window, qapp) -> None:
     window.view.set_zoom_percent(100)
     window.view.goto_page(1)
     item = window.view._items[0]
-    b = next(x for x in item.page.boundaries
-             if x.drag_kind == "shared" and x.column_id.endswith("-L"))
-    scene = item.mapToScene(QPointF(1150, b.y * U))
+    b = _slack_boundary(window)
+    cx = 1150.0 if b.column_id.endswith("-L") else 2730.0
+    scene = item.mapToScene(QPointF(cx, b.y * U))
     pos = window.view.mapFromScene(scene)
     before = {q.id: q.height_mm for q in window.project.subjective_questions}
     QTest.mousePress(window.view.viewport(), Qt.LeftButton, Qt.NoModifier, pos)
@@ -156,9 +168,9 @@ def test_escape_cancels_real_drag(window, qapp) -> None:
     window.view.set_zoom_percent(100)
     window.view.goto_page(1)
     item = window.view._items[0]
-    b = next(x for x in item.page.boundaries
-             if x.drag_kind == "shared" and x.column_id.endswith("-L"))
-    scene = item.mapToScene(QPointF(1150, b.y * U))
+    b = _slack_boundary(window)
+    cx = 1150.0 if b.column_id.endswith("-L") else 2730.0
+    scene = item.mapToScene(QPointF(cx, b.y * U))
     pos = window.view.mapFromScene(scene)
     before = {q.id: q.height_mm for q in window.project.subjective_questions}
     h = window.layout.layout_hash
@@ -178,7 +190,7 @@ def test_noop_edit_and_drag_do_not_create_history(window) -> None:
     index = window.history.index
     window._on_panel_edit("obj_count", ("single", window.project.objective_count))
     assert window.history.index == index
-    b = next(x for p in window.layout.pages for x in p.boundaries if x.drag_kind == "shared")
+    b = _slack_boundary(window)
     assert window._drag_start(b.id)
     window._drag_move(0.2)  # 吸附到 0 mm
     window._drag_end(True)

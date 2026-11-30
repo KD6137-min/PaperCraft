@@ -75,6 +75,7 @@ $pyinstallerArgs = @(
     "--noconfirm", "--clean", "--windowed", $mode,
     "--name", "JianYuePaperDesigner",
     "--version-file", $versionFile,
+    "--collect-all", "pymupdf",
     "--add-data", "app/resources;app/resources",
     "--add-data", "examples;examples",
     "--add-data", "docs;docs",

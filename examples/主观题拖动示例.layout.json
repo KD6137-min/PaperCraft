@@ -3,9 +3,22 @@
   "manifest_schema": "https://jianyue.local/schema/paper-layout-1.0.json",
   "generator": "jypaper-designer 1.0.0",
   "template_id": "jypaper-standard-v1",
+  "project": {
+    "school_name": "中国民航飞行学院试卷",
+    "course_name": "主观题拖动演示",
+    "class_names": "电子 2301",
+    "exam_duration_min": 90,
+    "variant": "A",
+    "student_id_digits": 11,
+    "student_handwrite_row": true,
+    "seal_line": true,
+    "show_score_table": true,
+    "rows_per_line": 20,
+    "first_page_subjective_slack": true
+  },
   "layout_revision": 1,
-  "layout_hash": "29f679c31967f2832c1b801cbbce666911a61b7e17e9436dc3fd7bc2ab9fe562",
-  "pdf_sha256": "cd75b37d2ab033ea2339960ee5945d958c403ea5e08787ca035403577acf9b2d",
+  "layout_hash": "bbcfe88ba65390317fabe4adb3b07490e42864e38ba31ef6aec94e05e3bc9d21",
+  "pdf_sha256": "af00cd3ff6235d93a80e99ab81d80512adc641e6aa1ef3e0093ae16a36eff2ca",
   "pdf_file_name": "主观题拖动示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -767,13 +780,13 @@
           "owner_id": "b-bot-q-aaa5866dd20d",
           "rect": {
             "x": 37.5,
-            "y": 161.75,
+            "y": 166.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             39.5,
-            163.0
+            168.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -788,13 +801,13 @@
           "owner_id": "b-bot-q-aaa5866dd20d",
           "rect": {
             "x": 188.5,
-            "y": 161.75,
+            "y": 166.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             190.5,
-            163.0
+            168.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -809,13 +822,13 @@
           "owner_id": "b-bot-q-21d6b5ea0aa0",
           "rect": {
             "x": 37.5,
-            "y": 206.75,
+            "y": 216.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             39.5,
-            208.0
+            218.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -830,13 +843,13 @@
           "owner_id": "b-bot-q-21d6b5ea0aa0",
           "rect": {
             "x": 188.5,
-            "y": 206.75,
+            "y": 216.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             190.5,
-            208.0
+            218.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -893,13 +906,13 @@
           "owner_id": "b-bot-q-d75155e84f9d",
           "rect": {
             "x": 195.5,
-            "y": 59.75,
+            "y": 64.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             197.5,
-            61.0
+            66.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -914,13 +927,13 @@
           "owner_id": "b-bot-q-d75155e84f9d",
           "rect": {
             "x": 346.5,
-            "y": 59.75,
+            "y": 64.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             348.5,
-            61.0
+            66.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -935,13 +948,13 @@
           "owner_id": "b-bot-q-b412f691ee53",
           "rect": {
             "x": 195.5,
-            "y": 104.75,
+            "y": 114.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             197.5,
-            106.0
+            116.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -956,13 +969,13 @@
           "owner_id": "b-bot-q-b412f691ee53",
           "rect": {
             "x": 346.5,
-            "y": 104.75,
+            "y": 114.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             348.5,
-            106.0
+            116.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -996,13 +1009,13 @@
           "id": "b-bot-q-aaa5866dd20d",
           "page_index": 1,
           "column_id": "p1-L",
-          "y": 163.0,
+          "y": 168.0,
           "segments": [
             {
               "x1": 43.0,
-              "y1": 163.0,
+              "y1": 168.0,
               "x2": 187.0,
-              "y2": 163.0
+              "y2": 168.0
             }
           ],
           "above_question_id": "q-aaa5866dd20d",
@@ -1017,13 +1030,13 @@
           "id": "b-bot-q-21d6b5ea0aa0",
           "page_index": 1,
           "column_id": "p1-L",
-          "y": 208.0,
+          "y": 218.0,
           "segments": [
             {
               "x1": 43.0,
-              "y1": 208.0,
+              "y1": 218.0,
               "x2": 187.0,
-              "y2": 208.0
+              "y2": 218.0
             }
           ],
           "above_question_id": "q-21d6b5ea0aa0",
@@ -1059,13 +1072,13 @@
           "id": "b-bot-q-d75155e84f9d",
           "page_index": 1,
           "column_id": "p1-R",
-          "y": 61.0,
+          "y": 66.0,
           "segments": [
             {
               "x1": 201.0,
-              "y1": 61.0,
+              "y1": 66.0,
               "x2": 345.0,
-              "y2": 61.0
+              "y2": 66.0
             }
           ],
           "above_question_id": "q-d75155e84f9d",
@@ -1080,13 +1093,13 @@
           "id": "b-bot-q-b412f691ee53",
           "page_index": 1,
           "column_id": "p1-R",
-          "y": 106.0,
+          "y": 116.0,
           "segments": [
             {
               "x1": 201.0,
-              "y1": 106.0,
+              "y1": 116.0,
               "x2": 345.0,
-              "y2": 106.0
+              "y2": 116.0
             }
           ],
           "above_question_id": "q-b412f691ee53",
@@ -2929,7 +2942,7 @@
             "x": 43.0,
             "y": 118.0,
             "w": 144.0,
-            "h": 45.0
+            "h": 50.0
           },
           "header_rect": {
             "x": 43.0,
@@ -2941,7 +2954,7 @@
             "x": 51.0,
             "y": 126.0,
             "w": 128.0,
-            "h": 33.0
+            "h": 38.0
           },
           "top_boundary_id": "b-top-q-aaa5866dd20d",
           "bottom_boundary_id": "b-bot-q-aaa5866dd20d",
@@ -2962,21 +2975,21 @@
           "column_id": "p1-L",
           "question_rect": {
             "x": 43.0,
-            "y": 163.0,
+            "y": 168.0,
             "w": 144.0,
-            "h": 45.0
+            "h": 50.0
           },
           "header_rect": {
             "x": 43.0,
-            "y": 163.0,
+            "y": 168.0,
             "w": 144.0,
             "h": 8.0
           },
           "answer_roi": {
             "x": 51.0,
-            "y": 171.0,
+            "y": 176.0,
             "w": 128.0,
-            "h": 33.0
+            "h": 38.0
           },
           "top_boundary_id": "b-bot-q-aaa5866dd20d",
           "bottom_boundary_id": "b-bot-q-21d6b5ea0aa0",
@@ -2999,7 +3012,7 @@
             "x": 201.0,
             "y": 16.0,
             "w": 144.0,
-            "h": 45.0
+            "h": 50.0
           },
           "header_rect": {
             "x": 201.0,
@@ -3011,7 +3024,7 @@
             "x": 209.0,
             "y": 24.0,
             "w": 128.0,
-            "h": 33.0
+            "h": 38.0
           },
           "top_boundary_id": "b-top-q-d75155e84f9d",
           "bottom_boundary_id": "b-bot-q-d75155e84f9d",
@@ -3032,21 +3045,21 @@
           "column_id": "p1-R",
           "question_rect": {
             "x": 201.0,
-            "y": 61.0,
+            "y": 66.0,
             "w": 144.0,
-            "h": 45.0
+            "h": 50.0
           },
           "header_rect": {
             "x": 201.0,
-            "y": 61.0,
+            "y": 66.0,
             "w": 144.0,
             "h": 8.0
           },
           "answer_roi": {
             "x": 209.0,
-            "y": 69.0,
+            "y": 74.0,
             "w": 128.0,
-            "h": 33.0
+            "h": 38.0
           },
           "top_boundary_id": "b-bot-q-d75155e84f9d",
           "bottom_boundary_id": "b-bot-q-b412f691ee53",

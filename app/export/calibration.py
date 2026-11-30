@@ -105,6 +105,10 @@ def export_calibration_pdf(path: str | os.PathLike[str], spec: PaperSpec | None 
                                f"生成器版本 {APP_VERSION}", 8, width=280)
     finally:
         painter.end()
-    _fix_mediabox(tmp, spec.width_mm, spec.height_mm)
-    os.replace(tmp, target)
+    try:
+        _fix_mediabox(tmp, spec.width_mm, spec.height_mm)
+        os.replace(tmp, target)
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
     return target

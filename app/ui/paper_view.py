@@ -79,6 +79,7 @@ class PaperView(QGraphicsView):
     selectionCleared = Signal()
     zoomChanged = Signal(int)
     hoverChanged = Signal(str)
+    currentPageChanged = Signal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -109,6 +110,7 @@ class PaperView(QGraphicsView):
         self.on_drag_start = None   # callable(boundary_id) -> bool
         self.on_drag_move = None    # callable(delta_mm) -> None
         self.on_drag_end = None     # callable(commit: bool) -> None
+        self.verticalScrollBar().valueChanged.connect(self._emit_current_page)
 
     # ---------- 布局 ----------
     def set_layout(self, layout: LayoutResult, *, preserve_view: bool = True) -> None:
@@ -228,6 +230,22 @@ class PaperView(QGraphicsView):
         self.resetTransform()
         self.scale(scale, scale)
         self.zoomChanged.emit(percent)
+
+    def _emit_current_page(self) -> None:
+        if not self._items:
+            return
+        center = self.mapToScene(self.viewport().rect().center()).y()
+        best = 1
+        best_dist = float("inf")
+        for index, item in enumerate(self._items, start=1):
+            rect = item.mapToScene(item.boundingRect()).boundingRect()
+            dist = abs(rect.center().y() - center)
+            if dist < best_dist:
+                best_dist = dist
+                best = index
+        if best != getattr(self, "_current_page", 0):
+            self._current_page = best
+            self.currentPageChanged.emit(best)
 
     def goto_page(self, page_index: int) -> None:
         if not self._items or not (1 <= page_index <= len(self._items)):

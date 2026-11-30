@@ -1,6 +1,8 @@
 """主窗口：工具栏、属性面板、实时预览、撤销、导出与选择联动。"""
 from __future__ import annotations
 
+import math
+import os
 import re
 from pathlib import Path
 
@@ -44,6 +46,7 @@ class MainWindow(QMainWindow):
         self.drag_session: DragSession | None = None
         self.current_page = 1
         self._syncing = False
+        self._settings_disabled = bool(os.environ.get("JYPAPER_DISABLE_SETTINGS"))
         self.settings = QSettings(ORGANIZATION, APP_KEY)
         self.setWindowTitle(f"{APP_NAME}[*]")
         self.resize(1440, 900)
@@ -181,6 +184,7 @@ class MainWindow(QMainWindow):
         self.view.on_drag_move = self._drag_move
         self.view.on_drag_end = self._drag_end
         self.view.hoverChanged.connect(self._on_hover_changed)
+        self.view.currentPageChanged.connect(self._on_current_page)
 
     # ---------------------------------------------------------------- 编辑
     def _on_panel_edit(self, op: str, value) -> None:
@@ -331,9 +335,15 @@ class MainWindow(QMainWindow):
             q.kind = str(value)
             q.height_mm = max(q.min_height_mm, q.height_mm)
         elif field == "score":
-            q.score = max(0.0, float(value))
+            score = float(value)
+            if not math.isfinite(score):
+                return
+            q.score = max(0.0, score)
         elif field == "height_mm":
-            q.height_mm = max(q.min_height_mm, float(value))
+            height = float(value)
+            if not math.isfinite(height):
+                return
+            q.height_mm = max(q.min_height_mm, height)
         elif field == "hint":
             q.hint = str(value)
         else:
@@ -397,6 +407,10 @@ class MainWindow(QMainWindow):
         self.view.set_selected(set())
         self._update_status()
 
+    def _on_current_page(self, page: int) -> None:
+        self.current_page = page
+        self._update_actions()
+
     def _goto_page(self, page: int) -> None:
         page = max(1, min(self.layout.page_count, page))
         self.current_page = page
@@ -415,6 +429,8 @@ class MainWindow(QMainWindow):
         try:
             self.drag_session = DragSession(self.project, self.layout, boundary_id)
             self.view.set_drag_text(None)
+            self.act_undo.setEnabled(False)
+            self.act_redo.setEnabled(False)
             return True
         except Exception as exc:
             self.statusBar().showMessage(f"无法拖动：{exc}", 4000)
@@ -457,6 +473,7 @@ class MainWindow(QMainWindow):
             else:
                 self.layout = session.original_layout
                 self.view.set_layout(self.layout)
+                self.view.set_errors(self.layout.errors)
                 self.view.set_selected({self.selected_qid} if self.selected_qid else set())
                 self.project.revision = before["revision"]
         else:
@@ -465,6 +482,7 @@ class MainWindow(QMainWindow):
             self.view.set_selected({self.selected_qid} if self.selected_qid else set())
         self.view.set_drag_text(None)
         self.view.set_hover_boundary(None)
+        self._update_actions()
         self._update_status()
 
     def _on_debug_action(self, checked: bool) -> None:
@@ -741,6 +759,8 @@ class MainWindow(QMainWindow):
         super().keyPressEvent(event)
 
     def _restore_settings(self) -> None:
+        if self._settings_disabled:
+            return
         geo = self.settings.value("window_geometry")
         if geo is not None:
             self.restoreGeometry(geo)
@@ -749,5 +769,6 @@ class MainWindow(QMainWindow):
         if not self._confirm_discard():
             event.ignore()
             return
-        self.settings.setValue("window_geometry", self.saveGeometry())
+        if not self._settings_disabled:
+            self.settings.setValue("window_geometry", self.saveGeometry())
         event.accept()

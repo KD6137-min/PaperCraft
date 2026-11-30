@@ -157,6 +157,42 @@
       "items": {
         "$ref": "#/$defs/page"
       }
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "school_name": {
+          "type": "string"
+        },
+        "course_name": {
+          "type": "string"
+        },
+        "class_names": {
+          "type": "string"
+        },
+        "exam_duration_min": {
+          "type": "integer"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "student_id_digits": {
+          "type": "integer"
+        },
+        "seal_line": {
+          "type": "boolean"
+        },
+        "show_score_table": {
+          "type": "boolean"
+        },
+        "rows_per_line": {
+          "type": "integer"
+        },
+        "first_page_subjective_slack": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
     }
   },
   "additionalProperties": true,

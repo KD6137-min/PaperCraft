@@ -51,6 +51,19 @@ def build_manifest(layout: LayoutResult, *, pdf_sha256: str, pdf_file_name: str,
         "manifest_schema": MANIFEST_SCHEMA_ID,
         "generator": f"jypaper-designer {APP_VERSION}",
         "template_id": project.template_id,
+        "project": {
+            "school_name": project.school_name,
+            "course_name": project.course_name,
+            "class_names": project.class_names,
+            "exam_duration_min": project.exam_duration_min,
+            "variant": project.variant,
+            "student_id_digits": project.student_digits,
+            "student_handwrite_row": project.student_handwrite_row,
+            "seal_line": project.seal_line,
+            "show_score_table": project.show_score_table,
+            "rows_per_line": project.layout_options.rows_per_line,
+            "first_page_subjective_slack": project.layout_options.first_page_subjective_slack,
+        },
         "layout_revision": layout.layout_revision,
         "layout_hash": layout.layout_hash,
         "pdf_sha256": pdf_sha256,
@@ -176,6 +189,20 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
             page_referenced.update(row.get("marker_ids", []))
         for q in page.get("questions", []):
             page_referenced.update(q.get("marker_ids", []))
+        row_ids = {r.get("id") for r in page.get("objective_rows", [])}
+        question_ids_page = {q.get("question_id") for q in page.get("questions", [])}
+        boundary_ids = {b.get("id") for b in page.get("boundaries", [])}
+        for m in page.get("markers", []):
+            ot, oid = m.get("owner_type"), m.get("owner_id")
+            ok_owner = (
+                (ot == "page" and oid == f"p{page_index}")
+                or (ot == "objective_row" and oid in row_ids)
+                or (ot == "objective_question" and oid in question_ids_page)
+                or (ot == "boundary" and oid in boundary_ids)
+                or (ot == "student_id" and str(oid).startswith(f"p{page_index}-sid"))
+            )
+            if not ok_owner:
+                err(f"标记 {m.get('id')} 的 owner {ot}/{oid} 无法解析")
         for bnd in page.get("boundaries", []):
             page_referenced.update(bnd.get("marker_ids", []))
         student = page.get("student_id_region") or {}

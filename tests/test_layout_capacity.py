@@ -193,3 +193,12 @@ def test_no_objective_subjective_starts_after_header_or_right_column() -> None:
                 key=lambda b: b.number)
     assert first.column_id == "p1-R"
     assert first.rect.y == 16.0
+
+
+def test_too_small_paper_height_is_rejected() -> None:
+    project = Project.capacity_example(20)
+    project.paper_spec.height_mm = 120.0
+    layout = build_layout(project)
+    assert layout.errors
+    assert any(i.code in {"header_vertical", "header_budget", "row_outside"}
+               for i in layout.errors)

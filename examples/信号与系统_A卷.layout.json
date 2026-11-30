@@ -3,9 +3,22 @@
   "manifest_schema": "https://jianyue.local/schema/paper-layout-1.0.json",
   "generator": "jypaper-designer 1.0.0",
   "template_id": "jypaper-standard-v1",
+  "project": {
+    "school_name": "中国民航飞行学院试卷",
+    "course_name": "信号与系统 A",
+    "class_names": "电子 2301-2307、导航 2301-2304",
+    "exam_duration_min": 120,
+    "variant": "A",
+    "student_id_digits": 11,
+    "student_handwrite_row": true,
+    "seal_line": true,
+    "show_score_table": true,
+    "rows_per_line": 20,
+    "first_page_subjective_slack": true
+  },
   "layout_revision": 1,
-  "layout_hash": "46fb1d2920e392a726c11ad9bc0a8c3aa2b695c170aa9df9d7ad03e66919a945",
-  "pdf_sha256": "b9ec8146c5cbfe0ad4cdcc2c333b4ca9ebc08f8c851484a9fadb6085532c412c",
+  "layout_hash": "4d8aed7c3e26221bc8bedf73ca32027b6f821d73792d87ce1d3233a424cb7783",
+  "pdf_sha256": "67f0acb028eb942c4f2b0f7bfdfd10b0a1ec47512347091704393f8a42ee5a00",
   "pdf_file_name": "信号与系统_A卷.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 2,
@@ -1671,13 +1684,13 @@
           "owner_id": "b-bot-q-bef81b493751",
           "rect": {
             "x": 37.5,
-            "y": 165.75,
+            "y": 167.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             39.5,
-            167.0
+            169.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -1692,13 +1705,13 @@
           "owner_id": "b-bot-q-bef81b493751",
           "rect": {
             "x": 188.5,
-            "y": 165.75,
+            "y": 167.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             190.5,
-            167.0
+            169.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -1713,13 +1726,13 @@
           "owner_id": "b-bot-q-73ad1e323e02",
           "rect": {
             "x": 37.5,
-            "y": 187.75,
+            "y": 191.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             39.5,
-            189.0
+            193.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -1734,13 +1747,13 @@
           "owner_id": "b-bot-q-73ad1e323e02",
           "rect": {
             "x": 188.5,
-            "y": 187.75,
+            "y": 191.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             190.5,
-            189.0
+            193.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -1755,13 +1768,13 @@
           "owner_id": "b-bot-q-131529ae5704",
           "rect": {
             "x": 37.5,
-            "y": 209.75,
+            "y": 215.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             39.5,
-            211.0
+            217.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -1776,13 +1789,13 @@
           "owner_id": "b-bot-q-131529ae5704",
           "rect": {
             "x": 188.5,
-            "y": 209.75,
+            "y": 215.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             190.5,
-            211.0
+            217.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -1797,13 +1810,13 @@
           "owner_id": "b-bot-q-8563e6baeada",
           "rect": {
             "x": 37.5,
-            "y": 231.75,
+            "y": 239.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             39.5,
-            233.0
+            241.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -1818,13 +1831,13 @@
           "owner_id": "b-bot-q-8563e6baeada",
           "rect": {
             "x": 188.5,
-            "y": 231.75,
+            "y": 239.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             190.5,
-            233.0
+            241.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -1881,13 +1894,13 @@
           "owner_id": "b-bot-q-fba88d908e5a",
           "rect": {
             "x": 195.5,
-            "y": 36.75,
+            "y": 38.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             197.5,
-            38.0
+            40.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -1902,13 +1915,13 @@
           "owner_id": "b-bot-q-fba88d908e5a",
           "rect": {
             "x": 346.5,
-            "y": 36.75,
+            "y": 38.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             348.5,
-            38.0
+            40.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -1923,13 +1936,13 @@
           "owner_id": "b-bot-q-9cc52a07697d",
           "rect": {
             "x": 195.5,
-            "y": 96.75,
+            "y": 98.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             197.5,
-            98.0
+            100.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -1944,13 +1957,13 @@
           "owner_id": "b-bot-q-9cc52a07697d",
           "rect": {
             "x": 346.5,
-            "y": 96.75,
+            "y": 98.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             348.5,
-            98.0
+            100.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -1965,13 +1978,13 @@
           "owner_id": "b-bot-q-35f287ad7147",
           "rect": {
             "x": 195.5,
-            "y": 166.75,
+            "y": 168.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             197.5,
-            168.0
+            170.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -1986,13 +1999,13 @@
           "owner_id": "b-bot-q-35f287ad7147",
           "rect": {
             "x": 346.5,
-            "y": 166.75,
+            "y": 168.75,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             348.5,
-            168.0
+            170.0
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -2107,13 +2120,13 @@
           "id": "b-bot-q-bef81b493751",
           "page_index": 1,
           "column_id": "p1-L",
-          "y": 167.0,
+          "y": 169.0,
           "segments": [
             {
               "x1": 43.0,
-              "y1": 167.0,
+              "y1": 169.0,
               "x2": 187.0,
-              "y2": 167.0
+              "y2": 169.0
             }
           ],
           "above_question_id": "q-bef81b493751",
@@ -2128,13 +2141,13 @@
           "id": "b-bot-q-73ad1e323e02",
           "page_index": 1,
           "column_id": "p1-L",
-          "y": 189.0,
+          "y": 193.0,
           "segments": [
             {
               "x1": 43.0,
-              "y1": 189.0,
+              "y1": 193.0,
               "x2": 187.0,
-              "y2": 189.0
+              "y2": 193.0
             }
           ],
           "above_question_id": "q-73ad1e323e02",
@@ -2149,13 +2162,13 @@
           "id": "b-bot-q-131529ae5704",
           "page_index": 1,
           "column_id": "p1-L",
-          "y": 211.0,
+          "y": 217.0,
           "segments": [
             {
               "x1": 43.0,
-              "y1": 211.0,
+              "y1": 217.0,
               "x2": 187.0,
-              "y2": 211.0
+              "y2": 217.0
             }
           ],
           "above_question_id": "q-131529ae5704",
@@ -2170,13 +2183,13 @@
           "id": "b-bot-q-8563e6baeada",
           "page_index": 1,
           "column_id": "p1-L",
-          "y": 233.0,
+          "y": 241.0,
           "segments": [
             {
               "x1": 43.0,
-              "y1": 233.0,
+              "y1": 241.0,
               "x2": 187.0,
-              "y2": 233.0
+              "y2": 241.0
             }
           ],
           "above_question_id": "q-8563e6baeada",
@@ -2212,13 +2225,13 @@
           "id": "b-bot-q-fba88d908e5a",
           "page_index": 1,
           "column_id": "p1-R",
-          "y": 38.0,
+          "y": 40.0,
           "segments": [
             {
               "x1": 201.0,
-              "y1": 38.0,
+              "y1": 40.0,
               "x2": 345.0,
-              "y2": 38.0
+              "y2": 40.0
             }
           ],
           "above_question_id": "q-fba88d908e5a",
@@ -2233,13 +2246,13 @@
           "id": "b-bot-q-9cc52a07697d",
           "page_index": 1,
           "column_id": "p1-R",
-          "y": 98.0,
+          "y": 100.0,
           "segments": [
             {
               "x1": 201.0,
-              "y1": 98.0,
+              "y1": 100.0,
               "x2": 345.0,
-              "y2": 98.0
+              "y2": 100.0
             }
           ],
           "above_question_id": "q-9cc52a07697d",
@@ -2254,13 +2267,13 @@
           "id": "b-bot-q-35f287ad7147",
           "page_index": 1,
           "column_id": "p1-R",
-          "y": 168.0,
+          "y": 170.0,
           "segments": [
             {
               "x1": 201.0,
-              "y1": 168.0,
+              "y1": 170.0,
               "x2": 345.0,
-              "y2": 168.0
+              "y2": 170.0
             }
           ],
           "above_question_id": "q-35f287ad7147",
@@ -5273,7 +5286,7 @@
             "x": 43.0,
             "y": 145.0,
             "w": 144.0,
-            "h": 22.0
+            "h": 24.0
           },
           "header_rect": {
             "x": 43.0,
@@ -5285,7 +5298,7 @@
             "x": 51.0,
             "y": 153.0,
             "w": 128.0,
-            "h": 10.0
+            "h": 12.0
           },
           "top_boundary_id": "b-top-q-bef81b493751",
           "bottom_boundary_id": "b-bot-q-bef81b493751",
@@ -5306,21 +5319,21 @@
           "column_id": "p1-L",
           "question_rect": {
             "x": 43.0,
-            "y": 167.0,
+            "y": 169.0,
             "w": 144.0,
-            "h": 22.0
+            "h": 24.0
           },
           "header_rect": {
             "x": 43.0,
-            "y": 167.0,
+            "y": 169.0,
             "w": 144.0,
             "h": 8.0
           },
           "answer_roi": {
             "x": 51.0,
-            "y": 175.0,
+            "y": 177.0,
             "w": 128.0,
-            "h": 10.0
+            "h": 12.0
           },
           "top_boundary_id": "b-bot-q-bef81b493751",
           "bottom_boundary_id": "b-bot-q-73ad1e323e02",
@@ -5341,21 +5354,21 @@
           "column_id": "p1-L",
           "question_rect": {
             "x": 43.0,
-            "y": 189.0,
+            "y": 193.0,
             "w": 144.0,
-            "h": 22.0
+            "h": 24.0
           },
           "header_rect": {
             "x": 43.0,
-            "y": 189.0,
+            "y": 193.0,
             "w": 144.0,
             "h": 8.0
           },
           "answer_roi": {
             "x": 51.0,
-            "y": 197.0,
+            "y": 201.0,
             "w": 128.0,
-            "h": 10.0
+            "h": 12.0
           },
           "top_boundary_id": "b-bot-q-73ad1e323e02",
           "bottom_boundary_id": "b-bot-q-131529ae5704",
@@ -5376,21 +5389,21 @@
           "column_id": "p1-L",
           "question_rect": {
             "x": 43.0,
-            "y": 211.0,
+            "y": 217.0,
             "w": 144.0,
-            "h": 22.0
+            "h": 24.0
           },
           "header_rect": {
             "x": 43.0,
-            "y": 211.0,
+            "y": 217.0,
             "w": 144.0,
             "h": 8.0
           },
           "answer_roi": {
             "x": 51.0,
-            "y": 219.0,
+            "y": 225.0,
             "w": 128.0,
-            "h": 10.0
+            "h": 12.0
           },
           "top_boundary_id": "b-bot-q-131529ae5704",
           "bottom_boundary_id": "b-bot-q-8563e6baeada",
@@ -5413,7 +5426,7 @@
             "x": 201.0,
             "y": 16.0,
             "w": 144.0,
-            "h": 22.0
+            "h": 24.0
           },
           "header_rect": {
             "x": 201.0,
@@ -5425,7 +5438,7 @@
             "x": 209.0,
             "y": 24.0,
             "w": 128.0,
-            "h": 10.0
+            "h": 12.0
           },
           "top_boundary_id": "b-top-q-fba88d908e5a",
           "bottom_boundary_id": "b-bot-q-fba88d908e5a",
@@ -5446,19 +5459,19 @@
           "column_id": "p1-R",
           "question_rect": {
             "x": 201.0,
-            "y": 38.0,
+            "y": 40.0,
             "w": 144.0,
             "h": 60.0
           },
           "header_rect": {
             "x": 201.0,
-            "y": 38.0,
+            "y": 40.0,
             "w": 144.0,
             "h": 8.0
           },
           "answer_roi": {
             "x": 209.0,
-            "y": 46.0,
+            "y": 48.0,
             "w": 128.0,
             "h": 48.0
           },
@@ -5481,19 +5494,19 @@
           "column_id": "p1-R",
           "question_rect": {
             "x": 201.0,
-            "y": 98.0,
+            "y": 100.0,
             "w": 144.0,
             "h": 70.0
           },
           "header_rect": {
             "x": 201.0,
-            "y": 98.0,
+            "y": 100.0,
             "w": 144.0,
             "h": 8.0
           },
           "answer_roi": {
             "x": 209.0,
-            "y": 106.0,
+            "y": 108.0,
             "w": 128.0,
             "h": 58.0
           },

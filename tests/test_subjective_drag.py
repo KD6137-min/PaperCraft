@@ -13,10 +13,22 @@ def _default_layout():
     return project, build_layout(project)
 
 
+def _slack_boundary(project, layout):
+    heights = {q.id: q.height_mm for q in project.subjective_questions}
+    mins = {q.id: q.min_height_mm for q in project.subjective_questions}
+    for page in layout.pages:
+        for b in page.boundaries:
+            if b.drag_kind != "shared":
+                continue
+            if heights[b.above_question_id] - mins[b.above_question_id] >= 1.0 and \
+                    heights[b.below_question_id] - mins[b.below_question_id] >= 1.0:
+                return b
+    raise AssertionError("no shared boundary with slack")
+
+
 def test_shared_boundary_drag_transfers_height_and_moves_markers() -> None:
     project, layout = _default_layout()
-    b = next(x for p in layout.pages for x in p.boundaries
-             if x.drag_kind == "shared" and x.page_index == 1 and x.column_id.endswith("-L"))
+    b = _slack_boundary(project, layout)
     above, below = b.above_question_id, b.below_question_id
     heights = {q.id: q.height_mm for q in project.subjective_questions}
     top_block = next(x for p in layout.pages for x in p.subjective_blocks if x.question_id == above)
@@ -24,20 +36,21 @@ def test_shared_boundary_drag_transfers_height_and_moves_markers() -> None:
     bottom_block = next(x for p in layout.pages for x in p.subjective_blocks if x.question_id == below)
     outer_bottom = bottom_block.rect.bottom
     session = DragSession(project, layout, b.id)
-    preview = session.preview(100.0)
+    hi = session.bounds()[1]
+    preview = session.preview(1000.0)
     assert preview is not None
-    # 填空题最小整块高度 8 + 12 = 20 mm，24→28 / 24→20
-    assert preview.heights[above] == pytest.approx(heights[above] + 4.0)
-    assert preview.heights[below] == pytest.approx(heights[below] - 4.0)
+    assert hi > 0
+    assert preview.heights[above] == pytest.approx(heights[above] + hi)
+    assert preview.heights[below] == pytest.approx(heights[below] - hi)
     new_b = preview.layout.boundary_layout(b.id)
     assert new_b is not None
-    assert new_b.y == pytest.approx(b.y + 4.0)
+    assert new_b.y == pytest.approx(b.y + hi)
     for mid in new_b.marker_ids:
         m = preview.layout.marker_index()[mid]
         assert m.rect.cy == pytest.approx(new_b.y)
     blocks = {x.question_id: x for p in preview.layout.pages for x in p.subjective_blocks}
     assert blocks[above].rect.y == pytest.approx(outer_top)
-    assert blocks[above].rect.bottom == pytest.approx(b.y + 4.0)
+    assert blocks[above].rect.bottom == pytest.approx(b.y + hi)
     assert blocks[below].rect.bottom == pytest.approx(outer_bottom)
     # 作答 ROI 随题块一起更新
     assert blocks[above].answer_roi.bottom < blocks[above].rect.bottom
@@ -47,7 +60,8 @@ def test_shared_boundary_drag_transfers_height_and_moves_markers() -> None:
 
 def test_shared_boundary_clamped_at_minimum_height() -> None:
     project, layout = _default_layout()
-    b = next(x for p in layout.pages for x in p.boundaries if x.drag_kind == "shared")
+    b = _slack_boundary(project, layout)
+    heights = {q.id: q.height_mm for q in project.subjective_questions}
     session = DragSession(project, layout, b.id)
     preview = session.preview(-1000.0)
     assert preview is not None
@@ -55,8 +69,8 @@ def test_shared_boundary_clamped_at_minimum_height() -> None:
     below = b.below_question_id
     q = next(x for x in project.subjective_questions if x.id == above)
     assert preview.heights[above] == pytest.approx(q.min_height_mm)
-    below_q = next(x for x in project.subjective_questions if x.id == below)
-    assert preview.heights[below] == pytest.approx(24.0 + (24.0 - q.min_height_mm))
+    moved = heights[above] - q.min_height_mm
+    assert preview.heights[below] == pytest.approx(heights[below] + moved)
     # 再次朝同一方向拖动不再产生新预览
     assert session.preview(-2000.0) is None
 
@@ -114,3 +128,11 @@ def test_no_trailing_blank_page() -> None:
     after = build_layout(project)
     assert after.page_count <= before
     assert after.pages[-1].subjective_blocks or after.pages[-1].objective_rows
+
+
+def test_too_small_subjective_block_is_rejected() -> None:
+    project = Project.default()
+    project.subjective_questions[0].height_mm = 10.0
+    layout = build_layout(project)
+    assert any(i.code in {"subjective_min_height", "answer_min_height"}
+               for i in layout.errors)

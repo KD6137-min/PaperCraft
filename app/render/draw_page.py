@@ -321,7 +321,7 @@ def _draw_course_header(painter: QPainter, result: LayoutResult, page: PageLayou
     for s in project.objective_sections:
         if s.count:
             end = n + s.count - 1
-            parts.append(f"{s.label}{n}–{end}（每题{s.score_per_question:g}分）")
+            parts.append(f"{s.label} {n}–{end}（每题{s.score_per_question:g}分）")
             n = end + 1
     if parts:
         summary = "；".join(parts)

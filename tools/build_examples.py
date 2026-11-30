@@ -34,7 +34,7 @@ def signal_project() -> Project:
     subjective = []
     for i in range(5):
         subjective.append(SubjectiveQuestion(
-            deterministic_question_id(f"sig-fill-{i}"), "fill", 2.0, 22.0))
+            deterministic_question_id(f"sig-fill-{i}"), "fill", 2.0, 24.0))
     for i, (score, height) in enumerate([(10, 60), (15, 70), (15, 80), (20, 90)]):
         subjective.append(SubjectiveQuestion(
             deterministic_question_id(f"sig-calc-{i}"), "calculation", float(score),
@@ -80,7 +80,7 @@ def drag_project() -> Project:
             ObjectiveSection("judge", [], 2.0, list(DEFAULT_OPTION_LABELS["judge"])),
         ],
         subjective_questions=[
-            SubjectiveQuestion(deterministic_question_id(f"drag-q{i}"), "calculation", 25.0, 45.0,
+            SubjectiveQuestion(deterministic_question_id(f"drag-q{i}"), "calculation", 25.0, 50.0,
                                "拖动下方分隔线调整高度" if i == 0 else "")
             for i in range(4)
         ],

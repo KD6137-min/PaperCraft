@@ -44,6 +44,14 @@ DEFAULT_OPTION_LABELS: dict[str, list[str]] = {
 
 DEFAULT_OBJECTIVE_SCORE = {"single": 2.0, "multi": 3.0, "judge": 2.0}
 
+DEFAULT_SUBJECTIVE_SCORE = {
+    "fill": 2.0,
+    "short": 10.0,
+    "calculation": 10.0,
+    "drawing": 10.0,
+    "other": 10.0,
+}
+
 # 主观题默认整块高度（含题号/提示带）与最小净作答高度
 DEFAULT_SUBJECTIVE_HEIGHT = {
     "fill": 24.0,
@@ -149,7 +157,8 @@ class SubjectiveQuestion:
 
     @property
     def min_height_mm(self) -> float:
-        return 8.0 + MIN_SUBJECTIVE_ANSWER.get(self.kind, 25.0)
+        # 题号带 8 mm + 净作答高度 + 底部安全边距 4 mm
+        return 8.0 + MIN_SUBJECTIVE_ANSWER.get(self.kind, 25.0) + 4.0
 
     def to_dict(self) -> dict[str, Any]:
         return {

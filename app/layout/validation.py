@@ -317,6 +317,8 @@ class _Validator:
             row_rects: list[Rect] = []
             for row in page.objective_rows:
                 col = page.frame.column("R" if row.column_id.endswith("-R") else "L")
+                if not row.rect.is_valid():
+                    self.add("error", "row_invalid", f"横排 {row.id} 矩形无效。", page.page_index)
                 if not _contains(col.inner_rect, row.rect, tol=TOL):
                     self.add("error", "row_outside",
                              f"横排 {row.id} 超出栏内有效区域。", page.page_index)
@@ -329,6 +331,9 @@ class _Validator:
                 for q in page.objective_questions:
                     if q.row_id != row.id:
                         continue
+                    if not q.question_rect.is_valid():
+                        self.add("error", "question_rect_invalid",
+                                 f"第 {q.number} 题矩形无效。", page.page_index, q.question_id)
                     if not _contains(row.rect, q.question_rect, tol=TOL):
                         self.add("error", "q_outside_row",
                                  f"第 {q.number} 题列超出横排范围。", page.page_index, q.question_id)
@@ -340,6 +345,9 @@ class _Validator:
                         self.add("error", "bubble_values",
                                  f"第 {q.number} 题选项值重复。", page.page_index, q.question_id)
                     for bubble in q.bubbles:
+                        if not bubble.rect.is_valid():
+                            self.add("error", "bubble_invalid",
+                                     f"第 {q.number} 题填涂格矩形无效。", page.page_index, q.question_id)
                         if abs(bubble.rect.w - spec.objective_bubble_w_mm) > TOL or \
                                 abs(bubble.rect.h - spec.objective_bubble_h_mm) > TOL:
                             self.add("error", "bubble_size",
@@ -359,6 +367,9 @@ class _Validator:
             blocks = page.subjective_blocks
             for b in blocks:
                 col = page.frame.column("R" if b.column_id.endswith("-R") else "L")
+                if not b.rect.is_valid():
+                    self.add("error", "block_invalid",
+                             f"第 {b.number} 题题框矩形无效。", page.page_index, b.question_id)
                 if not _contains(col.rect, b.rect, tol=TOL):
                     self.add("error", "block_outside",
                              f"第 {b.number} 题题框超出栏范围。", page.page_index, b.question_id)
@@ -368,6 +379,19 @@ class _Validator:
                 if b.answer_roi.w <= 0 or b.answer_roi.h <= 0:
                     self.add("error", "roi_invalid",
                              f"第 {b.number} 题作答 ROI 尺寸无效。", page.page_index, b.question_id)
+                q_def = next((q for q in self.project.subjective_questions
+                              if q.id == b.question_id), None)
+                if q_def is not None:
+                    from app.model.question import MIN_SUBJECTIVE_ANSWER
+                    min_ans = MIN_SUBJECTIVE_ANSWER.get(q_def.kind, 25.0)
+                    if b.rect.h < q_def.min_height_mm - TOL:
+                        self.add("error", "subjective_min_height",
+                                 f"第 {b.number} 题整块高度 {b.rect.h:.1f} mm 小于最小 "
+                                 f"{q_def.min_height_mm:.1f} mm。", page.page_index, b.question_id)
+                    if b.answer_roi.h < min_ans - TOL:
+                        self.add("error", "answer_min_height",
+                                 f"第 {b.number} 题净作答高度 {b.answer_roi.h:.1f} mm 小于最小 "
+                                 f"{min_ans:g} mm。", page.page_index, b.question_id)
                 for m in page.markers:
                     if b.answer_roi.intersects(m.rect):
                         self.add("error", "roi_hits_marker",
@@ -420,6 +444,18 @@ class _Validator:
                 for r in [x for x in (h.score_table_rect, h.title_rect, h.objective_header_rect) if x]:
                     if r.right > h.rect.right + TOL or r.x < h.rect.x - TOL:
                         self.add("error", "header_width", "首页头部元素超出栏宽。", page.page_index)
+                frame = page.frame.frame_rect
+                for name, r in (("信息区", h.info_rect), ("学号区", h.student.rect),
+                                ("评分表", h.score_table_rect), ("课程标题", h.title_rect),
+                                ("客观题题头", h.objective_header_rect)):
+                    if r is None:
+                        continue
+                    if r.y < frame.y - TOL or r.bottom > frame.bottom + TOL:
+                        self.add("error", "header_vertical",
+                                 f"首页{name}超出页框上下边界（纸张高度过小）。", page.page_index)
+                if h.rows_start_y > page.frame.column("L").content_bottom + TOL:
+                    self.add("error", "header_budget",
+                             "纸张高度不足以容纳首页头部与客观题区域。", page.page_index)
 
     # ---------- 学号 ----------
     def _check_student_id(self) -> None:
@@ -513,7 +549,7 @@ class _Validator:
         for s in project.objective_sections:
             if s.count:
                 end = n + s.count - 1
-                parts.append(f"{s.label}{n}–{end}（每题{s.score_per_question:g}分）")
+                parts.append(f"{s.label} {n}–{end}（每题{s.score_per_question:g}分）")
                 n = end + 1
         return "；".join(parts) + "　请用2B铅笔填涂"
 
