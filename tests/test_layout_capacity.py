@@ -17,7 +17,7 @@ def marker_counts(layout: LayoutResult) -> dict[str, int]:
     return counts
 
 
-@pytest.mark.parametrize("n", [0, 1, 5, 15, 16, 19, 20, 21, 39, 40, 41, 99, 100, 101])
+@pytest.mark.parametrize("n", [0, 1, 5, 15, 16, 19, 20, 21, 39, 40, 41, 99, 100])
 def test_objective_counts_and_marker_invariants(n: int) -> None:
     project = Project.capacity_example(n)
     layout = build_layout(project)
@@ -51,8 +51,8 @@ def test_capacity_100_first_page_left_column() -> None:
     rows = [r for r in page.objective_rows if r.column_id == left.column_id]
     assert len(rows) == 5
     assert all(abs(r.rect.w - 153.4) < 1e-6 for r in rows)
-    assert rows[0].rect.y == 118.0
-    assert rows[-1].rect.bottom == 233.0
+    assert rows[0].rect.y == 122.0
+    assert rows[-1].rect.bottom == 237.0
     assert layout.counts["objective_bubbles"] == 400
     assert layout.counts["objective_question_anchors"] == 200
     assert layout.counts["objective_row_anchors"] == 60
@@ -69,35 +69,31 @@ def test_capacity_100_first_page_left_column() -> None:
     assert page.header.student.rect.bottom <= page.header.rect.bottom
 
 
-def test_101st_question_starts_right_column_top() -> None:
-    project = Project.capacity_example(101)
-    layout = build_layout(project)
-    page = layout.pages[0]
-    assert layout.counts["objective_rows"] == 6
-    right = page.frame.column("R")
-    right_rows = [r for r in page.objective_rows if r.column_id == right.column_id]
-    assert len(right_rows) == 1
-    assert right_rows[0].rect.y == right.content_top == 16.0
-    q101 = max(page.objective_questions, key=lambda q: q.number)
-    assert q101.number == 101
-    assert q101.column_id == right.column_id
+def test_objective_overflow_never_flows_to_right_column() -> None:
+    for n in (101, 200):
+        project = Project.capacity_example(n)
+        layout = build_layout(project)
+        assert any(i.code == "objective_overflow" for i in layout.errors)
+        assert all(q.column_id.endswith("-L") for p in layout.pages
+                   for q in p.objective_questions)
+        assert layout.pages[0].frame.column("R").column_id not in {
+            q.column_id for q in layout.pages[0].objective_questions}
+        # 首页左栏最多容纳 5 个 20 题横排
+        assert layout.counts["objective_rows"] == 5
 
 
-def test_200_questions_reflow_without_shrinking_or_splitting_rows() -> None:
-    project = Project.capacity_example(200)
+def test_default_project_is_20_choices_in_one_row() -> None:
+    project = Project.default()
     layout = build_layout(project)
-    assert not layout.errors, [i.message for i in layout.errors]
-    assert layout.counts["objective_rows"] == 10
-    assert layout.page_count == 1
+    assert project.objective_count == 20
     page = layout.pages[0]
-    left_rows = [r for r in page.objective_rows if r.column_id.endswith("-L")]
-    right_rows = [r for r in page.objective_rows if r.column_id.endswith("-R")]
-    assert len(left_rows) == 5 and len(right_rows) == 5
-    assert all(abs(r.rect.w - 153.4) < 1e-6 for r in page.objective_rows)
-    # 每排题数 20，不缩格
-    for row in page.objective_rows:
-        assert len(row.question_ids) == 20
-        assert abs(row.rect.h - 23.0) < 1e-6
+    rows = page.objective_rows
+    assert len(rows) == 1
+    assert len(page.objective_questions) == 20
+    assert rows[0].column_id == "p1-L"
+    q = sorted(page.objective_questions, key=lambda x: x.minor_number)
+    assert [x.minor_number for x in q] == list(range(1, 21))
+    assert q[-1].question_rect.right <= page.frame.column("L").inner_rect.right + 1e-6
 
 
 def test_15_to_16_to_15_marker_delta() -> None:
@@ -161,7 +157,7 @@ def test_score_table_hidden_reclaims_vertical_space() -> None:
     assert not layout.errors, [i.message for i in layout.errors]
     page = layout.pages[0]
     assert page.header.score_table_rect is None
-    assert page.objective_rows[0].rect.y == 97.0
+    assert page.objective_rows[0].rect.y == 103.0
     assert len([q for q in page.objective_questions if q.column_id.endswith("-L")]) == 100
 
 
@@ -185,14 +181,15 @@ def test_no_objective_subjective_starts_after_header_or_right_column() -> None:
     assert not layout.errors, [i.message for i in layout.errors]
     first = min((b for p in layout.pages for b in p.subjective_blocks),
                 key=lambda b: b.number)
-    assert first.column_id == "p1-L"
-    assert first.rect.y == 118.0
+    # 第一道主观题必在右半页或以后；有填空题题头，第一块从 25 mm 开始
+    assert first.column_id == "p1-R"
+    assert first.rect.y == 25.0
+    assert not [b for p in layout.pages for b in p.subjective_blocks if b.column_id == "p1-L"]
+    # 首页左栏只有题头/评分表/标题，没有主观题
+    assert not layout.pages[0].objective_rows
     project.layout_options.first_page_subjective_slack = False
     layout = build_layout(project)
-    first = min((b for p in layout.pages for b in p.subjective_blocks),
-                key=lambda b: b.number)
-    assert first.column_id == "p1-R"
-    assert first.rect.y == 16.0
+    assert all(b.column_id != "p1-L" for p in layout.pages for b in p.subjective_blocks)
 
 
 def test_too_small_paper_height_is_rejected() -> None:

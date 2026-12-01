@@ -1,9 +1,9 @@
 """左侧教师属性面板：基本信息、学号、客观题、主观题与高级设置。"""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame, QGroupBox, QHBoxLayout,
+    QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame, QGroupBox, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QPushButton, QScrollArea, QSpinBox, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -38,6 +38,7 @@ class PropertyPanel(QScrollArea):
         self._build_student()
         self._build_objective()
         self._build_subjective()
+        self._build_pagination()
         self._build_advanced()
         self._body_layout.addStretch(1)
         self.refresh(project)
@@ -177,19 +178,21 @@ class PropertyPanel(QScrollArea):
         row.addWidget(batch_btn)
         layout.addLayout(row)
 
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["题号", "题型", "分值", "高度mm", "提示"])
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["题号", "题型", "分值", "高度mm", "新页", "提示"])
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setSelectionMode(QTableWidget.SingleSelection)
         self.table.setAlternatingRowColors(True)
-        self.table.setMinimumHeight(230)
+        self.table.setMinimumHeight(250)
+        page_hint = QLabel("分页：勾选题目行“新页”= 该题从下一页左栏开始；也可用下方“所选题移到下一页”。")
+        page_hint.setWordWrap(True)
+        page_hint.setStyleSheet("color:#555; font-size:11px;")
+        layout.addWidget(page_hint)
         header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(4, QHeaderView.Stretch)
+        for col in range(5):
+            header.setSectionResizeMode(col, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(5, QHeaderView.Stretch)
         layout.addWidget(self.table)
         self.table.itemChanged.connect(self._on_table_item_changed)
         self.table.itemSelectionChanged.connect(self._on_table_selection)
@@ -198,18 +201,84 @@ class PropertyPanel(QScrollArea):
         del_btn = QPushButton("删除")
         up_btn = QPushButton("上移")
         down_btn = QPushButton("下移")
-        del_btn.clicked.connect(lambda: self._emit("sub_remove", self._current_row()))
+        del_btn.clicked.connect(lambda: self._emit("sub_remove", self._current_qid()))
         up_btn.clicked.connect(
-            lambda: self._emit("sub_move", (self._current_row(), -1)))
+            lambda: self._emit("sub_move", (self._current_qid(), -1)))
         down_btn.clicked.connect(
-            lambda: self._emit("sub_move", (self._current_row(), 1)))
+            lambda: self._emit("sub_move", (self._current_qid(), 1)))
         for b in (del_btn, up_btn, down_btn):
             btns.addWidget(b)
         layout.addLayout(btns)
-        tip = QLabel("高度为整个题块高度（含题号/提示带），可在右侧预览中上下拖动分隔线调整。")
+
+        page_row = QHBoxLayout()
+        next_btn = QPushButton("所选题移到下一页")
+        next_btn.clicked.connect(
+            lambda: self._emit("sub_new_page", (self._current_qid(), True)))
+        clear_btn = QPushButton("取消新页")
+        clear_btn.clicked.connect(
+            lambda: self._emit("sub_new_page", (self._current_qid(), False)))
+        page_row.addWidget(next_btn)
+        page_row.addWidget(clear_btn)
+        layout.addLayout(page_row)
+
+        stem_row = QHBoxLayout()
+        self.stem_btn = QPushButton("上传题干图片")
+        self.stem_btn.clicked.connect(
+            lambda: self._emit("stem_upload", self._current_qid()))
+        self.stem_clear_btn = QPushButton("清除图片")
+        self.stem_clear_btn.clicked.connect(
+            lambda: self._emit("stem_clear", self._current_qid()))
+        stem_row.addWidget(self.stem_btn)
+        stem_row.addWidget(self.stem_clear_btn)
+        layout.addLayout(stem_row)
+        self.stem_status = QLabel("未选择题目")
+        self.stem_status.setWordWrap(True)
+        self.stem_status.setStyleSheet("color:#666; font-size:11px;")
+        layout.addWidget(self.stem_status)
+        width_row = QHBoxLayout()
+        self.stem_width_spin = QDoubleSpinBox()
+        self.stem_width_spin.setRange(8, 160)
+        self.stem_width_spin.setDecimals(1)
+        self.stem_width_spin.setSuffix(" mm")
+        apply_btn = QPushButton("应用图片宽度")
+        apply_btn.clicked.connect(
+            lambda: self._emit("stem_width", (self._current_qid(),
+                                              float(self.stem_width_spin.value()))))
+        width_row.addWidget(self.stem_width_spin)
+        width_row.addWidget(apply_btn)
+        layout.addLayout(width_row)
+
+        tip = QLabel("高度为整个题块高度（含题号带）。勾选“新页”或点“移到下一页”，"
+                     "该题将从下一页左栏开始；题干图片上传后可在右侧预览中拖动位置。")
         tip.setWordWrap(True)
         tip.setStyleSheet("color:#666; font-size:11px;")
         layout.addWidget(tip)
+
+    def _build_pagination(self) -> None:
+        box, layout = self._group("分页与空白页")
+        row = QHBoxLayout()
+        row.addWidget(QLabel("末尾空白答题页"))
+        self.blank_pages_spin = QSpinBox()
+        self.blank_pages_spin.setRange(0, 10)
+        self.blank_pages_spin.setSuffix(" 页")
+        row.addWidget(self.blank_pages_spin)
+        add_page = QPushButton("+ 新增一页")
+        add_page.clicked.connect(
+            lambda: self._emit("blank_pages", self.blank_pages_spin.value() + 1))
+        del_page = QPushButton("删除末页")
+        del_page.clicked.connect(
+            lambda: self._emit("blank_pages", max(0, self.blank_pages_spin.value() - 1)))
+        row.addWidget(add_page)
+        row.addWidget(del_page)
+        row.addStretch(1)
+        layout.addLayout(row)
+        note = QLabel("每道题可在“主观题”表格勾选“新页”移到下一页；"
+                      "末尾空白页用于增加没有题目的答题页（仍带页框与定位标记）。")
+        note.setWordWrap(True)
+        note.setStyleSheet("color:#666; font-size:11px;")
+        layout.addWidget(note)
+        self.blank_pages_spin.valueChanged.connect(
+            lambda v: self._emit("blank_pages", int(v)))
 
     def _build_advanced(self) -> None:
         box, layout = self._group("高级设置")
@@ -279,6 +348,10 @@ class PropertyPanel(QScrollArea):
         rows = self.table.selectionModel().selectedRows() if self.table.selectionModel() else []
         return rows[0].row() if rows else -1
 
+    def _current_qid(self) -> str | None:
+        row = self._current_row()
+        return self._row_question_id(row) if row >= 0 else None
+
     def _row_question_id(self, row: int) -> str | None:
         item = self.table.item(row, 0)
         if item is None:
@@ -294,6 +367,7 @@ class PropertyPanel(QScrollArea):
         qid = self._row_question_id(row)
         if qid:
             self._selected_qid = qid
+            self._update_stem_status(self.project)
             self.selectSubjective.emit(qid)
 
     def _on_table_item_changed(self, item: QTableWidgetItem) -> None:
@@ -310,6 +384,9 @@ class PropertyPanel(QScrollArea):
             elif col == 3:
                 self.edit.emit("sub_field", (qid, "height_mm", float(text)))
             elif col == 4:
+                self.edit.emit("sub_field", (qid, "start_new_page",
+                                             item.checkState() == Qt.Checked))
+            elif col == 5:
                 self.edit.emit("sub_field", (qid, "hint", text))
         except ValueError:
             self.edit.emit("refresh_hint", "请输入有效数字。")
@@ -330,6 +407,7 @@ class PropertyPanel(QScrollArea):
 
     def select_question(self, qid: str) -> None:
         self._selected_qid = qid
+        self._update_stem_status(self.project)
         for row in range(self.table.rowCount()):
             if self._row_question_id(row) == qid:
                 if self._current_row() != row:
@@ -387,11 +465,12 @@ class PropertyPanel(QScrollArea):
         if current_qid not in {q.id for q in project.subjective_questions}:
             current_qid = None
             self._selected_qid = None
-        numbers = project.question_number_map()
         rows = project.numbered_subjective()
+        self.table.clearContents()
         self.table.setRowCount(len(rows))
         for row, (number, q) in enumerate(rows):
-            num_item = QTableWidgetItem(str(number))
+            token = project.display_number(q.id)
+            num_item = QTableWidgetItem(token)
             num_item.setData(Qt.UserRole, q.id)
             num_item.setFlags(num_item.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(row, 0, num_item)
@@ -402,14 +481,47 @@ class PropertyPanel(QScrollArea):
             self.table.setCellWidget(row, 1, combo)
             combo.currentTextChanged.connect(
                 lambda text, qid=q.id: self._on_kind_changed(qid, text))
-            for col, value in ((2, f"{q.score:g}"), (3, f"{q.height_mm:g}"), (4, q.hint)):
-                item = QTableWidgetItem(value)
-                if col == 4:
-                    item.setToolTip("可选文字，打印在题号后")
-                self.table.setItem(row, col, item)
+            for col, value in ((2, f"{q.score:g}"), (3, f"{q.height_mm:g}")):
+                self.table.setItem(row, col, QTableWidgetItem(value))
+            page_item = QTableWidgetItem()
+            page_item.setFlags((page_item.flags() | Qt.ItemIsUserCheckable)
+                               & ~Qt.ItemIsEditable)
+            page_item.setCheckState(Qt.Checked if q.start_new_page else Qt.Unchecked)
+            self.table.setItem(row, 4, page_item)
+            hint_item = QTableWidgetItem(q.hint)
+            hint_item.setToolTip("可选文字，打印在题号后；题干请用图片上传")
+            self.table.setItem(row, 5, hint_item)
         self.table.resizeRowsToContents()
+        # 清理 QTableWidget 替换单元格控件时遗留的延迟删除旧控件
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         if current_qid:
             for row in range(self.table.rowCount()):
                 if self._row_question_id(row) == current_qid:
                     self._select_row(row)
                     break
+        self._update_stem_status(project)
+
+    def _update_stem_status(self, project: Project) -> None:
+        qid = self._selected_qid
+        q = next((x for x in project.subjective_questions if x.id == qid), None)
+        if q is None:
+            self.stem_status.setText("未选择题目")
+            self.stem_width_spin.setEnabled(False)
+            self.stem_btn.setEnabled(False)
+            self.stem_clear_btn.setEnabled(False)
+            return
+        self.stem_btn.setEnabled(True)
+        if q.has_stem_image:
+            rect = q.stem_rect or []
+            size = f"{rect[2]:.0f}×{rect[3]:.0f} mm" if len(rect) == 4 else "默认位置"
+            self.stem_status.setText(f"已上传题干图片（{size}），可在预览中拖动位置。")
+            self.stem_clear_btn.setEnabled(True)
+            self.stem_width_spin.setEnabled(True)
+            if len(rect) == 4:
+                self.stem_width_spin.blockSignals(True)
+                self.stem_width_spin.setValue(rect[2])
+                self.stem_width_spin.blockSignals(False)
+        else:
+            self.stem_status.setText("未上传题干图片。")
+            self.stem_clear_btn.setEnabled(False)
+            self.stem_width_spin.setEnabled(False)

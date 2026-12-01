@@ -256,6 +256,32 @@ class _Validator:
                         self.add("error", "anchor_touches_number",
                                  f"第 {q.number} 题锚点压到题号文字。", page.page_index, q.question_id)
 
+        # 大题号/小题号与项目一致
+        major_map = self.project.major_index_map()
+        for page in self.r.pages:
+            for q in page.objective_questions:
+                item = major_map.get(q.question_id)
+                if item is None:
+                    self.add("error", "major_missing",
+                             f"第 {q.number} 题未归入任何大题。", page.page_index, q.question_id)
+                else:
+                    section, minor = item
+                    if q.minor_number != minor or q.major_label != section.major_label:
+                        self.add("error", "minor_number",
+                                 f"第 {q.number} 题小题号与大题分组不一致。",
+                                 page.page_index, q.question_id)
+            for b in page.subjective_blocks:
+                item = major_map.get(b.question_id)
+                if item is None:
+                    self.add("error", "major_missing",
+                             f"第 {b.number} 题未归入任何大题。", page.page_index, b.question_id)
+                    continue
+                section, minor = item
+                if b.minor_number != minor or b.major_label != section.major_label:
+                    self.add("error", "minor_number",
+                             f"第 {b.number} 题小题号与大题分组不一致。",
+                             page.page_index, b.question_id)
+
         # 横排侧标不变量
         for page in self.r.pages:
             for row in page.objective_rows:
@@ -313,6 +339,11 @@ class _Validator:
         for page in self.r.pages:
             frame = page.frame.frame_rect
             page_rect = Rect(0, 0, spec.width_mm, spec.height_mm)
+            # 客观题只允许首页左栏
+            for row in page.objective_rows:
+                if not (page.page_index == 1 and row.column_id == "p1-L"):
+                    self.add("error", "objective_location",
+                             "客观题只允许出现在首页左半栏。", page.page_index)
             # 客观题
             row_rects: list[Rect] = []
             for row in page.objective_rows:
@@ -413,6 +444,24 @@ class _Validator:
                     if b.rect.intersection_area(row.rect) > TOL:
                         self.add("error", "block_row_overlap",
                                  f"第 {b.number} 题题框与客观题横排重叠。", page.page_index, b.question_id)
+            # 大题题头：在栏内、不与题目/横排重叠、文字可容纳
+            for header in page.section_headers:
+                col = page.frame.column("R" if header.column_id.endswith("-R") else "L")
+                if not header.rect.is_valid() or not _contains(col.rect, header.rect, tol=TOL):
+                    self.add("error", "section_header_outside",
+                             f"大题题头 {header.id} 超出栏范围。", page.page_index)
+                for row in page.objective_rows:
+                    if header.rect.intersects(row.rect):
+                        self.add("error", "section_header_overlap",
+                                 f"大题题头 {header.id} 与横排重叠。", page.page_index)
+                for blk in page.subjective_blocks:
+                    if header.rect.intersects(blk.rect):
+                        self.add("error", "section_header_overlap",
+                                 f"大题题头 {header.id} 与题目框重叠。", page.page_index,
+                                 blk.question_id)
+                if text_width_mm(header.text, 8.2) > header.rect.w - 2:
+                    self.add("warning", "text_overflow",
+                             f"大题题头“{header.text[:12]}…”过长，将被省略。", page.page_index)
             # 边界
             for bound in page.boundaries:
                 col = page.frame.column("R" if bound.column_id.endswith("-R") else "L")
@@ -446,7 +495,8 @@ class _Validator:
                         self.add("error", "header_width", "首页头部元素超出栏宽。", page.page_index)
                 frame = page.frame.frame_rect
                 for name, r in (("信息区", h.info_rect), ("学号区", h.student.rect),
-                                ("评分表", h.score_table_rect), ("课程标题", h.title_rect),
+                                ("评分表", h.score_table_rect), ("答题提示", h.note_rect),
+                                ("课程标题", h.title_rect),
                                 ("客观题题头", h.objective_header_rect)):
                     if r is None:
                         continue
@@ -557,6 +607,13 @@ class _Validator:
     def _check_page_usage(self) -> None:
         for page in self.r.pages:
             has_content = bool(page.objective_rows or page.subjective_blocks or page.header)
+            if page.blank:
+                if page.page_index == 1:
+                    self.add("error", "blank_first_page", "第 1 页不能是空白答题页。", 1)
+                if has_content:
+                    self.add("error", "blank_not_empty",
+                             "标记为空白答题页的页面仍包含题目内容。", page.page_index)
+                continue
             if not has_content:
                 self.add("error", "empty_page", "存在无用途的空白页。", page.page_index)
             if page.page_index > 1 and not (page.objective_rows or page.subjective_blocks):

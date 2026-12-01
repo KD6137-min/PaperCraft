@@ -71,6 +71,34 @@ class Bubble:
 
 
 @dataclass
+class SectionHeaderLayout:
+    id: str
+    page_index: int
+    column_id: str
+    rect: Rect
+    major_index: int
+    major_label: str
+    name: str
+    category: str
+    text: str
+    note: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "page_index": self.page_index,
+            "column_id": self.column_id,
+            "rect": self.rect.to_dict(),
+            "major_index": self.major_index,
+            "major_label": self.major_label,
+            "name": self.name,
+            "category": self.category,
+            "text": self.text,
+            "note": self.note,
+        }
+
+
+@dataclass
 class ObjectiveQuestionLayout:
     question_id: str
     number: int
@@ -84,6 +112,10 @@ class ObjectiveQuestionLayout:
     number_center: tuple[float, float]
     marker_ids: list[str]
     bubbles: list[Bubble]
+    major_index: int = 1
+    major_label: str = "一"
+    minor_number: int = 1
+    section_id: str = ""
 
     @property
     def marker_rects(self) -> list[Rect]:
@@ -99,6 +131,10 @@ class ObjectiveQuestionLayout:
             "page_index": self.page_index,
             "column_id": self.column_id,
             "row_id": self.row_id,
+            "major_index": self.major_index,
+            "major_label": self.major_label,
+            "minor_number": self.minor_number,
+            "section_id": self.section_id,
             "question_rect": self.question_rect.to_dict(),
             "marker_ids": list(self.marker_ids),
             "bubbles": [b.to_dict() for b in self.bubbles],
@@ -181,9 +217,15 @@ class SubjectiveBlockLayout:
     bottom_boundary_id: str
     marker_ids: list[str]
     drag_boundary_ids: list[str]
+    major_index: int = 1
+    major_label: str = "一"
+    minor_number: int = 1
+    section_id: str = ""
+    stem_image_rect: Rect | None = None
+    has_stem_image: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        d = {
             "question_id": self.question_id,
             "number": self.number,
             "type": self.type_name,
@@ -191,13 +233,21 @@ class SubjectiveBlockLayout:
             "score": self.score,
             "page_index": self.page_index,
             "column_id": self.column_id,
+            "major_index": self.major_index,
+            "major_label": self.major_label,
+            "minor_number": self.minor_number,
+            "section_id": self.section_id,
             "question_rect": self.rect.to_dict(),
             "header_rect": self.header_rect.to_dict(),
             "answer_roi": self.answer_roi.to_dict(),
             "top_boundary_id": self.top_boundary_id,
             "bottom_boundary_id": self.bottom_boundary_id,
             "marker_ids": list(self.marker_ids),
+            "has_stem_image": self.has_stem_image,
         }
+        if self.stem_image_rect is not None:
+            d["stem_image_rect"] = self.stem_image_rect.to_dict()
+        return d
 
 
 @dataclass
@@ -266,6 +316,7 @@ class HeaderLayout:
     info_rect: Rect
     student: StudentIdLayout
     score_table_rect: Rect | None
+    note_rect: Rect
     title_rect: Rect
     objective_header_rect: Rect
     rows_start_y: float
@@ -280,8 +331,10 @@ class PageLayout:
     objective_questions: list[ObjectiveQuestionLayout] = field(default_factory=list)
     subjective_blocks: list[SubjectiveBlockLayout] = field(default_factory=list)
     boundaries: list[BoundaryLayout] = field(default_factory=list)
+    section_headers: list[SectionHeaderLayout] = field(default_factory=list)
     header: HeaderLayout | None = None
     footer_text: str = ""
+    blank: bool = False
 
     def marker(self, marker_id: str) -> Marker:
         for m in self.markers:
@@ -316,8 +369,10 @@ class PageLayout:
             "objective_questions": [q.to_dict() for q in self.objective_questions],
             "subjective_blocks": [b.to_dict() for b in self.subjective_blocks],
             "boundaries": [b.to_dict() for b in self.boundaries],
+            "section_headers": [h.to_dict() for h in self.section_headers],
             "student_id_region": self.header.student.to_dict() if self.header else None,
             "footer": self.footer_text,
+            "blank": self.blank,
         }
 
 

@@ -63,6 +63,7 @@ def build_manifest(layout: LayoutResult, *, pdf_sha256: str, pdf_file_name: str,
             "show_score_table": project.show_score_table,
             "rows_per_line": project.layout_options.rows_per_line,
             "first_page_subjective_slack": project.layout_options.first_page_subjective_slack,
+            "blank_pages": project.blank_pages,
         },
         "layout_revision": layout.layout_revision,
         "layout_hash": layout.layout_hash,
@@ -184,6 +185,9 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
             for cy in row.get("option_center_y", []):
                 if not (rect["y"] <= cy <= rect["y"] + rect["h"]):
                     err(f"横排 {row.get('id')} 选项中心超出横排")
+        if page.get("blank"):
+            if page.get("questions") or page.get("objective_rows") or page.get("boundaries"):
+                err(f"第 {page_index} 页标记为空白页但包含题目内容")
         page_referenced: set[str] = set()
         for row in page.get("objective_rows", []):
             page_referenced.update(row.get("marker_ids", []))
@@ -226,6 +230,12 @@ def validate_manifest(doc: dict[str, Any]) -> list[str]:
                     rect["x"] + rect["w"] > pw + 1e-6 or rect["y"] + rect["h"] > ph + 1e-6:
                 err(f"{label} 超出页面范围")
 
+        for hdr in page.get("section_headers", []):
+            hr = hdr.get("rect") or {}
+            if not _rect_ok(hr):
+                err(f"大题题头 {hdr.get('id')} 矩形无效")
+            else:
+                check_in_page(hr, f"大题题头 {hdr.get('id')} ")
         for row in page.get("objective_rows", []):
             check_in_page(row.get("rect") or {}, f"横排 {row.get('id')} ")
         for q in page.get("questions", []):

@@ -7,30 +7,30 @@
         364.0,
         257.0
       ],
-      "layout_hash": "4d8aed7c3e26221bc8bedf73ca32027b6f821d73792d87ce1d3233a424cb7783",
-      "pdf_sha256": "67f0acb028eb942c4f2b0f7bfdfd10b0a1ec47512347091704393f8a42ee5a00",
+      "layout_hash": "73b8e45fcdfc12c9e67e4487e9bfc001bda0006ae3e496cf47d105b55f6eccb5",
+      "pdf_sha256": "1089413a03205038254a96dc417bdeee0531b570da99721d8122b1d6c6a3c080",
       "counts": {
         "page_count": 2,
-        "objective_questions": 15,
+        "objective_questions": 20,
         "subjective_questions": 9,
-        "objective_bubbles": 60,
-        "objective_question_anchors": 30,
+        "objective_bubbles": 80,
+        "objective_question_anchors": 40,
         "objective_row_anchors": 12,
         "objective_rows": 1,
         "page_corner_markers": 8,
         "page_direction_markers": 2,
         "student_id_rois": 110,
         "student_id_markers": 24,
-        "subjective_boundary_markers": 24,
-        "subjective_boundaries": 12,
-        "markers_total": 100,
+        "subjective_boundary_markers": 26,
+        "subjective_boundaries": 13,
+        "markers_total": 112,
         "total_score": 100.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.049,
+      "alignment_max_residual_mm": 0.054,
       "warnings": [],
       "scan_simulation_ok": true,
-      "scan_simulation_max_residual_mm": 0.0218
+      "scan_simulation_max_residual_mm": 0.0322
     },
     {
       "example": "容量验收_100题",
@@ -39,8 +39,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "6d1e87e2f1bef16f74969cb41d83303f9d01269501de837b5ecfe0d09dd550e1",
-      "pdf_sha256": "463993965d6dbdb9e19beca96a53747f7fc09672f5c7268f6fe2db2672818622",
+      "layout_hash": "d176824e80f7aea0c67e73085052e6cc3b082bc7e811940be9506fcd7619ffc0",
+      "pdf_sha256": "f7cf9382de925e278ae24106bb719d80dd54b5d26765a4d2f8c9195384d1b31f",
       "counts": {
         "page_count": 1,
         "objective_questions": 100,
@@ -59,10 +59,10 @@
         "total_score": 100.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0479,
+      "alignment_max_residual_mm": 0.0538,
       "warnings": [],
       "scan_simulation_ok": true,
-      "scan_simulation_max_residual_mm": 0.0357
+      "scan_simulation_max_residual_mm": 0.0335
     },
     {
       "example": "100题混合_客观加计算",
@@ -71,8 +71,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "b2065a9707c3735bb5b295e603ee2caa726fbe00e57c397d45fd761befc24a6e",
-      "pdf_sha256": "60f183eaf7996c0fa073da166eebdc768127f19ff0a7eb309629fd7ba2eb71a2",
+      "layout_hash": "a4f10288d961d9d4f47f31c8bea57b392e0c8de0992de823a95b4f6e53222ea0",
+      "pdf_sha256": "9ff1e436684904de74dedf242acac1fc0eb79a8d5b7dfbd83a9caca2b92db131",
       "counts": {
         "page_count": 1,
         "objective_questions": 100,
@@ -91,67 +91,7 @@
         "total_score": 150.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0489,
-      "warnings": []
-    },
-    {
-      "example": "溢出压力_101题",
-      "pages": 1,
-      "paper_mm": [
-        364.0,
-        257.0
-      ],
-      "layout_hash": "1db3e8b482bb394fc8901297e82f9e03cc654a42a58f380e03fa2fa618aa3b62",
-      "pdf_sha256": "6fd06a99e440c6eb2ed99084a8721171b4ce2cf45f2a43172166eacfe4c54698",
-      "counts": {
-        "page_count": 1,
-        "objective_questions": 101,
-        "subjective_questions": 0,
-        "objective_bubbles": 404,
-        "objective_question_anchors": 202,
-        "objective_row_anchors": 72,
-        "objective_rows": 6,
-        "page_corner_markers": 4,
-        "page_direction_markers": 1,
-        "student_id_rois": 110,
-        "student_id_markers": 24,
-        "subjective_boundary_markers": 0,
-        "subjective_boundaries": 0,
-        "markers_total": 303,
-        "total_score": 101.0
-      },
-      "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0479,
-      "warnings": []
-    },
-    {
-      "example": "溢出压力_200题",
-      "pages": 1,
-      "paper_mm": [
-        364.0,
-        257.0
-      ],
-      "layout_hash": "3cbc5a94d59c922098a6297ffb74f95238ac202e895940b995cbd8e7408e7183",
-      "pdf_sha256": "670ff74ffa8d7e73a292d07337a8dca5f0c13f15e5457ab7d5c9775f3184803f",
-      "counts": {
-        "page_count": 1,
-        "objective_questions": 200,
-        "subjective_questions": 0,
-        "objective_bubbles": 800,
-        "objective_question_anchors": 400,
-        "objective_row_anchors": 120,
-        "objective_rows": 10,
-        "page_corner_markers": 4,
-        "page_direction_markers": 1,
-        "student_id_rois": 110,
-        "student_id_markers": 24,
-        "subjective_boundary_markers": 0,
-        "subjective_boundaries": 0,
-        "markers_total": 549,
-        "total_score": 200.0
-      },
-      "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0569,
+      "alignment_max_residual_mm": 0.0538,
       "warnings": []
     },
     {
@@ -161,8 +101,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "bbcfe88ba65390317fabe4adb3b07490e42864e38ba31ef6aec94e05e3bc9d21",
-      "pdf_sha256": "af00cd3ff6235d93a80e99ab81d80512adc641e6aa1ef3e0093ae16a36eff2ca",
+      "layout_hash": "42980ecc1a7d734e02701080e4c7b03a4fa3696460bf305ab8a933154a062eaa",
+      "pdf_sha256": "aa2f0d01de418f5c972590ee52382fe6b74b53c4ae5ccd99651be74d79956229",
       "counts": {
         "page_count": 1,
         "objective_questions": 0,
@@ -175,16 +115,76 @@
         "page_direction_markers": 1,
         "student_id_rois": 110,
         "student_id_markers": 24,
-        "subjective_boundary_markers": 12,
-        "subjective_boundaries": 6,
-        "markers_total": 41,
+        "subjective_boundary_markers": 10,
+        "subjective_boundaries": 5,
+        "markers_total": 39,
         "total_score": 100.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0491,
+      "alignment_max_residual_mm": 0.0572,
       "warnings": [],
       "scan_simulation_ok": true,
       "scan_simulation_max_residual_mm": 0.0218
+    },
+    {
+      "example": "分页与空白页示例",
+      "pages": 3,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "e31d35b8088cdd9688f70ba63bd6e239575f3b13a90dd59147263eea2fafbfd8",
+      "pdf_sha256": "260c267267e1598faff5d79e301b1395d97bafdac446cee6c73180ffd17fe6e5",
+      "counts": {
+        "page_count": 3,
+        "objective_questions": 0,
+        "subjective_questions": 6,
+        "objective_bubbles": 0,
+        "objective_question_anchors": 0,
+        "objective_row_anchors": 0,
+        "objective_rows": 0,
+        "page_corner_markers": 12,
+        "page_direction_markers": 3,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 16,
+        "subjective_boundaries": 8,
+        "markers_total": 55,
+        "total_score": 60.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.052,
+      "warnings": []
+    },
+    {
+      "example": "题干图片示例",
+      "pages": 1,
+      "paper_mm": [
+        364.0,
+        257.0
+      ],
+      "layout_hash": "6a90b34657b9d4f57bf48c8f0d7f944ec499f04ce8f2239d9297604a9b636f76",
+      "pdf_sha256": "da62f63f88f05ad6f5a2b4aadcfa986da1fcff37b5c5f065eb6933883676417a",
+      "counts": {
+        "page_count": 1,
+        "objective_questions": 0,
+        "subjective_questions": 2,
+        "objective_bubbles": 0,
+        "objective_question_anchors": 0,
+        "objective_row_anchors": 0,
+        "objective_rows": 0,
+        "page_corner_markers": 4,
+        "page_direction_markers": 1,
+        "student_id_rois": 110,
+        "student_id_markers": 24,
+        "subjective_boundary_markers": 8,
+        "subjective_boundaries": 4,
+        "markers_total": 37,
+        "total_score": 100.0
+      },
+      "alignment_ok": true,
+      "alignment_max_residual_mm": 0.0543,
+      "warnings": []
     }
   ],
   "calibration_page": "examples/简阅_打印校准页.pdf"

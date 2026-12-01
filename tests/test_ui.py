@@ -67,7 +67,7 @@ def test_selection_two_way_sync(window) -> None:
     q2 = window.project.objective_questions()[0][2]
     window.view.questionSelected.emit(q2)
     assert window.selected_qid == q2
-    assert window.status_selected.text().endswith("（客观题）")
+    assert window.status_selected.text().endswith("（选择题）")
 
 
 def test_drag_shared_boundary_updates_model_and_undo(window) -> None:
@@ -144,8 +144,8 @@ def test_real_mouse_drag_on_boundary(window, qapp) -> None:
     from PySide6.QtTest import QTest
     window.view.set_zoom_percent(100)
     window.view.goto_page(1)
-    item = window.view._items[0]
     b = _slack_boundary(window)
+    item = window.view._items[b.page_index - 1]
     cx = 1150.0 if b.column_id.endswith("-L") else 2730.0
     scene = item.mapToScene(QPointF(cx, b.y * U))
     pos = window.view.mapFromScene(scene)
@@ -167,8 +167,8 @@ def test_escape_cancels_real_drag(window, qapp) -> None:
     from PySide6.QtTest import QTest
     window.view.set_zoom_percent(100)
     window.view.goto_page(1)
-    item = window.view._items[0]
     b = _slack_boundary(window)
+    item = window.view._items[b.page_index - 1]
     cx = 1150.0 if b.column_id.endswith("-L") else 2730.0
     scene = item.mapToScene(QPointF(cx, b.y * U))
     pos = window.view.mapFromScene(scene)
@@ -204,5 +204,53 @@ def test_preview_highlights_layout_errors(window) -> None:
     window.project.touch()
     window._relayout(refresh_panel=True)
     assert window.layout.errors
-    item = window.view._items[0]
+    page_index = next((i.page_index for i in window.layout.errors if i.page_index), 1)
+    item = window.view._items[page_index - 1]
     assert q.id in item.error_qids or item.page_error
+
+
+def test_pdf_only_ui_has_no_json_export(window) -> None:
+    assert window.act_export_pdf.text() == "导出 PDF"
+    assert not hasattr(window, "act_export_both")
+
+
+def test_page_break_and_blank_page_controls(window) -> None:
+    q = window.project.subjective_questions[2]
+    window._on_panel_edit("sub_new_page", (q.id, True))
+    block = window.layout.question_layout(q.id)
+    assert block.page_index == 2 and block.column_id == "p2-L"
+    assert window.project.subjective_questions[2].start_new_page
+    window._on_panel_edit("blank_pages", 1)
+    assert window.layout.pages[-1].blank
+    assert window.layout.page_count == 3
+    window.undo()
+    assert not window.layout.pages[-1].blank
+    window.undo()
+    assert not window.project.subjective_questions[2].start_new_page
+
+
+def test_stem_image_upload_drag_and_clear(window) -> None:
+    import base64
+    import io
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (400, 200), (255, 255, 255)).save(buf, "PNG")
+    data = buf.getvalue()
+    q = window.project.subjective_questions[0]
+    window._apply_stem_image(q.id, data, "image/png")
+    assert q.has_stem_image and q.stem_image_data
+    block = window.layout.question_layout(q.id)
+    assert block.has_stem_image and block.stem_image_rect is not None
+    before = list(q.stem_rect)
+    assert window._stem_start(q.id)
+    window._stem_move(20.0, 0.0)
+    window._stem_end(True)
+    assert q.stem_rect[0] > before[0]
+    assert window.history.dirty
+    window.undo()
+    q2 = next(x for x in window.project.subjective_questions if x.id == q.id)
+    assert q2.stem_rect == before
+    window._clear_stem(q.id)
+    q3 = next(x for x in window.project.subjective_questions if x.id == q.id)
+    assert not q3.has_stem_image

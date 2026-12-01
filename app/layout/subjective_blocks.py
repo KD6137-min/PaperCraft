@@ -44,9 +44,12 @@ def build_boundary(spec: PaperSpec, *, page_index: int, column: ColumnGeom, y: f
 
 
 def build_block(project: Project, spec: PaperSpec, *, page_index: int, column: ColumnGeom,
-                question, number: int, y: float) -> tuple[SubjectiveBlockLayout, Rect]:
-    block_x = round(column.rect.x + spec.subjective_side_band_mm, 6)
-    block_w = round(column.rect.w - 2 * spec.subjective_side_band_mm, 6)
+                question, number: int, y: float, major_index: int = 1,
+                major_label: str = "一", minor_number: int = 1,
+                section_id: str = "") -> tuple[SubjectiveBlockLayout, Rect]:
+    # 题目方块 = 整栏单元格：不再额外嵌套矩形；定位黑块位于该方块内部边缘
+    block_x = round(column.rect.x, 6)
+    block_w = round(column.rect.w, 6)
     rect = Rect(block_x, round(y, 6), block_w, round(float(question.height_mm), 6))
     header_rect = Rect(rect.x, rect.y, rect.w, spec.subjective_header_height_mm)
     inset = spec.subjective_answer_inset_mm
@@ -56,6 +59,11 @@ def build_block(project: Project, spec: PaperSpec, *, page_index: int, column: C
         round(rect.w - 2 * inset, 6),
         round(rect.h - spec.subjective_header_height_mm - 4.0, 6),
     )
+    stem_rect = None
+    if question.has_stem_image:
+        vals = question.stem_rect_or_default(block_w, rect.h)
+        stem_rect = Rect(round(rect.x + vals[0], 6), round(rect.y + vals[1], 6),
+                         round(vals[2], 6), round(vals[3], 6))
     block = SubjectiveBlockLayout(
         question_id=question.id,
         number=number,
@@ -71,5 +79,11 @@ def build_block(project: Project, spec: PaperSpec, *, page_index: int, column: C
         bottom_boundary_id="",
         marker_ids=[],
         drag_boundary_ids=[],
+        major_index=major_index,
+        major_label=major_label,
+        minor_number=minor_number,
+        section_id=section_id,
+        stem_image_rect=stem_rect,
+        has_stem_image=question.has_stem_image,
     )
     return block, rect

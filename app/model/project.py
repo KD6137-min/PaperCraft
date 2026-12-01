@@ -21,6 +21,52 @@ from app import SCHEMA_VERSION, TEMPLATE_ID
 
 SUPPORTED_SCHEMA_VERSIONS = {"1.0"}
 
+CN_NUMERALS = "一二三四五六七八九十"
+
+
+def cn_number(n: int) -> str:
+    if 1 <= n <= 10:
+        return CN_NUMERALS[n - 1]
+    if 11 <= n < 20:
+        return "十" + CN_NUMERALS[n - 11]
+    if n <= 99:
+        return CN_NUMERALS[n // 10 - 1] + "十" + (CN_NUMERALS[n % 10 - 1] if n % 10 else "")
+    return str(n)
+
+
+OBJECTIVE_MAJOR_NAMES = {"single": "选择题", "multi": "多选题", "judge": "判断题"}
+SUBJECTIVE_MAJOR_NAMES = {
+    "fill": "填空题", "short": "简答题", "calculation": "计算题",
+    "drawing": "作图题", "essay": "论述题", "other": "其他",
+}
+
+
+@dataclass
+class MajorSection:
+    major_index: int
+    major_label: str
+    kind: str
+    category: str                 # objective / subjective
+    name: str                     # 选择题 / 填空题 …
+    question_ids: list[str]
+    score_per_question: float | None
+    subtotal: float
+    score_mode: str               # section / per_question
+    minor_numbers: dict[str, int]
+
+    @property
+    def count(self) -> int:
+        return len(self.question_ids)
+
+    @property
+    def title(self) -> str:
+        return f"{self.major_label}、{self.name}"
+
+    def score_header(self) -> str:
+        if self.category == "objective" and self.score_per_question is not None:
+            return f"每题 {self.score_per_question:g} 分，共 {self.subtotal:g} 分"
+        return f"共 {self.subtotal:g} 分"
+
 
 @dataclass
 class LayoutOptions:
@@ -63,6 +109,7 @@ class Project:
     paper_spec: PaperSpec = None  # type: ignore[assignment]
     layout_options: LayoutOptions = None  # type: ignore[assignment]
     font_family: str = "Droid Sans Fallback"
+    blank_pages: int = 0
     revision: int = 1
     schema_version: str = SCHEMA_VERSION
     template_id: str = TEMPLATE_ID
@@ -96,7 +143,7 @@ class Project:
             course_name="未命名课程",
             class_names="",
             objective_sections=[
-                Project._new_section("single", 15),
+                Project._new_section("single", 20),
                 Project._new_section("multi", 0),
                 Project._new_section("judge", 0),
             ],
@@ -112,6 +159,9 @@ class Project:
                 SubjectiveQuestion(new_question_id(), "calculation", 20.0, 75.0),
             ],
         )
+        for section in p.objective_sections:
+            if section.kind == "single":
+                section.score_per_question = 1.5
         p.refresh_revision()
         return p
 
@@ -157,6 +207,7 @@ class Project:
             ordered.append(section)
         self.objective_sections = ordered
         self.student_digits = max(8, min(16, int(self.student_digits)))
+        self.blank_pages = max(0, min(10, int(self.blank_pages)))
         self.layout_options.rows_per_line = max(5, min(20, int(self.layout_options.rows_per_line)))
         if self.layout_options.rows_per_line % 5:
             self.layout_options.rows_per_line -= self.layout_options.rows_per_line % 5
@@ -204,9 +255,79 @@ class Project:
                 number += 1
         return out
 
+    def subjective_groups(self) -> list[tuple[str, list[SubjectiveQuestion]]]:
+        """按题型分组，保持题型首次出现顺序；组内保持原列表顺序。"""
+        groups: dict[str, list[SubjectiveQuestion]] = {}
+        order: list[str] = []
+        for q in self.subjective_questions:
+            if q.kind not in groups:
+                groups[q.kind] = []
+                order.append(q.kind)
+            groups[q.kind].append(q)
+        return [(kind, groups[kind]) for kind in order]
+
     def numbered_subjective(self) -> list[tuple[int, SubjectiveQuestion]]:
         start = self.objective_count + 1
-        return [(start + i, q) for i, q in enumerate(self.subjective_questions)]
+        flat = [q for _kind, items in self.subjective_groups() for q in items]
+        return [(start + i, q) for i, q in enumerate(flat)]
+
+    def major_sections(self) -> list[MajorSection]:
+        sections: list[MajorSection] = []
+        idx = 0
+        for section in self.objective_sections:
+            if not section.count:
+                continue
+            idx += 1
+            minors = {qid: i + 1 for i, qid in enumerate(section.question_ids)}
+            sections.append(MajorSection(
+                major_index=idx, major_label=cn_number(idx), kind=section.kind,
+                category="objective", name=OBJECTIVE_MAJOR_NAMES.get(section.kind, section.label),
+                question_ids=list(section.question_ids),
+                score_per_question=section.score_per_question,
+                subtotal=section.subtotal, score_mode="section", minor_numbers=minors,
+            ))
+        for kind, items in self.subjective_groups():
+            if not items:
+                continue
+            idx += 1
+            minors = {q.id: i + 1 for i, q in enumerate(items)}
+            sections.append(MajorSection(
+                major_index=idx, major_label=cn_number(idx), kind=kind,
+                category="subjective", name=SUBJECTIVE_MAJOR_NAMES.get(kind, "其他"),
+                question_ids=[q.id for q in items],
+                score_per_question=None,
+                subtotal=round(sum(q.score for q in items), 6),
+                score_mode="section" if kind == "fill" else "per_question",
+                minor_numbers=minors,
+            ))
+        return sections
+
+    def major_index_map(self) -> dict[str, tuple[MajorSection, int]]:
+        out: dict[str, tuple[MajorSection, int]] = {}
+        for section in self.major_sections():
+            for qid in section.question_ids:
+                out[qid] = (section, section.minor_numbers[qid])
+        return out
+
+    def display_number(self, qid: str) -> str:
+        item = self.major_index_map().get(qid)
+        if not item:
+            return "?"
+        section, minor = item
+        return f"{section.major_label}{minor}"
+
+    def index_of_subjective(self, qid: str) -> int:
+        for i, q in enumerate(self.subjective_questions):
+            if q.id == qid:
+                return i
+        return -1
+
+    def remove_subjective_by_id(self, qid: str) -> SubjectiveQuestion | None:
+        index = self.index_of_subjective(qid)
+        return self.remove_subjective(index) if index >= 0 else None
+
+    def move_subjective_by_id(self, qid: str, delta: int) -> bool:
+        return self.move_subjective(self.index_of_subjective(qid), delta)
 
     def question_number_map(self) -> dict[str, int]:
         return {qid: n for n, _, qid in self.objective_questions()} | {
@@ -319,6 +440,7 @@ class Project:
             "paper_spec": self.paper_spec.to_dict(),
             "layout_options": self.layout_options.to_dict(),
             "font_family": self.font_family,
+            "blank_pages": self.blank_pages,
             "revision": self.revision,
         }
 
@@ -344,6 +466,7 @@ class Project:
             paper_spec=PaperSpec.from_dict(d.get("paper_spec")),
             layout_options=LayoutOptions.from_dict(d.get("layout_options")),
             font_family=str(d.get("font_family", "Droid Sans Fallback")),
+            blank_pages=max(0, min(10, int(d.get("blank_pages", 0)))),
             revision=int(d.get("revision", 1)),
             schema_version=SCHEMA_VERSION,
             template_id=str(d.get("template_id", TEMPLATE_ID)),

@@ -28,6 +28,7 @@ from .types import (
     Marker,
     ObjectiveRowLayout,
     PageLayout,
+    SectionHeaderLayout,
     SubjectiveBlockLayout,
     ValidationIssue,
 )
@@ -122,7 +123,9 @@ class _Engine:
         score_rect: Rect | None = None
         if self.project.show_score_table:
             score_rect = Rect(inner.x, round(y, 6), inner.w, spec.score_table_height_mm)
-            y = score_rect.bottom + spec.block_gap_mm
+            y = score_rect.bottom
+        note_rect = Rect(inner.x, round(y, 6), inner.w, 5.0)
+        y = note_rect.bottom + 1.0
         title_rect = Rect(inner.x, round(y, 6), inner.w, spec.title_height_mm)
         y = title_rect.bottom + 3.0
         obj_header_rect = Rect(inner.x, round(y, 6), inner.w, spec.objective_header_height_mm)
@@ -130,8 +133,8 @@ class _Engine:
         return HeaderLayout(
             rect=Rect(inner.x, top, inner.w, spec.header_band_height_mm),
             info_rect=info_rect, student=student, score_table_rect=score_rect,
-            title_rect=title_rect, objective_header_rect=obj_header_rect,
-            rows_start_y=round(y, 6),
+            note_rect=note_rect, title_rect=title_rect,
+            objective_header_rect=obj_header_rect, rows_start_y=round(y, 6),
         )
 
     # ---------- 主流程 ----------
@@ -143,14 +146,21 @@ class _Engine:
 
         flow = _Flow(1, "L", page1.frame.column("L"), header.rows_start_y)
         column_blocks: dict[str, _ColumnBlocks] = {}
+        self.page_content: set[int] = set()
         objective_in_column = False
         row_serial = 0
+        majors = project.major_sections()
+        major_map = project.major_index_map()
+        objective_majors = [m for m in majors if m.category == "objective"]
+        subjective_majors = [m for m in majors if m.category == "subjective"]
 
-        # 客观题按题型段分块；每段独立成排，横排不混用选项数
-        for section in project.objective_sections:
-            count = section.count
-            if count == 0:
-                continue
+        # ---------------- 客观题：固定首页左半栏，绝不进入右栏 ----------------
+        first_obj_header = False
+        objective_overflow = False
+        for major in objective_majors:
+            if objective_overflow:
+                break
+            section = project.section(major.kind)
             option_count = section.option_count
             row_h = objective_row_height(self.spec, option_count)
             capacity = self.capacity
@@ -162,15 +172,50 @@ class _Engine:
                     f"{flow.column.inner_rect.w:.1f} mm；请降低每排题数或调整纸张。",
                     page_index=1,
                 ))
-            for start in range(0, count, capacity):
-                chunk = section.question_ids[start:start + capacity]
+            show_header = 7.0
+            gap = 2.0
+            if (not first_obj_header and flow.page_index == 1 and flow.side == "L"
+                    and abs(flow.y - header.rows_start_y) < 1e-6):
+                header_rect = header.objective_header_rect
+                self._add_section_header(flow, header_rect, major)
+                first_obj_header = True
+            else:
+                if flow.y > flow.column.content_top + 1e-6:
+                    flow.y += 2.0
+                if flow.y + show_header + gap + row_h > flow.column.content_bottom + 1e-6:
+                    self.issues.append(ValidationIssue(
+                        "error", "objective_overflow",
+                        "客观题固定放在首页左半栏；当前题量/题型题头超过左半栏容量，"
+                        "不再排入右栏。请减少客观题数量或降低每排题数。",
+                        page_index=1,
+                    ))
+                    objective_overflow = True
+                    break
+                header_rect = Rect(flow.column.rect.x + 2.0, round(flow.y, 6),
+                                   round(flow.column.rect.w - 4.0, 6), show_header)
+                self._add_section_header(flow, header_rect, major)
+                flow.y = header_rect.bottom + gap
+
+            ids = section.question_ids
+            for start in range(0, len(ids), capacity):
+                chunk = ids[start:start + capacity]
                 if flow.y + row_h > flow.column.content_bottom + 1e-6:
-                    flow = self._advance(flow)
-                    objective_in_column = False
+                    self.issues.append(ValidationIssue(
+                        "error", "objective_overflow",
+                        "客观题固定放在首页左半栏；题量超过左半栏可容纳的横排数，"
+                        "不再排入右栏。请减少客观题数量。",
+                        page_index=1,
+                    ))
+                    objective_overflow = True
+                    break
                 row_serial += 1
                 row_id = f"row-{row_serial:02d}"
-                questions = [(qid, self.number_map[qid], section.kind,
-                              section.score_per_question) for qid in chunk]
+                questions = []
+                for offset, qid in enumerate(chunk):
+                    m, minor = major_map[qid]
+                    questions.append((qid, self.number_map[qid], section.kind,
+                                      section.score_per_question, minor,
+                                      m.major_index, m.major_label, f"sec-{m.kind}"))
                 row_layout, q_layouts, markers = build_objective_row(
                     self.spec, page_index=flow.page_index, column=flow.column,
                     row_id=row_id, y0=flow.y, capacity=capacity,
@@ -180,48 +225,76 @@ class _Engine:
                 page.objective_rows.append(row_layout)
                 page.objective_questions.extend(q_layouts)
                 page.markers.extend(markers)
+                self.page_content.add(flow.page_index)
                 flow.y = row_layout.rect.bottom
                 objective_in_column = True
+            if objective_overflow:
+                break
 
-        numbered = project.numbered_subjective()
-        if numbered:
-            if (flow.page_index == 1 and flow.side == "L"
-                    and not project.layout_options.first_page_subjective_slack):
-                flow = self._advance(flow)
+        # ---------------- 主观题：首页左栏只放客观题 ----------------
+        if subjective_majors:
+            if flow.page_index == 1 and flow.side == "L":
+                flow = self._advance(flow)  # 第一道主观题必在右半页或以后
                 objective_in_column = False
             if objective_in_column:
                 flow.y += self.spec.objective_subjective_gap_mm
-                if flow.y + min((q.height_mm for _, q in numbered), default=0.0) > \
-                        flow.column.content_bottom + 1e-6:
-                    flow = self._advance(flow)
-                    objective_in_column = False
 
-        for number, q in numbered:
-            h = float(q.height_mm)
-            capacity_mm = flow.column.content_bottom - flow.column.rect.y - 2.0
-            if h > capacity_mm + 1e-6:
-                self.issues.append(ValidationIssue(
-                    "error", "subjective_block_too_tall",
-                    f"第 {number} 题高度 {h:.1f} mm，超过整栏可用高度 {capacity_mm:.1f} mm，"
-                    "无法放入一栏；请降低题高或改用续答功能。",
-                    page_index=flow.page_index, question_id=q.id,
-                ))
-            if flow.y + h > flow.column.content_bottom + 1e-6:
+        for major in subjective_majors:
+            q_by_id = {q.id: q for q in project.subjective_questions}
+            qs = [q_by_id[qid] for qid in major.question_ids if qid in q_by_id]
+            if not qs:
+                continue
+            first = qs[0]
+            if first.start_new_page:
+                flow = self._force_new_page(flow)
+            header_h = 7.0
+            gap = 2.0
+            if flow.y > flow.column.content_top + 1e-6:
+                flow.y += 2.0
+            if flow.y + header_h + gap + first.height_mm > flow.column.content_bottom + 1e-6:
                 flow = self._advance(flow)
-                objective_in_column = False
-            block, _ = build_block(project, self.spec, page_index=flow.page_index,
-                                   column=flow.column, question=q, number=number, y=flow.y)
-            page = self._get_page(flow.page_index)
-            page.subjective_blocks.append(block)
-            column_blocks.setdefault(flow.column.column_id, _ColumnBlocks(
-                flow.page_index, flow.column)).blocks.append(block)
-            flow.y = block.rect.bottom
+                if first.start_new_page:
+                    flow = self._force_new_page(flow)
+            header_rect = Rect(flow.column.rect.x + 2.0, round(flow.y, 6),
+                               round(flow.column.rect.w - 4.0, 6), header_h)
+            self._add_section_header(flow, header_rect, major)
+            flow.y = header_rect.bottom + gap
+            for index, q in enumerate(qs):
+                if q.start_new_page and index > 0:
+                    flow = self._force_new_page(flow)
+                h = float(q.height_mm)
+                capacity_mm = flow.column.content_bottom - flow.column.rect.y - 2.0
+                if h > capacity_mm + 1e-6:
+                    self.issues.append(ValidationIssue(
+                        "error", "subjective_block_too_tall",
+                        f"第{major.major_label}{major.minor_numbers[q.id]}题高度 "
+                        f"{h:.1f} mm，超过整栏可用高度 {capacity_mm:.1f} mm，无法放入一栏；"
+                        "请降低题高或改用续答功能。",
+                        page_index=flow.page_index, question_id=q.id,
+                    ))
+                if flow.y + h > flow.column.content_bottom + 1e-6:
+                    flow = self._advance(flow)
+                block, _ = build_block(
+                    self.project, self.spec, page_index=flow.page_index, column=flow.column,
+                    question=q, number=self.number_map[q.id], y=flow.y,
+                    major_index=major.major_index, major_label=major.major_label,
+                    minor_number=major.minor_numbers[q.id], section_id=f"sec-{major.kind}",
+                )
+                page = self._get_page(flow.page_index)
+                page.subjective_blocks.append(block)
+                column_blocks.setdefault(flow.column.column_id, _ColumnBlocks(
+                    flow.page_index, flow.column)).blocks.append(block)
+                self.page_content.add(flow.page_index)
+                flow.y = block.rect.bottom
 
-        # 为已放置主观题的每一栏生成边界与左右标记
         for col_blocks in column_blocks.values():
             self._finalize_column(col_blocks)
 
-        # 页脚与总页数
+        # 显式空白答题页（教师主动新增，用于续写或版面需要）
+        for _ in range(max(0, min(10, int(project.blank_pages)))):
+            page = self._get_page(len(self.pages) + 1)
+            page.blank = True
+
         total = len(self.pages)
         for page in self.pages:
             page.footer_text = f"第 {page.page_index} 页，共 {total} 页"
@@ -229,6 +302,31 @@ class _Engine:
         result = LayoutResult(project=project, pages=self.pages,
                               layout_revision=project.revision, issues=self.issues)
         return result.finalize()
+
+    def _add_section_header(self, flow: _Flow, rect: Rect, major) -> None:
+        if major.category == "objective":
+            text = f"{major.major_label}、{major.name}（每题 {major.score_per_question:g} 分，共 {major.subtotal:g} 分）"
+            note = "请用2B铅笔填涂"
+        else:
+            text = (f"{major.major_label}、{major.name}"
+                    f"（请在答题卡上作答，试卷上作答不得分）（{major.subtotal:g} 分）")
+            note = ""
+        page = self._get_page(flow.page_index)
+        page.section_headers.append(SectionHeaderLayout(
+            id=f"sec-p{flow.page_index}-{major.major_index}-{major.kind}",
+            page_index=flow.page_index, column_id=flow.column.column_id,
+            rect=rect, major_index=major.major_index, major_label=major.major_label,
+            name=major.name, category=major.category, text=text, note=note,
+        ))
+
+    def _force_new_page(self, flow: _Flow) -> _Flow:
+        """把后续内容强制放到下一页左栏；若当前页尚无任何内容则避免制造空白页。"""
+        if flow.side == "L" and abs(flow.y - flow.column.content_top) < 1e-6 \
+                and flow.page_index not in self.page_content:
+            return flow
+        page = self._get_page(flow.page_index + 1)
+        col = page.frame.column("L")
+        return _Flow(flow.page_index + 1, "L", col, col.content_top)
 
     def _advance(self, flow: _Flow) -> _Flow:
         if flow.side == "L":

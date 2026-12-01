@@ -21,6 +21,6 @@ def test_calibration_page_geometry_and_text(tmp_path: Path, qapp) -> None:
         assert "校准" in text
         assert "100 mm" in text
         assert not page.get_images(full=True)
-        assert any("Droid" in f[3] for f in page.get_fonts(full=True))
+        assert any(("SimSun" in f[3] or "UMing" in f[3] or "LiberationSerif" in f[3]) for f in page.get_fonts(full=True))
     finally:
         doc.close()

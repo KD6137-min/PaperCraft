@@ -5,8 +5,11 @@
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPen
 
 from app.layout.types import LayoutResult, PageLayout
 from app.model.template_spec import PaperSpec
@@ -24,16 +27,35 @@ DEBUG_GREEN = QColor(0, 140, 70)
 DEBUG_ORANGE = QColor(230, 130, 0)
 SELECT_BLUE = QColor(30, 110, 230)
 
+_STEM_CACHE: dict[str, QImage] = {}
+
+
+def _stem_image(question) -> QImage | None:
+    data = getattr(question, "stem_image_data", "")
+    if not data:
+        return None
+    key = hashlib.sha256(data.encode("ascii", "ignore")).hexdigest()
+    image = _STEM_CACHE.get(key)
+    if image is None:
+        try:
+            raw = base64.b64decode(data, validate=False)
+            image = QImage.fromData(raw)
+        except Exception:
+            image = QImage()
+        _STEM_CACHE[key] = image
+    return None if image.isNull() else image
+
 
 def _u(v: float) -> float:
     return v * U
 
 
-def _font(painter: QPainter, pt: float, bold: bool = False, family: str | None = None) -> QFont:
+def _font(painter: QPainter, pt: float, bold: bool = False, family: str | None = None,
+          heading: bool = False) -> QFont:
     dpi = painter.device().logicalDpiY() or 96.0
-    from .fonts import ensure_font_families
+    from .fonts import body_families, heading_families
     f = QFont(family or _family())
-    f.setFamilies([family] if family else ensure_font_families())
+    f.setFamilies([family] if family else (heading_families() if heading else body_families()))
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
     f.setBold(bold)
     f.setHintingPreference(QFont.PreferNoHinting)
@@ -89,8 +111,9 @@ def _text_width_mm(painter: QPainter, text: str, pt: float, bold: bool = False) 
 
 def _text(painter: QPainter, x: float, cy: float, text: str, pt: float, *,
           bold: bool = False, color: QColor = BLACK, align: str = "left",
-          max_width_mm: float | None = None, family: str | None = None) -> float:
-    font = _font(painter, pt, bold, family)
+          max_width_mm: float | None = None, family: str | None = None,
+          heading: bool = False) -> float:
+    font = _font(painter, pt, bold, family, heading=heading)
     fm = QFontMetricsF(font, painter.device())
     painter.setFont(font)
     painter.setPen(QPen(color))
@@ -112,8 +135,9 @@ def _text(painter: QPainter, x: float, cy: float, text: str, pt: float, *,
 
 
 def _text_left_elided(painter: QPainter, x: float, cy: float, text: str, pt: float,
-                      max_width_mm: float, *, bold: bool = False, color: QColor = BLACK) -> None:
-    font = _font(painter, pt, bold)
+                      max_width_mm: float, *, bold: bool = False, color: QColor = BLACK,
+                      heading: bool = False) -> None:
+    font = _font(painter, pt, bold, heading=heading)
     fm = QFontMetricsF(font, painter.device())
     elided = fm.elidedText(text, Qt.ElideRight, max(0, int(max_width_mm * U)))
     painter.setFont(font)
@@ -178,23 +202,18 @@ def _draw_seal(painter: QPainter, result: LayoutResult, page: PageLayout, spec: 
           0.35, BLACK, dash_mm=(2.0, 2.2))
     seal_text_x = x - 3.2 if frame.seal_side == "left" else x + 3.2
     _vtext(painter, seal_text_x, spec.height_mm / 2.0, "试卷密封线", 7.0)
-    if frame.seal_side == "left":
-        labels = ["学号", "班级", "学生姓名", "专业", "年级", "考试日期"]
-        top = frame.frame_rect.y
-        h = frame.frame_rect.h
-        for i, label in enumerate(labels):
-            cy = top + h * (0.13 + 0.145 * i)
+    labels = ["学号", "班级", "姓名", "考试日期"]
+    top = frame.frame_rect.y
+    h = frame.frame_rect.h
+    for i, label in enumerate(labels):
+        cy = top + h * (0.2 + 0.2 * i)
+        if frame.seal_side == "left":
             _vtext(painter, 9.5, cy, label, 7.0)
-            _line(painter, 13.0, cy - 6.0, 13.0, cy + 6.0, 0.2, LIGHT)
-    else:
-        labels = ["学号", "班级", "学生姓名", "专业", "年级", "考试日期"]
-        top = frame.frame_rect.y
-        h = frame.frame_rect.h
-        for i, label in enumerate(labels):
-            cy = top + h * (0.13 + 0.145 * i)
+            _line(painter, 13.0, cy - 7.0, 13.0, cy + 7.0, 0.2, LIGHT)
+        else:
             _vtext(painter, spec.width_mm - 9.5, cy, label, 7.0)
-            _line(painter, spec.width_mm - 13.0, cy - 6.0,
-                  spec.width_mm - 13.0, cy + 6.0, 0.2, LIGHT)
+            _line(painter, spec.width_mm - 13.0, cy - 7.0,
+                  spec.width_mm - 13.0, cy + 7.0, 0.2, LIGHT)
 
 
 def _draw_frame(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
@@ -275,36 +294,45 @@ def _draw_score_table(painter: QPainter, result: LayoutResult, page: PageLayout)
         return
     project = result.project
     r = h.score_table_rect
-    rows = project.section_summaries()
-    n = max(1, len(rows))
-    label_w = 14.0
-    total_w = 14.0
+    majors = project.major_sections()
+    columns: list[str] = []
+    for major in majors:
+        if major.score_mode == "per_question":
+            for qid in major.question_ids:
+                columns.append(f"{major.major_label}{major.minor_numbers[qid]}")
+        else:
+            columns.append(major.major_label)
+    while len(columns) < 6:
+        columns.append("")
+    label_w = 15.0
+    total_w = 15.0
+    n = max(1, len(columns))
     col_w = (r.w - label_w - total_w) / n
     row_h = r.h / 3.0
-    # 外框与网格
-    _rect(painter, r.x, r.y, r.w, r.h, 0.3, BLACK)
-    for i in range(1, 3):
-        _line(painter, r.x, r.y + row_h * i, r.right, r.y + row_h * i, 0.3, BLACK)
-    _line(painter, r.x + label_w, r.y, r.x + label_w, r.bottom, 0.3, BLACK)
+    _rect(painter, r.x, r.y, r.w, r.h, 0.35, BLACK)
+    _line(painter, r.x, r.y + row_h, r.right, r.y + row_h, 0.35, BLACK)
+    _line(painter, r.x, r.y + 2 * row_h, r.right, r.y + 2 * row_h, 0.35, BLACK)
+    _line(painter, r.x + label_w, r.y, r.x + label_w, r.bottom, 0.35, BLACK)
     x_total = r.right - total_w
-    _line(painter, x_total, r.y, x_total, r.bottom, 0.3, BLACK)
+    _line(painter, x_total, r.y, x_total, r.bottom, 0.35, BLACK)
+    # 竖线只贯穿题号/分数两行；签名行合并
     for i in range(1, n):
         x = r.x + label_w + col_w * i
-        _line(painter, x, r.y, x, r.bottom, 0.25, BLACK)
-    ordinals = "一二三四五六七八九十"
-    for i, (kind, label, count, per, subtotal) in enumerate(rows):
+        _line(painter, x, r.y, x, r.y + 2 * row_h, 0.3, BLACK)
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 0.5, "题号", 7.2,
+          align="center", bold=True, max_width_mm=label_w - 1)
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 1.5, "分数", 7.2,
+          align="center", bold=True, max_width_mm=label_w - 1)
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 2.5, "阅卷教师签名", 6.3,
+          align="center", bold=False, max_width_mm=label_w - 1)
+    for i, header in enumerate(columns):
         cx = r.x + label_w + col_w * (i + 0.5)
-        mark = f"{ordinals[i] if i < len(ordinals) else str(i + 1)}、{label}"
-        _text(painter, cx, r.y + row_h * 0.5, mark, 7.0, align="center",
-              max_width_mm=col_w - 1.5)
-        _text(painter, cx, r.y + row_h * 1.5, f"{subtotal:g}", 7.0, align="center")
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 0.5, "题号", 7.0, align="center", bold=True)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 1.5, "分数", 7.0, align="center", bold=True)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 2.5, "阅卷签名", 7.0, align="center", bold=True)
-    _text(painter, x_total + total_w / 2.0, r.y + row_h * 0.5, "总分", 7.0, align="center", bold=True)
-    _text(painter, x_total + total_w / 2.0, r.y + row_h * 1.5,
-          f"{project.total_score:g}", 7.0, align="center", bold=True)
-    # 阅卷签名行留空
+        _text(painter, cx, r.y + row_h * 0.5, header, 6.8, align="center",
+              max_width_mm=col_w - 0.6)
+    _text(painter, x_total + total_w / 2.0, r.y + row_h * 0.5, "总分", 7.2,
+          align="center", bold=True, max_width_mm=total_w - 1)
+    # 分数/总分单元格留空，由阅卷教师填写；签名行跨所有题号列合并
+    _ = project.total_score
 
 
 def _draw_course_header(painter: QPainter, result: LayoutResult, page: PageLayout) -> None:
@@ -312,26 +340,23 @@ def _draw_course_header(painter: QPainter, result: LayoutResult, page: PageLayou
     if h is None:
         return
     project = result.project
-    title = f"{project.course_name}（{project.variant} 卷）"
+    from .titles import course_title
+    title = course_title(project)
     _text(painter, h.title_rect.cx, h.title_rect.cy, title, 12.0, bold=True, align="center",
-          max_width_mm=h.title_rect.w - 4)
-    # 客观题题头
-    parts = []
-    n = 1
-    for s in project.objective_sections:
-        if s.count:
-            end = n + s.count - 1
-            parts.append(f"{s.label} {n}–{end}（每题{s.score_per_question:g}分）")
-            n = end + 1
-    if parts:
-        summary = "；".join(parts)
-        hint = "请用2B铅笔填涂"
-        hint_w = _text_width_mm(painter, hint, 6.5)
-        max_first = h.objective_header_rect.w - hint_w - 8
-        shown = _text(painter, h.objective_header_rect.x + 2, h.objective_header_rect.cy,
-                      summary, 8.5, bold=True, max_width_mm=max_first)
-        _text(painter, h.objective_header_rect.right - 2, h.objective_header_rect.cy,
-              hint, 6.5, align="right")
+          max_width_mm=h.title_rect.w - 4, heading=True)
+    _text(painter, h.note_rect.cx, h.note_rect.cy,
+          "答题请将答案写至对应答题框内，写出框视为答题无效", 6.0,
+          align="center", color=QColor(70, 70, 70), max_width_mm=h.note_rect.w - 4)
+
+
+def _draw_section_headers(painter: QPainter, page: PageLayout) -> None:
+    for header in page.section_headers:
+        r = header.rect
+        _text(painter, r.x + 2.0, r.cy, header.text, 8.2, bold=True,
+              max_width_mm=r.w - 4.0, heading=True)
+        if header.note:
+            _text(painter, r.right - 2.0, r.cy, header.note, 6.2,
+                  align="right", max_width_mm=r.w * 0.35)
 
 
 def _draw_objective(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
@@ -343,7 +368,7 @@ def _draw_objective(painter: QPainter, page: PageLayout, spec: PaperSpec) -> Non
         _line(painter, content_x0, row.rect.y, content_x1, row.rect.y, 0.3, BLACK)
         _line(painter, content_x0, row.rect.bottom, content_x1, row.rect.bottom, 0.3, BLACK)
     for q in page.objective_questions:
-        _text(painter, q.number_center[0], q.number_center[1], str(q.number), 7.0,
+        _text(painter, q.number_center[0], q.number_center[1], str(q.minor_number), 7.0,
               align="center", bold=False)
         for m in page.markers:
             if m.role == "objective_question_anchor" and m.owner_id == q.question_id:
@@ -368,14 +393,18 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
               spec.subjective_line_width_mm, BLACK)
     for b in page.subjective_blocks:
         rect = b.rect
-        _line(painter, rect.x, rect.y, rect.x, rect.bottom, 0.35, BLACK)
-        _line(painter, rect.right, rect.y, rect.right, rect.bottom, 0.35, BLACK)
         q = by_id.get(b.question_id)
-        text = f"{b.number}、（{b.score:g}分）"
-        w = _text(painter, rect.x + 8.0, rect.y + 4.0, text, 9.0)
+        if q is not None and q.has_stem_image and b.stem_image_rect is not None:
+            image = _stem_image(q)
+            if image is not None and not image.isNull():
+                sr = b.stem_image_rect
+                painter.drawImage(QRectF(_u(sr.x), _u(sr.y), _u(sr.w), _u(sr.h)), image)
+        text = f"第{b.minor_number}题（{b.score:g}分）"
+        w = _text(painter, rect.x + 10.0, rect.y + 4.0, text, 9.0, bold=True,
+                  heading=True)
         if q and q.hint:
-            _text(painter, rect.x + 8.0 + w + 3.0, rect.y + 4.0, q.hint, 7.0,
-                  max_width_mm=rect.w - 16 - w - 3, color=QColor(60, 60, 60))
+            _text(painter, rect.x + 10.0 + w + 3.0, rect.y + 4.0, q.hint, 7.0,
+                  max_width_mm=rect.w - 20 - w - 3, color=QColor(60, 60, 60))
     for m in page.markers:
         if m.role == "subjective_boundary_anchor":
             _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
@@ -407,6 +436,8 @@ def _draw_debug(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
               3.2, color=DEBUG_ORANGE)
     for bound in page.boundaries:
         _line(painter, bound.x1, bound.y, bound.x2, bound.y, 0.2, DEBUG_GREEN)
+    for header in page.section_headers:
+        _rect(painter, header.rect.x, header.rect.y, header.rect.w, header.rect.h, 0.12, DEBUG_ORANGE)
 
 
 def _draw_selection(painter: QPainter, page: PageLayout, selected_ids: set[str]) -> None:
@@ -476,6 +507,7 @@ def _draw_page_body(painter: QPainter, result: LayoutResult, page: PageLayout, *
         _draw_student_id(painter, page, spec)
         _draw_score_table(painter, result, page)
         _draw_course_header(painter, result, page)
+    _draw_section_headers(painter, page)
     _draw_objective(painter, page, spec)
     _draw_subjective(painter, result, page, spec)
     if preview:

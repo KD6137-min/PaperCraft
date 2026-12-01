@@ -190,6 +190,10 @@
         },
         "first_page_subjective_slack": {
           "type": "boolean"
+        },
+        "blank_pages": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": true
@@ -557,6 +561,26 @@
           "items": {
             "$ref": "#/$defs/bubble"
           }
+        },
+        "major_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "major_label": {
+          "type": "string"
+        },
+        "minor_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "section_id": {
+          "type": "string"
+        },
+        "has_stem_image": {
+          "type": "boolean"
+        },
+        "stem_image_rect": {
+          "$ref": "#/$defs/rect"
         }
       },
       "additionalProperties": true
@@ -776,6 +800,67 @@
           "$ref": "#/$defs/student_region"
         },
         "footer": {
+          "type": "string"
+        },
+        "section_headers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section_header"
+          }
+        },
+        "blank": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "section_header": {
+      "type": "object",
+      "required": [
+        "id",
+        "page_index",
+        "column_id",
+        "rect",
+        "major_index",
+        "major_label",
+        "name",
+        "category",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "page_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column_id": {
+          "type": "string"
+        },
+        "rect": {
+          "$ref": "#/$defs/rect"
+        },
+        "major_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "major_label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "objective",
+            "subjective"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "note": {
           "type": "string"
         }
       },

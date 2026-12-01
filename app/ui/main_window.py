@@ -1,27 +1,28 @@
 """主窗口：工具栏、属性面板、实时预览、撤销、导出与选择联动。"""
 from __future__ import annotations
 
+import base64
 import math
 import os
 import re
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
+from PySide6.QtGui import QAction, QDesktopServices, QImage, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
     QPushButton, QSizePolicy, QSplitter, QStyle, QTextBrowser, QToolBar, QVBoxLayout, QWidget,
 )
 
 from app import APP_NAME, APP_VERSION
-from app.export import ExportBlocked, ExportWarningRequired, export_pdf_and_manifest, export_pdf_only
+from app.export import ExportBlocked, ExportWarningRequired, export_pdf_only
 from app.export.calibration import export_calibration_pdf
 from app.layout import build_layout
 from app.layout.types import LayoutResult, ValidationIssue
 from app.model.project import Project
 from app.storage import ProjectFormatError, load_project, save_project
 
-from .drag_handles import DragSession
+from .drag_handles import DragSession, StemDragSession
 from .history import History
 from .paper_view import PaperView
 from .property_panel import PropertyPanel
@@ -44,6 +45,7 @@ class MainWindow(QMainWindow):
         self.history = History(self.project.to_dict())
         self.selected_qid: str | None = None
         self.drag_session: DragSession | None = None
+        self.stem_session: StemDragSession | None = None
         self.current_page = 1
         self._syncing = False
         self._settings_disabled = bool(os.environ.get("JYPAPER_DISABLE_SETTINGS"))
@@ -111,12 +113,11 @@ class MainWindow(QMainWindow):
         self.act_zoom_out = self._action("缩小", self.view.zoom_out, "Ctrl+-")
         self.act_prev_page = self._action("上一页", lambda: self._goto_page(self.current_page - 1))
         self.act_next_page = self._action("下一页", lambda: self._goto_page(self.current_page + 1))
-        self.act_export_pdf = self._action("导出 PDF", lambda: self.export(with_manifest=False),
+        self.act_export_pdf = self._action("导出 PDF", self.export,
                                            "Ctrl+E", S.SP_DialogYesButton)
-        self.act_export_both = self._action("导出 PDF + JSON",
-                                           lambda: self.export(with_manifest=True),
-                                           "Ctrl+Shift+E")
         self.act_calibration = self._action("打印校准测试页", self.export_calibration)
+        self.act_add_page = self._action("新增一页", self._add_blank_page, "Ctrl+Shift+N")
+        self.act_move_next_page = self._action("所选题移到下一页", self._move_selected_to_next_page)
         self.act_help = self._action("使用说明", self.show_help, "F1")
         self.act_about = self._action("关于", self.show_about)
         self.act_quit = self._action("退出", self.close)
@@ -133,13 +134,15 @@ class MainWindow(QMainWindow):
             file_menu.addAction(a)
         file_menu.addSeparator()
         file_menu.addAction(self.act_export_pdf)
-        file_menu.addAction(self.act_export_both)
         file_menu.addAction(self.act_calibration)
         file_menu.addSeparator()
         file_menu.addAction(self.act_quit)
         edit_menu = menubar.addMenu("编辑(&E)")
         edit_menu.addAction(self.act_undo)
         edit_menu.addAction(self.act_redo)
+        edit_menu.addSeparator()
+        edit_menu.addAction(self.act_move_next_page)
+        edit_menu.addAction(self.act_add_page)
         view_menu = menubar.addMenu("视图(&V)")
         view_menu.addAction(self.act_zoom_in)
         view_menu.addAction(self.act_zoom_out)
@@ -163,6 +166,7 @@ class MainWindow(QMainWindow):
         toolbar.addSeparator()
         toolbar.addAction(self.act_prev_page)
         toolbar.addAction(self.act_next_page)
+        toolbar.addAction(self.act_add_page)
         toolbar.addSeparator()
         toolbar.addAction(self.act_fit)
         toolbar.addAction(self.act_zoom_out)
@@ -172,7 +176,6 @@ class MainWindow(QMainWindow):
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         toolbar.addWidget(spacer)
         toolbar.addAction(self.act_export_pdf)
-        toolbar.addAction(self.act_export_both)
 
     def _connect(self) -> None:
         self.panel.edit.connect(self._on_panel_edit)
@@ -183,6 +186,9 @@ class MainWindow(QMainWindow):
         self.view.on_drag_start = self._drag_start
         self.view.on_drag_move = self._drag_move
         self.view.on_drag_end = self._drag_end
+        self.view.on_stem_start = self._stem_start
+        self.view.on_stem_move = self._stem_move
+        self.view.on_stem_end = self._stem_end
         self.view.hoverChanged.connect(self._on_hover_changed)
         self.view.currentPageChanged.connect(self._on_current_page)
 
@@ -237,13 +243,29 @@ class MainWindow(QMainWindow):
                 kind, count = value
                 self._add_subjective_batch(str(kind), int(count))
             elif op == "sub_remove":
-                self._remove_subjective(int(value))
+                self._remove_subjective(str(value))
             elif op == "sub_move":
-                index, delta = value
-                self._commit("移动主观题", lambda: self.project.move_subjective(int(index), int(delta)))
+                qid, delta = value
+                if qid:
+                    self._commit("移动主观题",
+                                 lambda: self.project.move_subjective_by_id(str(qid), int(delta)))
+            elif op == "sub_new_page":
+                qid, flag = value
+                if qid:
+                    self._set_subjective_field(str(qid), "start_new_page", bool(flag))
             elif op == "sub_field":
                 qid, field, val = value
                 self._set_subjective_field(qid, field, val)
+            elif op == "blank_pages":
+                self._commit("修改末尾空白页",
+                             lambda: setattr(self.project, "blank_pages", int(value)))
+            elif op == "stem_upload":
+                self._upload_stem(str(value))
+            elif op == "stem_clear":
+                self._clear_stem(str(value))
+            elif op == "stem_width":
+                qid, width = value
+                self._set_stem_width(str(qid), float(width))
             elif op == "paper":
                 key, val = value
                 label = "修改纸张设置"
@@ -316,11 +338,11 @@ class MainWindow(QMainWindow):
         if last:
             self._focus_question(last.id)
 
-    def _remove_subjective(self, index: int) -> None:
-        if not (0 <= index < len(self.project.subjective_questions)):
+    def _remove_subjective(self, qid: str) -> None:
+        q = next((x for x in self.project.subjective_questions if x.id == qid), None)
+        if q is None:
             return
-        q = self.project.subjective_questions[index]
-        self.project.remove_subjective(index)
+        self.project.remove_subjective_by_id(qid)
         if self.selected_qid == q.id:
             self.selected_qid = None
         self.history.push(self.project.to_dict(), "删除主观题")
@@ -346,6 +368,8 @@ class MainWindow(QMainWindow):
             q.height_mm = max(q.min_height_mm, height)
         elif field == "hint":
             q.hint = str(value)
+        elif field == "start_new_page":
+            q.start_new_page = bool(value)
         else:
             return
         self.project.touch()
@@ -485,6 +509,163 @@ class MainWindow(QMainWindow):
         self._update_actions()
         self._update_status()
 
+    # ---------------------------------------------------------------- 题干图片
+    def _upload_stem(self, qid: str | None) -> None:
+        q = next((x for x in self.project.subjective_questions if x.id == qid), None)
+        if q is None:
+            return
+        last_dir = self.settings.value("last_image_dir",
+                                       self.settings.value("last_dir", str(Path.home()), type=str),
+                                       type=str)
+        path, _ = QFileDialog.getOpenFileName(
+            self, "选择题干图片", last_dir,
+            "图片 (*.png *.jpg *.jpeg *.bmp *.webp);;所有文件 (*)")
+        if not path:
+            return
+        try:
+            data = Path(path).read_bytes()
+        except OSError as exc:
+            QMessageBox.critical(self, "无法读取图片", str(exc))
+            return
+        if len(data) > 12 * 1024 * 1024:
+            QMessageBox.warning(self, "图片过大", "请选择小于 12 MB 的图片。")
+            return
+        image = QImage()
+        if not image.loadFromData(data) or image.isNull():
+            QMessageBox.warning(self, "图片无效", "无法识别该图片格式。")
+            return
+        self.settings.setValue("last_image_dir", str(Path(path).parent))
+        suffix = Path(path).suffix.lower()
+        mime = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "bmp": "image/bmp",
+                "webp": "image/webp"}.get(suffix.lstrip("."), "image/png")
+        self._apply_stem_image(qid, data, mime)
+
+    def _apply_stem_image(self, qid: str, data: bytes, mime: str = "image/png") -> None:
+        q = next((x for x in self.project.subjective_questions if x.id == qid), None)
+        if q is None:
+            return
+        image = QImage()
+        if not image.loadFromData(data) or image.isNull():
+            QMessageBox.warning(self, "图片无效", "无法识别该图片格式。")
+            return
+        block = self.layout.question_layout(qid)
+        block_w = block.rect.w if block else 140.0
+        block_h = block.rect.h if block else 60.0
+        ratio = image.height() / max(1, image.width())
+        width = min(80.0, max(20.0, block_w - 24.0))
+        height = width * ratio
+        if height > block_h - 20.0:
+            height = max(8.0, block_h - 20.0)
+            width = height / max(1e-6, ratio)
+        q.stem_image_data = base64.b64encode(data).decode("ascii")
+        q.stem_image_mime = mime
+        q.stem_rect = [12.0, 10.0, round(width, 3), round(height, 3)]
+        self.project.touch()
+        self.history.push(self.project.to_dict(), "上传题干图片")
+        self.selected_qid = qid
+        self._relayout(refresh_panel=True)
+        self._focus_question(qid)
+
+    def _clear_stem(self, qid: str | None) -> None:
+        q = next((x for x in self.project.subjective_questions if x.id == qid), None)
+        if q is None or not q.has_stem_image:
+            return
+        q.stem_image_data = ""
+        q.stem_rect = None
+        self.project.touch()
+        self.history.push(self.project.to_dict(), "清除题干图片")
+        self._relayout(refresh_panel=True)
+
+    def _set_stem_width(self, qid: str | None, width_mm: float) -> None:
+        q = next((x for x in self.project.subjective_questions if x.id == qid), None)
+        if q is None or not q.has_stem_image:
+            return
+        raw = base64.b64decode(q.stem_image_data)
+        image = QImage.fromData(raw)
+        if image.isNull():
+            return
+        block = self.layout.question_layout(qid)
+        if block is None:
+            return
+        ratio = image.height() / max(1, image.width())
+        width = max(8.0, min(width_mm, block.rect.w - 4.0))
+        height = width * ratio
+        if height > block.rect.h - 4.0:
+            height = block.rect.h - 4.0
+            width = height / max(1e-6, ratio)
+        old = q.stem_rect_or_default(block.rect.w, block.rect.h)
+        x = max(2.0, min(old[0], block.rect.w - width - 2.0))
+        y = max(2.0, min(old[1], block.rect.h - height - 2.0))
+        q.stem_rect = [round(v, 3) for v in (x, y, width, height)]
+        self.project.touch()
+        self.history.push(self.project.to_dict(), "调整题干图片宽度")
+        self._relayout(refresh_panel=True)
+
+    def _stem_start(self, qid: str) -> bool:
+        try:
+            self.stem_session = StemDragSession(self.project, self.layout, qid)
+            self.act_undo.setEnabled(False)
+            self.act_redo.setEnabled(False)
+            return True
+        except Exception as exc:
+            self.statusBar().showMessage(f"无法拖动图片：{exc}", 4000)
+            return False
+
+    def _stem_move(self, dx: float, dy: float) -> None:
+        session = getattr(self, "stem_session", None)
+        if session is None:
+            return
+        layout = session.preview(dx, dy)
+        if layout is None:
+            return
+        self.layout = layout
+        self.view.set_layout(layout, preserve_view=True)
+        self.view.set_errors(layout.errors)
+        self.view.set_selected({session.question_id})
+        rect = session.final_rect()
+        if rect:
+            self.statusBar().showMessage(
+                f"题干图片位置：({rect[0]:.1f}, {rect[1]:.1f}) mm", 1000)
+
+    def _stem_end(self, commit: bool) -> None:
+        session = getattr(self, "stem_session", None)
+        self.stem_session = None
+        if session is None:
+            return
+        if commit:
+            rect = session.final_rect()
+            original = session.start_rel
+            if rect and any(abs(rect[i] - original[i]) > 1e-9 for i in range(4)):
+                q = next((x for x in self.project.subjective_questions
+                          if x.id == session.question_id), None)
+                if q is not None:
+                    q.stem_rect = [round(v, 3) for v in rect]
+                    self.project.touch()
+                    self.history.push(self.project.to_dict(), "拖动题干图片")
+                    self._relayout(refresh_panel=True)
+                    self._update_actions()
+                    return
+        self.layout = session.original_layout
+        self.view.set_layout(self.layout)
+        self.view.set_errors(self.layout.errors)
+        self.view.set_selected({self.selected_qid} if self.selected_qid else set())
+        self._update_actions()
+        self._update_status()
+
+    def _add_blank_page(self) -> None:
+        self._commit("新增空白答题页",
+                     lambda: setattr(self.project, "blank_pages",
+                                     min(10, self.project.blank_pages + 1)))
+        self.statusBar().showMessage("已在末尾新增 1 页空白答题页；可在“分页与空白页”中调整。", 5000)
+
+    def _move_selected_to_next_page(self) -> None:
+        qid = self.selected_qid
+        if not qid or not any(q.id == qid for q in self.project.subjective_questions):
+            self.statusBar().showMessage("请先在主观题列表中选中一道题。", 4000)
+            return
+        self._set_subjective_field(qid, "start_new_page", True)
+        self.statusBar().showMessage("该题已设置为从下一页左栏开始。", 4000)
+
     def _on_debug_action(self, checked: bool) -> None:
         self.view.set_debug(checked)
         self.panel.debug_check.blockSignals(True)
@@ -497,14 +678,15 @@ class MainWindow(QMainWindow):
         self.status_score.setText(
             f"总分 {self.project.total_score:g} / 目标 {self.project.target_total_score:g}")
         if self.selected_qid:
-            numbers = self.project.question_number_map()
-            number = numbers.get(self.selected_qid, "?")
+            number = self.project.display_number(self.selected_qid)
             q = self.layout.question_layout(self.selected_qid)
+            item = self.project.major_index_map().get(self.selected_qid)
+            label = item[0].name if item else ""
             if q is not None and hasattr(q, "answer_roi"):
-                self.status_selected.setText(f"当前题：{number}（主观题）")
+                self.status_selected.setText(f"当前题：{number}（{label}）")
                 self.status_height.setText(f"题高 {q.rect.h:.1f} mm")
             else:
-                self.status_selected.setText(f"当前题：{number}（客观题）")
+                self.status_selected.setText(f"当前题：{number}（{label}）")
                 self.status_height.setText("")
         else:
             self.status_selected.setText("未选择题目")
@@ -536,6 +718,9 @@ class MainWindow(QMainWindow):
             f"重做：{self.history.redo_label}" if self.history.can_redo else "重做")
         self.act_prev_page.setEnabled(self.current_page > 1)
         self.act_next_page.setEnabled(self.current_page < self.layout.page_count)
+        self.act_move_next_page.setEnabled(
+            bool(self.selected_qid) and any(q.id == self.selected_qid
+                                            for q in self.project.subjective_questions))
 
     def _update_title(self) -> None:
         name = self.current_path.name if self.current_path else "未命名项目"
@@ -633,7 +818,7 @@ class MainWindow(QMainWindow):
         self.settings.setValue("last_export_dir", str(Path(path).parent))
         return path
 
-    def export(self, *, with_manifest: bool) -> None:
+    def export(self) -> None:
         self.layout = build_layout(self.project)
         if self.layout.errors:
             QMessageBox.critical(self, "无法导出",
@@ -654,17 +839,10 @@ class MainWindow(QMainWindow):
             return
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            if with_manifest:
-                bundle = export_pdf_and_manifest(self.layout, path, allow_warnings=True)
-                message = (f"已导出：\n{bundle.pdf.path}\n{bundle.manifest_path}\n\n"
-                           f"页数：{bundle.pdf.page_count}　"
-                           f"尺寸：{bundle.pdf.width_mm:g}×{bundle.pdf.height_mm:g} mm\n"
-                           f"PDF SHA-256：{bundle.pdf.sha256[:16]}…")
-            else:
-                bundle = export_pdf_only(self.layout, path, allow_warnings=True)
-                message = (f"已导出：\n{bundle.pdf.path}\n\n"
-                           f"页数：{bundle.pdf.page_count}　"
-                           f"尺寸：{bundle.pdf.width_mm:g}×{bundle.pdf.height_mm:g} mm")
+            bundle = export_pdf_only(self.layout, path, allow_warnings=True)
+            message = (f"已导出：\n{bundle.pdf.path}\n\n"
+                       f"页数：{bundle.pdf.page_count}　"
+                       f"尺寸：{bundle.pdf.width_mm:g}×{bundle.pdf.height_mm:g} mm")
         except (ExportBlocked, ExportWarningRequired) as exc:
             QMessageBox.critical(self, "无法导出", self._issues_text(exc.issues))
             return
@@ -711,13 +889,17 @@ class MainWindow(QMainWindow):
           <li><b>新建</b>或打开项目，在左侧填写学校、课程、班级、考试时长与卷型。</li>
           <li>设置<b>学号位数</b>与<b>客观题</b>题量（单选/多选/判断）及每题分值。</li>
           <li>在<b>主观题</b>列表新增题目，设置题型、分值与整块高度（含题号带）。</li>
+          <li>需要换页：勾选题目行“新页”或点“所选题移到下一页”；需要空白答题页：在“分页与空白页”点“+ 新增一页”。</li>
+          <li>需要题图：选中题目 →“上传题干图片”，在右侧预览中按住图片拖动到题块内任意位置。</li>
           <li>在右侧预览中<b>上下拖动</b>主观题之间的分隔线调整高度；Esc 取消，Ctrl+Z 撤销。</li>
-          <li><b>保存</b>项目（.jypaper），或导出 <b>PDF</b> / <b>PDF+坐标 JSON</b>。</li>
+          <li><b>保存</b>项目（.jypaper），或导出 <b>PDF</b>。</li>
         </ol>
+        <h3>版式规则</h3>
+        <p>首页左半栏只放客观题，每排 20 题，最多 5 排（100 题）；第一道主观题从右半栏或以后开始。题号由大题号（一、二、三…）和每大题内的小题号组成，评分表随题量/题型自动更新。</p>
         <h3>打印要求</h3>
-        <p>务必使用“实际大小/100%”打印 364×257 mm 纸张，禁止“适合纸张”缩放；先打印校准测试页并测量标尺。</p>
+        <p>务必使用“实际大小/100%”打印 364×257 mm 纸张，禁止“适合纸张”缩放；先打印校准测试页并测量标尺。正文宋体、标题黑体、数字 Times New Roman，与教务处模板一致。</p>
         <h3>机器定位协议</h3>
-        <p>每页四角 5×5 mm 全局标记；每个客观题横排左右两侧定位带；每道客观题题号上方左右 1.2×1.6 mm 独立锚点；主观题每条分隔线左右 4×2.5 mm 黑块。坐标 JSON 与 PDF 同源，供简阅扫描后校准、裁切与 OMR 使用。</p>
+        <p>每页四角 5×5 mm 全局标记；每个客观题横排左右两侧定位带；每道客观题题号上方左右 1.2×1.6 mm 独立锚点；主观题每条分隔线左右 4×2.5 mm 黑块（位于整栏题目框内部）。</p>
         <h3>注意</h3>
         <p>预览中的蓝色框、定位调试层与拖动提示只用于编辑，不会写入印刷 PDF。项目文件只保存学号区结构，不保存学生实际学号。</p>
         """)
@@ -752,6 +934,10 @@ class MainWindow(QMainWindow):
         self._relayout(refresh_panel=True)
 
     def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape and self.stem_session is not None:
+            self._stem_end(False)
+            event.accept()
+            return
         if event.key() == Qt.Key_Escape and self.drag_session is not None:
             self._drag_end(False)
             event.accept()

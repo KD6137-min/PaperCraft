@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0",
+  "template_id": "jypaper-standard-v1",
+  "school_name": "中国民航飞行学院试卷",
+  "course_name": "题干图片示例",
+  "class_names": "电子 2301",
+  "exam_duration_min": 90,
+  "variant": "A",
+  "target_total_score": 100.0,
+  "seal_line": true,
+  "show_score_table": true,
+  "student_id": {
+    "digits": 11,
+    "handwrite_row": true
+  },
+  "objective_sections": [
+    {
+      "kind": "single",
+      "score_per_question": 2.0,
+      "option_labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "question_ids": []
+    },
+    {
+      "kind": "multi",
+      "score_per_question": 3.0,
+      "option_labels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "question_ids": []
+    },
+    {
+      "kind": "judge",
+      "score_per_question": 2.0,
+      "option_labels": [
+        "对",
+        "错"
+      ],
+      "question_ids": []
+    }
+  ],
+  "subjective_questions": [
+    {
+      "id": "q-5526dcf2940f",
+      "kind": "calculation",
+      "score": 50.0,
+      "height_mm": 90.0,
+      "hint": "题干图片可在题框内任意拖动",
+      "start_new_page": false,
+      "stem_image": {
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAoAAAAFACAIAAACjr1pdAAALkklEQVR4nO3dT2gc9R/H4dk0JDEekoMePBTR4klp1YOYaqqCigcpougpxaJQpLQXxaN4TEFJBf+0IEUhIgWRKIiKeJCg0FavRZGCFhH0ILY2igkh8zssvyUmm2STbPqe3TzPqd18d+Y7p1c/M9tsrSzLAgC4unrSGwCA7UiAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgoHczb67Vau3aB2xnZVmmtwBcbSZgAAgQYAAIEGAACNjUM+DFPMSCdfERCtjmTMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABDQm94AANtRrVZrZVlZllu9kxQBBuAqaTG6K72ly2IswABsrQ10d/XjdEeJBRiALdGu7q5y5I4usQAD0GatpLfFdq5+qPpPOzTDAgxA26zeyw2UcvFbVjp4h2ZYgAFoj5UC2a40No7T9ES1Wq2zGizAAGzWVqe36WGXn7SzRmG/iAOATWla37IstzqEK51i6z781V4CDMDGLa/dVUjvmqfriAYLMAAbUavVmtY3spmmDa54hgUYgHWLD77LddwoLMAArE91Bt/lOqjBAgzAOlS5vnWd0mABBmDjqlbfumruagkBBqBVS0bJKnduyd4qOAQLMAAt6aD61lW8wQIMwNo6rr51VW6wAAOwPp1S37rK7laAAVhDpQbHTarOtQgwAKvp0JvPi1XzRrQAA9CqTqxvXQV3LsAArKgiw2LbVeG6BBiAllRwiFyXqu1fgAForgpj4taJX50AA7C2qo2PG1OpqxBgAAgQYACaWHyHtlKD4yYtvpbsXWgBBoAAAQaAAAEGYKluvf9cV5G70AIMAAECDAABAgwAAQIMwH909wPguio8BhZgAAgQYAAIEGAACBBgAAjoTW8AyH8tGnD1mYABIECAASBAgAEgwDNgyOvW33VAh/KhhKvDBAwAAQIMAAECDAABAgzAf1Thiwq2WhW+cEKAASBAgAEgQIABIECAAViqux8DV+EBcCHAABAhwAAQIMAANNGtd6Ercv+5EGAAiBBgANbWHUNwpa5CgAForru/pyt+dQIMQEsqNT5uQNX2L8AArCg+Jm6RKlyXAAPQqqoNka2r4M4FGIDVLBkWK1iyNS3ZcxXG30KAAVhTRYrVFtW5FgEGYH06awiu7G4FGIC1deiN6GrefK4TYABa0nENrnJ9CwEGoHUd1OCK17cQYAA2o5oNruaulhBgANZh+ShZtdot308Fx99CgAFYryo3uFPqWwgwABvQtMHZDDfdQGXrWwgwABtTlmV1RuGm6a1yfQsBBmAz4qNwxw2+DQIMwKY0rd1VyPBKp+iI+hZF0ZveAAAdr9685Tmsv9L2Iq6U9k5Jb50AA9AeZVk2TWPjxU0GcvWRurPqWwgwAG200ihct/j1FnvZyn3sjktvnQAD0GarZ7iuLU+IOzS9dQIMwJZo1LHtn8bq6O42CDAAW6tdJe6O7jYIMABXyeKCthjjLovuYgIMQEAXl7VFfhEHAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAECDAABAgwAAQIMAAE9LbrQLVarV2HAoCuZwIGgAABBoAAAQaAgFpZluk9AMC2YwIGgAABBoAAAQaAAAEGgAABBoAAAQaAAAEGgAABBoAAAQaAAAEGgAABBoAAAQaAAAEGgAABBoAAAQaAAAEGgAABBoAAAQaAAAEGgAABBoCAZIAHBwfv/7+JiYn2Hnx4eLj1xceOHdvYWc6fP3/ixImNvReA7axWlmXq3MPDw5cuXarCwbd0JwCwXIVuQT/++OMfffRRURSHDh2anJw8f/78vffee9tttx0/fry+YHh4+Jlnntm1a9fJkyfHxsZuvvnmxT968cUXR0dH9+3b99NPPzWO+eeff46NjT344IP79u07d+5c4/XXX3/9jjvuuPPOO7/44ouXX355Zmbm4Ycfbrp4lZM2Fqy+csmF/P777/v37x8dHT1w4MB11123yiYB6GZlztDQ0OK//vLLL7fffvu5c+ceeeSRsiyfe+656enpP/7444Ybbqgv6O/vP3PmzMWLF2u12tmzZ3/++efGjwYGBk6fPl2W5eTk5GOPPdY4+LPPPnvmzJmyLC9evLhnz57Gua6//vq//vrr+++/P3DgwOqLVznpkqtYaeWSCxkbG3vvvffKspyamurv719lkwB0seQt6MHBwbvuuqv+5/Hx8ZGRkYmJiVdfffWbb7656aabrly5cvr06QsXLrz55pszMzP19VeuXNmxY8fAwMA///zT09PTuHU8ODh46dKlvr6+2dnZG2+88bfffqv/aOfOnbt27aqf4tdff/3hhx927NhRFMXBgwcvX758+PDhhx56qPj/Leimi1c5ad3iPTRdueRCdu7ceeHChf7+/vn5+aGhob///nulTQLQxXqD5+7r6/vqq68WvzIzM9Pb21vP7ZNPPvnEE08cPXq08Smnvr6+epkGBgZ6ev5z87ynp6cRrf7+/sbr8/Pzn3/++cDAwMLCwtdff91Y8+67705PT7/22mvvv//+O++8s8riVU66/HKarlxyIXNzc/XXFxYW6v/6WWmTAHSxCj0D/vHHH7/88stPPvnkyJEjZVl+9913Tz311L///js7O7vme+fn5z/99NOiKD744IMHHnig8fo999wzNTVVFMVnn302Pj5ef/Hy5cv33XffyMjI5ORk/V0LCwsLCwtNF2/ekgvZu3fvxx9/XBTF1NRUPcBbdF4Aqiw5Ac/Nzd1///31P4+MjJw9e/bYsWO7d+++9dZbT506dfjw4b179+7Zs2d4eHh2dnbxXLvcwMDAhx9++MorrwwPD586daooiltuuWV8fPz48eOHDh06efJkb2/v22+/XV88NDT06KOP3n333QsLCy+99FJRFKOjo/v37z9x4sTyxZu35EImJiaefvrpN954Y2Rk5Nprry2KoukmAehuyWfAbdRB/4/o4MGDzz///O7du7/99tsXXnhheno6vSMAApIT8PZ09OjRI0eOXHPNNXNzc2+99VZ6OwBkdMkEDACdpUIfwgKA7UOAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEgQIABIECAASBAgAEg4H+i3zm2jQ+VvgAAAABJRU5ErkJggg==",
+        "mime": "image/png",
+        "rect": [
+          20.0,
+          14.0,
+          90.0,
+          45.0
+        ]
+      }
+    },
+    {
+      "id": "q-f97ce5a2cba2",
+      "kind": "essay",
+      "score": 50.0,
+      "height_mm": 90.0,
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
+    }
+  ],
+  "paper_spec": {
+    "width_mm": 364.0,
+    "height_mm": 257.0,
+    "seal_width_mm": 36.0,
+    "outer_margin_mm": 12.0,
+    "top_margin_mm": 14.0,
+    "bottom_margin_mm": 11.0,
+    "frame_line_width_mm": 0.55,
+    "divider_line_width_mm": 0.45,
+    "table_line_width_mm": 0.3,
+    "subjective_line_width_mm": 0.35,
+    "corner_marker_size_mm": 5.0,
+    "corner_marker_inset_mm": 8.0,
+    "direction_marker_w_mm": 2.5,
+    "direction_marker_h_mm": 5.0,
+    "direction_marker_x_mm": 13.0,
+    "direction_marker_y_mm": 5.5,
+    "column_padding_mm": 2.0,
+    "header_top_mm": 17.0,
+    "header_band_height_mm": 58.0,
+    "score_table_height_mm": 19.0,
+    "title_height_mm": 7.0,
+    "objective_header_height_mm": 7.0,
+    "block_gap_mm": 2.0,
+    "objective_rows_per_line": 20,
+    "objective_slot_width_mm": 6.8,
+    "objective_group_size": 5,
+    "objective_group_gap_mm": 1.8,
+    "objective_side_band_mm": 6.0,
+    "objective_bubble_w_mm": 4.2,
+    "objective_bubble_h_mm": 2.5,
+    "objective_option_pitch_mm": 4.0,
+    "objective_row_height_4opt_mm": 23.0,
+    "objective_number_center_y_mm": 4.6,
+    "objective_q_anchor_y_mm": 1.8,
+    "objective_q_anchor_w_mm": 1.2,
+    "objective_q_anchor_h_mm": 1.6,
+    "objective_q_anchor_dx_mm": 2.15,
+    "objective_row_anchor_w_mm": 3.0,
+    "objective_row_anchor_h_mm": 1.5,
+    "objective_row_top_boundary_y_mm": 1.5,
+    "objective_bottom_clearance_mm": 1.0,
+    "objective_side_band_center_offset_mm": 3.0,
+    "objective_subjective_gap_mm": 4.0,
+    "subjective_side_band_mm": 7.0,
+    "subjective_boundary_marker_w_mm": 4.0,
+    "subjective_boundary_marker_h_mm": 2.5,
+    "subjective_header_height_mm": 8.0,
+    "subjective_answer_inset_mm": 8.0,
+    "subjective_min_answer_mm": 12.0,
+    "student_region_band_mm": 5.0,
+    "student_column_pitch_mm": 5.5,
+    "student_row_pitch_mm": 4.0,
+    "student_bubble_w_mm": 4.0,
+    "student_bubble_h_mm": 2.5,
+    "student_handwrite_h_mm": 5.0,
+    "student_title_h_mm": 5.5,
+    "student_column_index_h_mm": 2.0,
+    "student_corner_marker_w_mm": 4.0,
+    "student_corner_marker_h_mm": 2.5,
+    "student_row_marker_w_mm": 3.0,
+    "student_row_marker_h_mm": 1.5,
+    "student_min_info_width_mm": 48.0,
+    "student_info_gap_mm": 6.0
+  },
+  "layout_options": {
+    "rows_per_line": 20,
+    "first_page_subjective_slack": true
+  },
+  "font_family": "Droid Sans Fallback",
+  "blank_pages": 0,
+  "revision": 1
+}

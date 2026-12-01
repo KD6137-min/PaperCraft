@@ -17,10 +17,10 @@ U = 10.0
 
 
 def _font(painter: QPainter, pt: float, bold: bool = False) -> QFont:
-    from app.render.fonts import ensure_font_families
+    from app.render.fonts import body_families
     dpi = painter.device().logicalDpiY() or 96.0
     f = QFont()
-    f.setFamilies(ensure_font_families())
+    f.setFamilies(body_families())
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
     f.setBold(bold)
     return f

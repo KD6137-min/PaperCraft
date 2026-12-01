@@ -63,8 +63,9 @@ def test_capacity_pdf_geometry_manifest_and_alignment(tmp_path: Path, qapp) -> N
         assert "中国民航飞行学院试卷" in text
         assert "第 1 页，共 1 页" in text
         fonts = [f[3] for f in page.get_fonts(full=True)]
-        assert any("Droid" in name for name in fonts)
-        assert any("DejaVu" in name for name in fonts)
+        assert any(("SimSun" in name or "UMing" in name or "Song" in name) for name in fonts)
+        assert any(("SimHei" in name or "Droid" in name or "Hei" in name) for name in fonts)
+        assert any("Times" in name or "LiberationSerif" in name for name in fonts)
         assert "p1-global" not in text and "q-" not in text and "row-" not in text
     finally:
         doc.close()

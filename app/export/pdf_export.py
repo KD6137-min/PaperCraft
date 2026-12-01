@@ -55,7 +55,8 @@ def _write_pdf(layout: LayoutResult, path: Path) -> None:
     writer.setResolution(PDF_RESOLUTION_DPI)
     writer.setPageSize(QPageSize(QSizeF(spec.width_mm, spec.height_mm), QPageSize.Millimeter))
     writer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Millimeter)
-    writer.setTitle(f"{layout.project.course_name}（{layout.project.variant} 卷）")
+    from app.render.titles import course_title
+    writer.setTitle(course_title(layout.project))
     writer.setCreator(f"{APP_NAME} {APP_VERSION}")
     painter = QPainter()
     if not painter.begin(writer):
@@ -106,8 +107,7 @@ def _verify(path: Path, layout: LayoutResult) -> PdfExportResult:
                 raise PdfExportError(
                     f"PDF 页面尺寸 {w_mm:.3f}×{h_mm:.3f} mm 与纸张 "
                     f"{spec.width_mm:g}×{spec.height_mm:g} mm 不一致。")
-            if page.get_images(full=True):
-                raise PdfExportError("PDF 中包含位图，导出必须为纯矢量。")
+            # 教师上传的题干图片允许作为位图嵌入；版式、边框与定位标记仍为矢量。
         text = "".join(page.get_text() for page in doc)
         probe = layout.project.course_name.strip()
         text_ok = bool(probe) and probe in text

@@ -93,18 +93,23 @@ def test_last_bottom_boundary_drag_limited_by_column_bottom() -> None:
 
 def test_boundaries_shared_once_with_two_markers_each() -> None:
     project, layout = _default_layout()
-    page1 = layout.pages[0]
-    for column_id in ("p1-L", "p1-R"):
-        blocks = [b for b in page1.subjective_blocks if b.column_id == column_id]
-        boundaries = [b for b in page1.boundaries if b.column_id == column_id]
-        assert len(boundaries) == len(blocks) + 1
-        for b in boundaries:
-            assert len(b.marker_ids) == 2
-        shared = [b for b in boundaries if b.shared]
-        assert len(shared) == len(blocks) - 1
-        for b in shared:
-            assert b.above_question_id in {x.question_id for x in blocks}
-            assert b.below_question_id in {x.question_id for x in blocks}
+    for page in layout.pages:
+        for col in page.frame.columns:
+            blocks = [b for b in page.subjective_blocks if b.column_id == col.column_id]
+            if not blocks:
+                continue
+            boundaries = [b for b in page.boundaries if b.column_id == col.column_id]
+            blocks_sorted = sorted(blocks, key=lambda b: b.rect.y)
+            runs = 1 + sum(1 for a, b in zip(blocks_sorted, blocks_sorted[1:])
+                           if abs(a.rect.bottom - b.rect.y) > 1e-6)
+            assert len(boundaries) == len(blocks) + runs
+            for b in boundaries:
+                assert len(b.marker_ids) == 2
+            shared = [b for b in boundaries if b.shared]
+            assert len(shared) == len(blocks) - runs
+            for b in shared:
+                assert b.above_question_id in {x.question_id for x in blocks}
+                assert b.below_question_id in {x.question_id for x in blocks}
     ids = [b.id for p in layout.pages for b in p.boundaries]
     assert len(ids) == len(set(ids))
 

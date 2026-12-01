@@ -29,10 +29,10 @@ def build_objective_row(
     row_id: str,
     y0: float,
     capacity: int,
-    questions: list[tuple[str, int, str, float]],
+    questions: list[tuple[str, int, str, float, int, int, str, str]],
     option_labels: list[str],
 ) -> tuple[ObjectiveRowLayout, list[ObjectiveQuestionLayout], list[Marker]]:
-    """questions: [(question_id, number, kind, score)]，长度 ≤ capacity。"""
+    """questions: [(qid, global_number, kind, score, minor, major_index, major_label, section_id)]"""
     x0, row_w, y0 = row_geometry(spec, column, capacity, y0)
     option_count = len(option_labels)
     row_h = objective_row_height(spec, option_count)
@@ -73,7 +73,7 @@ def build_objective_row(
     markers.extend(row_markers)
 
     q_layouts: list[ObjectiveQuestionLayout] = []
-    for c, (qid, number, kind, score) in enumerate(questions):
+    for c, (qid, number, kind, score, minor, major_index, major_label, section_id) in enumerate(questions):
         xc = objective_question_center_x(spec, x0, c)
         q_rect = Rect(round(xc - spec.objective_slot_width_mm / 2.0, 6), y0,
                       spec.objective_slot_width_mm, row_h)
@@ -105,6 +105,8 @@ def build_objective_row(
             score=float(score), page_index=page_index, column_id=column.column_id,
             row_id=row_id, question_rect=q_rect, number_center=(xc, number_y),
             marker_ids=[m.id for m in q_markers], bubbles=bubbles,
+            major_index=major_index, major_label=major_label,
+            minor_number=minor, section_id=section_id,
         ))
 
     row_layout = ObjectiveRowLayout(

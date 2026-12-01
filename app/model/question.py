@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 OBJECTIVE_KINDS: tuple[str, ...] = ("single", "multi", "judge")
-SUBJECTIVE_KINDS: tuple[str, ...] = ("fill", "short", "calculation", "drawing", "other")
+SUBJECTIVE_KINDS: tuple[str, ...] = ("fill", "short", "calculation", "drawing", "essay", "other")
 
 OBJECTIVE_KIND_LABELS = {
     "single": "单选题",
@@ -25,6 +25,7 @@ SUBJECTIVE_KIND_LABELS = {
     "short": "简答",
     "calculation": "计算",
     "drawing": "作图",
+    "essay": "论述",
     "other": "其他",
 }
 
@@ -33,6 +34,7 @@ SUBJECTIVE_TYPE_NAMES = {
     "short": "short_answer",
     "calculation": "calculation",
     "drawing": "drawing",
+    "essay": "essay",
     "other": "other",
 }
 
@@ -49,6 +51,7 @@ DEFAULT_SUBJECTIVE_SCORE = {
     "short": 10.0,
     "calculation": 10.0,
     "drawing": 10.0,
+    "essay": 15.0,
     "other": 10.0,
 }
 
@@ -58,6 +61,7 @@ DEFAULT_SUBJECTIVE_HEIGHT = {
     "short": 45.0,
     "calculation": 58.0,
     "drawing": 58.0,
+    "essay": 65.0,
     "other": 45.0,
 }
 
@@ -66,6 +70,7 @@ MIN_SUBJECTIVE_ANSWER = {
     "short": 25.0,
     "calculation": 35.0,
     "drawing": 35.0,
+    "essay": 40.0,
     "other": 25.0,
 }
 
@@ -146,6 +151,12 @@ class SubjectiveQuestion:
     score: float = 10.0
     height_mm: float = 45.0
     hint: str = ""
+    # 题干图片：base64 图像数据 + MIME；位置/尺寸相对题块左上角（mm）
+    stem_image_data: str = ""
+    stem_image_mime: str = "image/png"
+    stem_rect: list[float] | None = None
+    # 强制从新页开始（本题在新页左栏顶部开始）
+    start_new_page: bool = False
 
     @property
     def type_name(self) -> str:
@@ -154,6 +165,22 @@ class SubjectiveQuestion:
     @property
     def label(self) -> str:
         return SUBJECTIVE_KIND_LABELS.get(self.kind, "其他")
+
+    @property
+    def has_stem_image(self) -> bool:
+        return bool(self.stem_image_data)
+
+    def stem_rect_or_default(self, block_w: float, block_h: float) -> list[float]:
+        if self.stem_rect and len(self.stem_rect) == 4:
+            x, y, w, h = (float(v) for v in self.stem_rect)
+            w = max(5.0, min(w, max(5.0, block_w - 4.0)))
+            h = max(5.0, min(h, max(5.0, block_h - 4.0)))
+            x = max(2.0, min(x, max(2.0, block_w - w - 2.0)))
+            y = max(2.0, min(y, max(2.0, block_h - h - 2.0)))
+            return [x, y, w, h]
+        w = max(10.0, min(80.0, block_w - 24.0))
+        h = max(10.0, min(block_h - 20.0, w * 0.6))
+        return [12.0, 10.0, w, h]
 
     @property
     def min_height_mm(self) -> float:
@@ -167,6 +194,12 @@ class SubjectiveQuestion:
             "score": self.score,
             "height_mm": self.height_mm,
             "hint": self.hint,
+            "start_new_page": self.start_new_page,
+            "stem_image": {
+                "data": self.stem_image_data,
+                "mime": self.stem_image_mime,
+                "rect": list(self.stem_rect) if self.stem_rect else None,
+            } if self.stem_image_data else None,
         }
 
     @staticmethod
@@ -176,10 +209,16 @@ class SubjectiveQuestion:
             kind = "other"
         qid = str(d.get("id") or new_question_id())
         height = float(d.get("height_mm", DEFAULT_SUBJECTIVE_HEIGHT.get(kind, 45.0)))
+        stem = d.get("stem_image") or {}
+        rect = stem.get("rect") if isinstance(stem, dict) else None
         return SubjectiveQuestion(
             id=qid,
             kind=kind,
             score=float(d.get("score", 10.0)),
             height_mm=height,
             hint=str(d.get("hint", "")),
+            stem_image_data=str(stem.get("data", "")) if isinstance(stem, dict) else "",
+            stem_image_mime=str(stem.get("mime", "image/png")) if isinstance(stem, dict) else "image/png",
+            stem_rect=[float(v) for v in rect] if rect and len(rect) == 4 else None,
+            start_new_page=bool(d.get("start_new_page", False)),
         )

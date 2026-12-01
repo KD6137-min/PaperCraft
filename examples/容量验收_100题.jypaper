@@ -219,5 +219,6 @@
     "first_page_subjective_slack": true
   },
   "font_family": "Droid Sans Fallback",
+  "blank_pages": 0,
   "revision": 1
 }

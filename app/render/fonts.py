@@ -67,15 +67,28 @@ def ensure_fonts() -> str:
     return _FAMILY
 
 
-def ensure_font_families() -> list[str]:
-    """返回显式回退链：中文用 Droid Sans Fallback，拉丁/数字用 DejaVu Sans。
+def body_families() -> list[str]:
+    """模板正文字体链：Times New Roman + 宋体（SimSun）。
 
-    DroidSansFallbackFull 只含 CJK 字形；若不指定拉丁回退，Qt 会按系统字体
-    选择数字字体，导致不同 Windows 环境字形/文本层不一致。
+    Windows 使用系统 Times New Roman / SimSun；其他平台回退到随包的
+    Liberation Serif（Times 度量兼容）与 AR PL UMing（宋体风格）。
     """
-    global _FAMILIES
-    if _FAMILIES:
-        return _FAMILIES
+    return [
+        "Times New Roman", "Liberation Serif",
+        "SimSun", "宋体", "AR PL UMing CN", "Noto Serif CJK SC", "DejaVu Serif",
+    ]
+
+
+def heading_families() -> list[str]:
+    """模板标题/大题题头：Times New Roman + 黑体（SimHei）。"""
+    return [
+        "Times New Roman", "Liberation Serif",
+        "SimHei", "黑体", "Droid Sans Fallback", "Noto Sans CJK SC",
+    ]
+
+
+def ui_families() -> list[str]:
+    """界面字体：不印刷，保持无衬线易读。"""
     primary = ensure_fonts()
     available = set(QFontDatabase.families())
     chain = [primary]
@@ -83,5 +96,9 @@ def ensure_font_families() -> list[str]:
         if name in available and name not in chain:
             chain.append(name)
             break
-    _FAMILIES = chain
-    return _FAMILIES
+    return chain
+
+
+def ensure_font_families() -> list[str]:
+    # 兼容旧调用：默认正文
+    return body_families()

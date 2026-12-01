@@ -53,28 +53,36 @@
       "kind": "calculation",
       "score": 25.0,
       "height_mm": 50.0,
-      "hint": "拖动下方分隔线调整高度"
+      "hint": "拖动下方分隔线调整高度",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-21d6b5ea0aa0",
       "kind": "calculation",
       "score": 25.0,
       "height_mm": 50.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-d75155e84f9d",
       "kind": "calculation",
       "score": 25.0,
       "height_mm": 50.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-b412f691ee53",
       "kind": "calculation",
       "score": 25.0,
       "height_mm": 50.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     }
   ],
   "paper_spec": {
@@ -147,5 +155,6 @@
     "first_page_subjective_slack": true
   },
   "font_family": "Droid Sans Fallback",
+  "blank_pages": 0,
   "revision": 1
 }

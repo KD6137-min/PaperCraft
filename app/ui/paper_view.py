@@ -110,6 +110,13 @@ class PaperView(QGraphicsView):
         self.on_drag_start = None   # callable(boundary_id) -> bool
         self.on_drag_move = None    # callable(delta_mm) -> None
         self.on_drag_end = None     # callable(commit: bool) -> None
+        self.on_stem_start = None   # callable(question_id) -> bool
+        self.on_stem_move = None    # callable(dx_mm, dy_mm) -> None
+        self.on_stem_end = None     # callable(commit: bool) -> None
+        self._stem_dragging = False
+        self._stem_question_id: str | None = None
+        self._stem_press = QPointF()
+        self._stem_press_scene = QPointF()
         self.verticalScrollBar().valueChanged.connect(self._emit_current_page)
 
     # ---------- 布局 ----------
@@ -282,6 +289,17 @@ class PaperView(QGraphicsView):
                 return item, b
         return None
 
+    def _stem_at(self, scene_pos: QPointF):
+        item = self._page_at(scene_pos)
+        if item is None:
+            return None
+        x, y = self._local_mm(item, scene_pos)
+        for b in item.page.subjective_blocks:
+            if b.has_stem_image and b.stem_image_rect is not None and \
+                    b.stem_image_rect.contains_point(x, y):
+                return item, b
+        return None
+
     def _question_at(self, scene_pos: QPointF) -> str | None:
         item = self._page_at(scene_pos)
         if item is None:
@@ -298,6 +316,21 @@ class PaperView(QGraphicsView):
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.LeftButton and self._layout:
             scene_pos = self.mapToScene(event.position().toPoint())
+            stem_hit = self._stem_at(scene_pos)
+            if stem_hit is not None:
+                _item, block = stem_hit
+                self.questionSelected.emit(block.question_id)
+                started = False
+                if self.on_stem_start:
+                    started = bool(self.on_stem_start(block.question_id))
+                if started:
+                    self._stem_dragging = True
+                    self._stem_question_id = block.question_id
+                    self._stem_press_scene = scene_pos
+                    self.setFocus(Qt.MouseFocusReason)
+                    self.viewport().setCursor(Qt.ClosedHandCursor)
+                    event.accept()
+                    return
             hit = self._find_boundary(scene_pos)
             if hit is not None:
                 item, boundary = hit
@@ -322,6 +355,14 @@ class PaperView(QGraphicsView):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event) -> None:
+        if self._stem_dragging:
+            scene = self.mapToScene(event.position().toPoint())
+            dx = (scene.x() - self._stem_press_scene.x()) / U
+            dy = (scene.y() - self._stem_press_scene.y()) / U
+            if self.on_stem_move:
+                self.on_stem_move(dx, dy)
+            event.accept()
+            return
         if self._dragging:
             y = self.mapToScene(event.position().toPoint()).y()
             delta_mm = (y - self._press_y) / U
@@ -330,16 +371,28 @@ class PaperView(QGraphicsView):
             event.accept()
             return
         scene_pos = self.mapToScene(event.position().toPoint())
-        hit = self._find_boundary(scene_pos)
-        if hit is not None:
-            self.viewport().setCursor(Qt.SizeVerCursor)
-            self.set_hover_boundary(hit[1].id)
-        else:
-            self.viewport().setCursor(Qt.ArrowCursor)
+        if self._stem_at(scene_pos) is not None:
+            self.viewport().setCursor(Qt.SizeAllCursor)
             self.set_hover_boundary(None)
+        else:
+            hit = self._find_boundary(scene_pos)
+            if hit is not None:
+                self.viewport().setCursor(Qt.SizeVerCursor)
+                self.set_hover_boundary(hit[1].id)
+            else:
+                self.viewport().setCursor(Qt.ArrowCursor)
+                self.set_hover_boundary(None)
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event) -> None:
+        if self._stem_dragging and event.button() == Qt.LeftButton:
+            self._stem_dragging = False
+            if self.on_stem_end:
+                self.on_stem_end(True)
+            self._stem_question_id = None
+            self.viewport().setCursor(Qt.ArrowCursor)
+            event.accept()
+            return
         if self._dragging and event.button() == Qt.LeftButton:
             self._dragging = False
             if self.on_drag_end:
@@ -352,6 +405,14 @@ class PaperView(QGraphicsView):
         super().mouseReleaseEvent(event)
 
     def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape and self._stem_dragging:
+            self._stem_dragging = False
+            if self.on_stem_end:
+                self.on_stem_end(False)
+            self._stem_question_id = None
+            self.viewport().setCursor(Qt.ArrowCursor)
+            event.accept()
+            return
         if event.key() == Qt.Key_Escape and self._dragging:
             self._dragging = False
             if self.on_drag_end:

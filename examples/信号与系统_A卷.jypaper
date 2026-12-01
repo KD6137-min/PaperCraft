@@ -16,7 +16,7 @@
   "objective_sections": [
     {
       "kind": "single",
-      "score_per_question": 2.0,
+      "score_per_question": 1.5,
       "option_labels": [
         "A",
         "B",
@@ -38,7 +38,12 @@
         "q-826601b503e0",
         "q-d2fc5d69640c",
         "q-11ba75b49cf2",
-        "q-0413dd683bfb"
+        "q-0413dd683bfb",
+        "q-c8ea53859967",
+        "q-93d2c2601825",
+        "q-8735d78d1396",
+        "q-033a81ebfc4b",
+        "q-bc87a6e97f4d"
       ]
     },
     {
@@ -69,63 +74,81 @@
       "kind": "fill",
       "score": 2.0,
       "height_mm": 24.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-73ad1e323e02",
       "kind": "fill",
       "score": 2.0,
       "height_mm": 24.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-131529ae5704",
       "kind": "fill",
       "score": 2.0,
       "height_mm": 24.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-8563e6baeada",
       "kind": "fill",
       "score": 2.0,
       "height_mm": 24.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-fba88d908e5a",
       "kind": "fill",
       "score": 2.0,
       "height_mm": 24.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-9cc52a07697d",
       "kind": "calculation",
       "score": 10.0,
       "height_mm": 60.0,
-      "hint": "写出主要计算过程"
+      "hint": "写出主要计算过程",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-35f287ad7147",
       "kind": "calculation",
       "score": 15.0,
       "height_mm": 70.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-5eff1ed5a03f",
       "kind": "calculation",
       "score": 15.0,
       "height_mm": 80.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     },
     {
       "id": "q-2d4c33875956",
       "kind": "calculation",
       "score": 20.0,
       "height_mm": 90.0,
-      "hint": ""
+      "hint": "",
+      "start_new_page": false,
+      "stem_image": null
     }
   ],
   "paper_spec": {
@@ -198,5 +221,6 @@
     "first_page_subjective_slack": true
   },
   "font_family": "Droid Sans Fallback",
+  "blank_pages": 0,
   "revision": 1
 }
