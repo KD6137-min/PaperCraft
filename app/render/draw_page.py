@@ -64,8 +64,8 @@ def _font(painter: QPainter, pt: float, bold: bool = False, family: str | None =
     else:
         f.setFamilies(heading_families() if heading else body_families())
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
-    if preview and bold and not template:
-        f.setWeight(QFont.Weight.Medium)
+    if preview and bold:
+        f.setWeight(QFont.Weight.Normal if template else QFont.Weight.Medium)
     else:
         f.setBold(bold)
     f.setHintingPreference(QFont.PreferNoHinting)
