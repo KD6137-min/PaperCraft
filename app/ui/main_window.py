@@ -162,7 +162,6 @@ class MainWindow(QMainWindow):
         edit_menu.addAction(self.act_q_left)
         edit_menu.addAction(self.act_q_right)
         edit_menu.addAction(self.act_upload_stem)
-        edit_menu.addAction(self.act_move_next_page)
         edit_menu.addAction(self.act_add_page)
         edit_menu.addAction(self.act_auto_layout)
         view_menu = menubar.addMenu("视图(&V)")
@@ -857,7 +856,7 @@ class MainWindow(QMainWindow):
                        self.act_q_left, self.act_q_right):
             action.setEnabled(subjective_selected)
         hint = "" if subjective_selected else "请先在左侧主观题列表选中一道题"
-        self.act_move_next_page.setToolTip(hint or "把所选题设为本页之后的下一页左栏开始")
+        self.act_move_next_page.setToolTip(hint or "把所选题移到下一页的同一栏")
         self.act_upload_stem.setToolTip(hint or "为所选题上传题干图片，可在预览中拖动")
 
     def _update_title(self) -> None:
