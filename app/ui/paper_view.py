@@ -376,17 +376,9 @@ class PaperView(QGraphicsView):
             event.accept()
             return
         scene_pos = self.mapToScene(event.position().toPoint())
-        if self._stem_at(scene_pos) is not None:
-            self.viewport().setCursor(Qt.SizeAllCursor)
-            self.set_hover_boundary(None)
-        else:
-            hit = self._find_boundary(scene_pos)
-            if hit is not None:
-                self.viewport().setCursor(Qt.SizeVerCursor)
-                self.set_hover_boundary(hit[1].id)
-            else:
-                self.viewport().setCursor(Qt.ArrowCursor)
-                self.set_hover_boundary(None)
+        # 不在悬浮时进入拖动状态；只有按下时才开始拖动
+        self.viewport().setCursor(Qt.ArrowCursor)
+        self.set_hover_boundary(None)
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event) -> None:

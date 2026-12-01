@@ -70,4 +70,4 @@ def test_stem_drag_session_clamps_inside_block() -> None:
     assert block.stem_image_rect.right <= block.rect.right + 1e-6
     assert block.stem_image_rect.bottom <= block.rect.bottom + 1e-6
     rect = session.final_rect()
-    assert rect[0] > 12.0 and rect[1] >= 10.0
+    assert rect[0] > 12.0 and rect[1] >= 2.0

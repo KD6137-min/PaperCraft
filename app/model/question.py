@@ -41,7 +41,7 @@ SUBJECTIVE_TYPE_NAMES = {
 DEFAULT_OPTION_LABELS: dict[str, list[str]] = {
     "single": ["A", "B", "C", "D"],
     "multi": ["A", "B", "C", "D", "E"],
-    "judge": ["A", "B"],
+    "judge": ["对", "错"],
 }
 
 DEFAULT_OBJECTIVE_SCORE = {"single": 2.0, "multi": 3.0, "judge": 2.0}
@@ -57,7 +57,7 @@ DEFAULT_SUBJECTIVE_SCORE = {
 
 # 主观题默认整块高度（含题号/提示带）与最小净作答高度
 DEFAULT_SUBJECTIVE_HEIGHT = {
-    "fill": 24.0,
+    "fill": 14.0,
     "short": 45.0,
     "calculation": 58.0,
     "drawing": 58.0,
@@ -66,7 +66,7 @@ DEFAULT_SUBJECTIVE_HEIGHT = {
 }
 
 MIN_SUBJECTIVE_ANSWER = {
-    "fill": 12.0,
+    "fill": 2.0,
     "short": 25.0,
     "calculation": 35.0,
     "drawing": 35.0,
@@ -155,8 +155,11 @@ class SubjectiveQuestion:
     stem_image_data: str = ""
     stem_image_mime: str = "image/png"
     stem_rect: list[float] | None = None
-    # 强制从新页开始（本题在新页左栏顶部开始）
+    # 强制从新页开始（自动布局时使用）
     start_new_page: bool = False
+    # 手动布局锚点：指定题目所在页/栏（1 起；L/R）。为空时自动排版。
+    slot_page: int | None = None
+    slot_column: str | None = None
 
     @property
     def type_name(self) -> str:
@@ -195,6 +198,8 @@ class SubjectiveQuestion:
             "height_mm": self.height_mm,
             "hint": self.hint,
             "start_new_page": self.start_new_page,
+            "slot_page": self.slot_page,
+            "slot_column": self.slot_column,
             "stem_image": {
                 "data": self.stem_image_data,
                 "mime": self.stem_image_mime,
@@ -221,4 +226,6 @@ class SubjectiveQuestion:
             stem_image_mime=str(stem.get("mime", "image/png")) if isinstance(stem, dict) else "image/png",
             stem_rect=[float(v) for v in rect] if rect and len(rect) == 4 else None,
             start_new_page=bool(d.get("start_new_page", False)),
+            slot_page=int(d["slot_page"]) if d.get("slot_page") else None,
+            slot_column=str(d["slot_column"]) if d.get("slot_column") in ("L", "R") else None,
         )

@@ -164,7 +164,7 @@ def test_even_page_has_no_name_student_area(tmp_path: Path, qapp) -> None:
         doc.close()
 
 
-def test_judge_reminder_and_ab_options(tmp_path: Path, qapp) -> None:
+def test_judge_options_are_true_false(tmp_path: Path, qapp) -> None:
     project = Project.default()
     project.set_objective_count("judge", 3)
     project.target_total_score = project.total_score
@@ -172,11 +172,10 @@ def test_judge_reminder_and_ab_options(tmp_path: Path, qapp) -> None:
     layout = build_layout(project)
     assert not layout.errors, [i.message for i in layout.errors]
     judge = [q for p in layout.pages for q in p.objective_questions if q.kind == "judge"]
-    assert judge and all({b.value for b in q.bubbles} == {"A", "B"} for q in judge)
+    assert judge and all({b.value for b in q.bubbles} == {"对", "错"} for q in judge)
     bundle = export_pdf_only(layout, tmp_path / "judge.pdf", allow_warnings=True)
     doc = fitz.open(bundle.pdf.path)
     try:
-        assert "若有判断题" in doc[0].get_text()
-        assert "A 为“对”" in doc[0].get_text()
+        assert "对" in doc[0].get_text() and "错" in doc[0].get_text()
     finally:
         doc.close()

@@ -72,11 +72,13 @@ class MajorSection:
 class LayoutOptions:
     rows_per_line: int = 20
     first_page_subjective_slack: bool = True
+    fill_last_block: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "rows_per_line": self.rows_per_line,
             "first_page_subjective_slack": self.first_page_subjective_slack,
+            "fill_last_block": self.fill_last_block,
         }
 
     @staticmethod
@@ -85,6 +87,7 @@ class LayoutOptions:
         if d:
             opts.rows_per_line = int(d.get("rows_per_line", 20))
             opts.first_page_subjective_slack = bool(d.get("first_page_subjective_slack", True))
+            opts.fill_last_block = bool(d.get("fill_last_block", True))
         opts.rows_per_line = max(5, min(20, opts.rows_per_line))
         if opts.rows_per_line % 5:
             opts.rows_per_line -= opts.rows_per_line % 5
@@ -148,11 +151,11 @@ class Project:
                 Project._new_section("judge", 0),
             ],
             subjective_questions=[
-                SubjectiveQuestion(new_question_id(), "fill", 2.0, 24.0),
-                SubjectiveQuestion(new_question_id(), "fill", 2.0, 24.0),
-                SubjectiveQuestion(new_question_id(), "fill", 2.0, 24.0),
-                SubjectiveQuestion(new_question_id(), "fill", 2.0, 24.0),
-                SubjectiveQuestion(new_question_id(), "fill", 2.0, 24.0),
+                SubjectiveQuestion(new_question_id(), "fill", 2.0, 14.0),
+                SubjectiveQuestion(new_question_id(), "fill", 2.0, 14.0),
+                SubjectiveQuestion(new_question_id(), "fill", 2.0, 14.0),
+                SubjectiveQuestion(new_question_id(), "fill", 2.0, 14.0),
+                SubjectiveQuestion(new_question_id(), "fill", 2.0, 14.0),
                 SubjectiveQuestion(new_question_id(), "calculation", 10.0, 50.0),
                 SubjectiveQuestion(new_question_id(), "calculation", 15.0, 60.0),
                 SubjectiveQuestion(new_question_id(), "calculation", 15.0, 60.0),
@@ -204,9 +207,9 @@ class Project:
                 )
             if not section.option_labels:
                 section.option_labels = list(DEFAULT_OPTION_LABELS[kind])
-            if kind == "judge" and section.option_labels == ["对", "错"]:
-                # 教务处模板：判断题填涂 A=对、B=错
-                section.option_labels = ["A", "B"]
+            if kind == "judge" and section.option_labels == ["A", "B"]:
+                # 恢复为直接填涂 对/错
+                section.option_labels = ["对", "错"]
             ordered.append(section)
         self.objective_sections = ordered
         self.student_digits = max(8, min(16, int(self.student_digits)))
@@ -420,6 +423,30 @@ class Project:
                 self.touch()
                 return True
         return False
+
+    def has_manual_slots(self) -> bool:
+        return any(q.slot_page is not None for q in self.subjective_questions)
+
+    def clear_manual_slots(self) -> None:
+        for q in self.subjective_questions:
+            q.slot_page = None
+            q.slot_column = None
+        self.touch()
+
+    def materialize_slots_from_layout(self, layout) -> bool:
+        """把当前自动布局的页/栏冻结为每个主观题的手动锚点。"""
+        changed = False
+        for q in self.subjective_questions:
+            if q.slot_page is None:
+                block = layout.question_layout(q.id)
+                if block is not None:
+                    q.slot_page = block.page_index
+                    q.slot_column = "R" if block.column_id.endswith("-R") else "L"
+                    changed = True
+            q.start_new_page = False
+        if changed:
+            self.touch()
+        return changed
 
     # ---------- 序列化 ----------
     def to_dict(self) -> dict[str, Any]:

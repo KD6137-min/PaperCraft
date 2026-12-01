@@ -311,9 +311,44 @@ def test_standard_buttons_are_chinese(qapp) -> None:
 
 def test_quick_actions_exist_and_enable_on_selection(window) -> None:
     assert window.act_upload_stem.text().startswith("上传题干图片")
-    assert window.act_move_next_page.text().startswith("所选题移到下一页")
+    assert window.act_move_next_page.text().startswith("题目下一页")
+    assert window.act_q_prev_page.text().startswith("题目上一页")
+    assert window.act_q_left.text().startswith("题目移到左栏")
     assert window.act_add_page.text() == "新增一页"
     q = window.project.subjective_questions[0]
     window._select_from_panel(q.id)
     assert window.act_upload_stem.isEnabled()
     assert window.act_move_next_page.isEnabled()
+
+
+def test_manual_layout_moves_selected_question_between_pages_and_columns(window) -> None:
+    q = window.project.subjective_questions[5]
+    window._select_from_panel(q.id)
+    window._move_selected_slot(1, None)
+    block = window.layout.question_layout(q.id)
+    assert block.page_index == 2
+    window._move_selected_slot(-1, None)
+    block = window.layout.question_layout(q.id)
+    assert block.page_index == 1
+    window._move_selected_slot(0, "L")
+    block = window.layout.question_layout(q.id)
+    assert block.column_id == "p1-L"
+    window._move_selected_slot(0, "R")
+    block = window.layout.question_layout(q.id)
+    assert block.column_id == "p1-R"
+    assert not window.layout.errors, [i.message for i in window.layout.errors]
+    assert window.project.has_manual_slots()
+    window._reset_manual_layout()
+    assert not window.project.has_manual_slots()
+
+
+def test_last_block_fills_column_and_can_be_disabled(window) -> None:
+    blocks = [b for p in window.layout.pages for b in p.subjective_blocks]
+    page1_right = next(b for b in blocks if b.column_id == "p1-R")
+    col = window.layout.page_layout(1).frame.column("R")
+    last_1r = max((b for b in blocks if b.column_id == "p1-R"), key=lambda b: b.rect.y)
+    assert last_1r.rect.bottom == pytest.approx(col.rect.bottom)
+    window._on_panel_edit("fill_last", False)
+    blocks = [b for p in window.layout.pages for b in p.subjective_blocks]
+    last_1r = max((b for b in blocks if b.column_id == "p1-R"), key=lambda b: b.rect.y)
+    assert last_1r.rect.bottom < col.rect.bottom

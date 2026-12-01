@@ -18,8 +18,8 @@
     "blank_pages": 1
   },
   "layout_revision": 1,
-  "layout_hash": "e3534bba4c6b2ddb87126df572cfc1348b2a93b928c2c6b126fae30b9f4401e9",
-  "pdf_sha256": "ae840c4a02dba4cd7eda08f824b708c72724a5c42e4e895775d0dc4c73d7ec93",
+  "layout_hash": "128a787da445a85f7e77a6c5b9d55f1d2f9c032999155db7c5e6d736d827f902",
+  "pdf_sha256": "a495eb68f4d1d26749be14d88372507ed10b288d8ce86d20181fbe15a2693c70",
   "pdf_file_name": "分页与空白页示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 3,
@@ -866,13 +866,13 @@
           "owner_id": "b-bot-q-4eb04541e644",
           "rect": {
             "x": 195.5,
-            "y": 111.0,
+            "y": 242.0,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             197.5,
-            112.25
+            243.25
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -887,13 +887,13 @@
           "owner_id": "b-bot-q-4eb04541e644",
           "rect": {
             "x": 346.5,
-            "y": 111.0,
+            "y": 242.0,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             348.5,
-            112.25
+            243.25
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -969,13 +969,13 @@
           "id": "b-bot-q-4eb04541e644",
           "page_index": 1,
           "column_id": "p1-R",
-          "y": 115.0,
+          "y": 246.0,
           "segments": [
             {
               "x1": 194.0,
-              "y1": 115.0,
+              "y1": 246.0,
               "x2": 352.0,
-              "y2": 115.0
+              "y2": 246.0
             }
           ],
           "above_question_id": "q-4eb04541e644",
@@ -2922,7 +2922,7 @@
             "x": 194.0,
             "y": 85.0,
             "w": 158.0,
-            "h": 30.0
+            "h": 161.0
           },
           "header_rect": {
             "x": 194.0,
@@ -2934,7 +2934,7 @@
             "x": 202.0,
             "y": 93.0,
             "w": 142.0,
-            "h": 18.0
+            "h": 149.0
           },
           "top_boundary_id": "b-bot-q-05379efb82c4",
           "bottom_boundary_id": "b-bot-q-4eb04541e644",
@@ -3231,13 +3231,13 @@
           "owner_id": "b-bot-q-67b8b8eb0117",
           "rect": {
             "x": 13.5,
-            "y": 102.0,
+            "y": 242.0,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             15.5,
-            103.25
+            243.25
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -3252,13 +3252,13 @@
           "owner_id": "b-bot-q-67b8b8eb0117",
           "rect": {
             "x": 164.5,
-            "y": 102.0,
+            "y": 242.0,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             166.5,
-            103.25
+            243.25
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -3334,13 +3334,13 @@
           "id": "b-bot-q-67b8b8eb0117",
           "page_index": 2,
           "column_id": "p2-L",
-          "y": 106.0,
+          "y": 246.0,
           "segments": [
             {
               "x1": 12.0,
-              "y1": 106.0,
+              "y1": 246.0,
               "x2": 170.0,
-              "y2": 106.0
+              "y2": 246.0
             }
           ],
           "above_question_id": "q-67b8b8eb0117",
@@ -3453,7 +3453,7 @@
             "x": 12.0,
             "y": 76.0,
             "w": 158.0,
-            "h": 30.0
+            "h": 170.0
           },
           "header_rect": {
             "x": 12.0,
@@ -3465,7 +3465,7 @@
             "x": 20.0,
             "y": 84.0,
             "w": 142.0,
-            "h": 18.0
+            "h": 158.0
           },
           "top_boundary_id": "b-bot-q-c8506e08c172",
           "bottom_boundary_id": "b-bot-q-67b8b8eb0117",

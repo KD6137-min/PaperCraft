@@ -142,8 +142,8 @@
       "kind": "judge",
       "score_per_question": 2.0,
       "option_labels": [
-        "A",
-        "B"
+        "对",
+        "错"
       ],
       "question_ids": []
     }
@@ -216,7 +216,8 @@
   },
   "layout_options": {
     "rows_per_line": 20,
-    "first_page_subjective_slack": true
+    "first_page_subjective_slack": true,
+    "fill_last_block": true
   },
   "font_family": "Droid Sans Fallback",
   "blank_pages": 0,

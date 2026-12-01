@@ -22,6 +22,7 @@ from app.layout.types import LayoutResult, ValidationIssue
 from app.model.project import Project
 from app.storage import ProjectFormatError, load_project, save_project
 
+from .dialogs import AddQuestionDialog
 from .drag_handles import DragSession, StemDragSession
 from .history import History
 from .paper_view import PaperView
@@ -118,9 +119,20 @@ class MainWindow(QMainWindow):
                                            "Ctrl+E", S.SP_DialogYesButton)
         self.act_calibration = self._action("打印校准测试页", self.export_calibration)
         self.act_add_page = self._action("新增一页", self._add_blank_page, "Ctrl+Shift+N")
-        self.act_move_next_page = self._action("所选题移到下一页", self._move_selected_to_next_page)
         self.act_upload_stem = self._action("上传题干图片", self._upload_selected_stem,
                                            "Ctrl+Shift+I", S.SP_DialogOpenButton)
+        self.act_new_question = self._action("新增题目", self._add_question_dialog,
+                                             "Ctrl+Shift+A")
+        self.act_q_prev_page = self._action("题目上一页",
+                                           lambda: self._move_selected_slot(-1, None))
+        self.act_q_next_page = self._action("题目下一页",
+                                           lambda: self._move_selected_slot(1, None))
+        self.act_q_left = self._action("题目移到左栏",
+                                       lambda: self._move_selected_slot(0, "L"))
+        self.act_q_right = self._action("题目移到右栏",
+                                        lambda: self._move_selected_slot(0, "R"))
+        self.act_move_next_page = self.act_q_next_page
+        self.act_auto_layout = self._action("恢复自动排版", self._reset_manual_layout)
         self.act_help = self._action("使用说明", self.show_help, "F1")
         self.act_about = self._action("关于", self.show_about)
         self.act_quit = self._action("退出", self.close)
@@ -144,9 +156,15 @@ class MainWindow(QMainWindow):
         edit_menu.addAction(self.act_undo)
         edit_menu.addAction(self.act_redo)
         edit_menu.addSeparator()
+        edit_menu.addAction(self.act_new_question)
+        edit_menu.addAction(self.act_q_prev_page)
+        edit_menu.addAction(self.act_q_next_page)
+        edit_menu.addAction(self.act_q_left)
+        edit_menu.addAction(self.act_q_right)
         edit_menu.addAction(self.act_upload_stem)
         edit_menu.addAction(self.act_move_next_page)
         edit_menu.addAction(self.act_add_page)
+        edit_menu.addAction(self.act_auto_layout)
         view_menu = menubar.addMenu("视图(&V)")
         view_menu.addAction(self.act_zoom_in)
         view_menu.addAction(self.act_zoom_out)
@@ -185,9 +203,15 @@ class MainWindow(QMainWindow):
         topic_bar.setMovable(False)
         topic_bar.setToolButtonStyle(Qt.ToolButtonTextOnly)
         topic_bar.addWidget(QLabel("  题目工具："))
+        topic_bar.addAction(self.act_q_prev_page)
+        topic_bar.addAction(self.act_q_next_page)
+        topic_bar.addAction(self.act_q_left)
+        topic_bar.addAction(self.act_q_right)
+        topic_bar.addSeparator()
+        topic_bar.addAction(self.act_new_question)
         topic_bar.addAction(self.act_upload_stem)
-        topic_bar.addAction(self.act_move_next_page)
         topic_bar.addAction(self.act_add_page)
+        topic_bar.addAction(self.act_auto_layout)
         self.addToolBarBreak()
         self.addToolBar(topic_bar)
 
@@ -275,6 +299,13 @@ class MainWindow(QMainWindow):
             elif op == "blank_pages":
                 self._commit("修改末尾空白页",
                              lambda: setattr(self.project, "blank_pages", int(value)))
+            elif op == "new_question":
+                self._add_question_dialog()
+            elif op == "slot_move":
+                delta, column = value
+                self._move_selected_slot(int(delta), column)
+            elif op == "clear_slots":
+                self._reset_manual_layout()
             elif op == "stem_upload":
                 self._upload_stem(str(value))
             elif op == "stem_clear":
@@ -297,6 +328,10 @@ class MainWindow(QMainWindow):
                 label = "切换首页左栏接排"
                 self._commit(label, lambda: setattr(self.project.layout_options,
                                                     "first_page_subjective_slack", bool(value)))
+            elif op == "fill_last":
+                self._commit("切换栏末撑满",
+                             lambda: setattr(self.project.layout_options,
+                                             "fill_last_block", bool(value)))
         except Exception as exc:  # 防止面板异常破坏模型
             QMessageBox.warning(self, "无法应用修改", str(exc))
             self.panel.refresh(self.project)
@@ -672,6 +707,76 @@ class MainWindow(QMainWindow):
         self._update_actions()
         self._update_status()
 
+    def _add_question_dialog(self) -> None:
+        dialog = AddQuestionDialog(self)
+        if dialog.exec() != QDialog.Accepted:
+            return
+        kind = dialog.kind
+        if dialog.category == "objective":
+            section = self.project.section(kind)
+            before = self.project.to_dict()
+            self.project.set_objective_count(kind, section.count + 1)
+            new_qid = section.question_ids[-1]
+            self.history.push(self.project.to_dict(), "新增客观题")
+            self.selected_qid = new_qid
+            self._relayout(refresh_panel=True)
+            self._update_actions()
+            return
+        before = self.project.to_dict()
+        q = self.project.add_subjective(kind, dialog.score, dialog.height_mm)
+        if self.project.has_manual_slots():
+            blocks = [b for p in self.layout.pages for b in p.subjective_blocks]
+            if blocks:
+                last = blocks[-1]
+                q.slot_page = last.page_index
+                q.slot_column = "R" if last.column_id.endswith("-R") else "L"
+        self.project.touch()
+        self.history.push(self.project.to_dict(), "新增主观题")
+        self.selected_qid = q.id
+        self._relayout(refresh_panel=True)
+        self._focus_question(q.id)
+        self._update_actions()
+
+    def _reset_manual_layout(self) -> None:
+        if not self.project.has_manual_slots():
+            self.statusBar().showMessage("当前已经是自动排版。", 3000)
+            return
+        before = self.project.to_dict()
+        self.project.clear_manual_slots()
+        self.project.touch()
+        if self.project.to_dict() == before:
+            return
+        self.history.push(self.project.to_dict(), "恢复自动排版")
+        self._relayout(refresh_panel=True)
+        self.statusBar().showMessage("已恢复自动排版；所有题目按题号顺序重新分页。", 5000)
+
+    def _move_selected_slot(self, delta_page: int, column: str | None) -> None:
+        qid = self.selected_qid
+        if not qid or not any(q.id == qid for q in self.project.subjective_questions):
+            self.statusBar().showMessage("请先在左侧主观题列表选中一道题。", 5000)
+            return
+        block = self.layout.question_layout(qid)
+        if block is None:
+            self.statusBar().showMessage("该题当前没有可移动的版面位置。", 5000)
+            return
+        before = self.project.to_dict()
+        self.project.materialize_slots_from_layout(self.layout)
+        q = next(x for x in self.project.subjective_questions if x.id == qid)
+        page = max(1, block.page_index + int(delta_page))
+        side = column or ("R" if block.column_id.endswith("-R") else "L")
+        self.project.touch()
+        q.slot_page = page
+        q.slot_column = side
+        q.start_new_page = False
+        if self.project.to_dict() == before:
+            self.statusBar().showMessage("题目位置没有变化。", 3000)
+            return
+        self.history.push(self.project.to_dict(), "移动题目位置")
+        self._relayout(refresh_panel=True)
+        self._update_actions()
+        side_name = "左栏" if side == "L" else "右栏"
+        self.statusBar().showMessage(f"已将题目移到第 {page} 页{side_name}。", 5000)
+
     def _upload_selected_stem(self) -> None:
         qid = self.selected_qid
         if not qid or not any(q.id == qid for q in self.project.subjective_questions):
@@ -747,8 +852,10 @@ class MainWindow(QMainWindow):
         self.act_next_page.setEnabled(self.current_page < self.layout.page_count)
         subjective_selected = bool(self.selected_qid) and any(
             q.id == self.selected_qid for q in self.project.subjective_questions)
-        self.act_move_next_page.setEnabled(subjective_selected)
-        self.act_upload_stem.setEnabled(subjective_selected)
+        for action in (self.act_move_next_page, self.act_upload_stem,
+                       self.act_q_prev_page, self.act_q_next_page,
+                       self.act_q_left, self.act_q_right):
+            action.setEnabled(subjective_selected)
         hint = "" if subjective_selected else "请先在左侧主观题列表选中一道题"
         self.act_move_next_page.setToolTip(hint or "把所选题设为本页之后的下一页左栏开始")
         self.act_upload_stem.setToolTip(hint or "为所选题上传题干图片，可在预览中拖动")

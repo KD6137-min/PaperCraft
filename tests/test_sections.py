@@ -91,8 +91,8 @@ def test_page_break_between_questions_and_blank_pages() -> None:
     assert all(p.markers for p in layout.pages[-2:])
 
 
-def test_objective_overflow_never_enters_right_column() -> None:
+def test_objective_can_use_right_column() -> None:
     project = Project.capacity_example(101)
     layout = build_layout(project)
-    assert any(i.code == "objective_overflow" for i in layout.errors)
-    assert all(q.column_id == "p1-L" for p in layout.pages for q in p.objective_questions)
+    assert not layout.errors, [i.message for i in layout.errors]
+    assert any(q.column_id == "p1-R" for p in layout.pages for q in p.objective_questions)

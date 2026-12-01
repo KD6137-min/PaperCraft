@@ -69,17 +69,17 @@ def test_capacity_100_first_page_left_column() -> None:
     assert page.header.student.rect.bottom <= page.header.rect.bottom
 
 
-def test_objective_overflow_never_flows_to_right_column() -> None:
-    for n in (101, 200):
-        project = Project.capacity_example(n)
-        layout = build_layout(project)
-        assert any(i.code == "objective_overflow" for i in layout.errors)
-        assert all(q.column_id.endswith("-L") for p in layout.pages
-                   for q in p.objective_questions)
-        assert layout.pages[0].frame.column("R").column_id not in {
-            q.column_id for q in layout.pages[0].objective_questions}
-        # 首页左栏最多容纳 5 个 20 题横排
-        assert layout.counts["objective_rows"] == 5
+def test_objective_may_flow_to_right_column() -> None:
+    project = Project.capacity_example(101)
+    layout = build_layout(project)
+    assert not layout.errors, [i.message for i in layout.errors]
+    assert layout.counts["objective_rows"] == 6
+    row6 = [r for p in layout.pages for r in p.objective_rows if r.id == "row-06"]
+    assert row6 and row6[0].column_id == "p1-R" and row6[0].rect.y == 16.0
+    project = Project.capacity_example(200)
+    layout = build_layout(project)
+    assert not layout.errors
+    assert layout.counts["objective_rows"] == 10
 
 
 def test_default_project_is_20_choices_in_one_row() -> None:
@@ -145,7 +145,7 @@ def test_mixed_objective_types_keep_own_rows_and_global_numbering() -> None:
     assert nums == list(range(1, 8))
     # 判断题选项为 对/错
     judge = [q for p in layout.pages for q in p.objective_questions if q.kind == "judge"]
-    assert {b.value for q in judge for b in q.bubbles} == {"A", "B"}
+    assert {b.value for q in judge for b in q.bubbles} == {"对", "错"}
     # 每排高度按选项数计算：23 + 4*(k-4)
     assert [round(r.rect.h, 3) for r in rows] == [23.0, 27.0, 15.0]
 

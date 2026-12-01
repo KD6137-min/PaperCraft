@@ -7,9 +7,10 @@ from app.model.project import Project
 from app.ui.drag_handles import DragSession
 
 
-def _default_layout():
+def _default_layout(fill_last: bool = True):
     project = Project.default()
     project.course_name = "信号与系统 A"
+    project.layout_options.fill_last_block = fill_last
     return project, build_layout(project)
 
 
@@ -77,7 +78,7 @@ def test_shared_boundary_clamped_at_minimum_height() -> None:
 
 
 def test_last_bottom_boundary_drag_limited_by_column_bottom() -> None:
-    project, layout = _default_layout()
+    project, layout = _default_layout(fill_last=False)
     b = next(x for p in layout.pages for x in p.boundaries
              if x.drag_kind == "last_bottom" and x.page_index == 1 and x.column_id.endswith("-R"))
     block = next(x for p in layout.pages for x in p.subjective_blocks

@@ -62,8 +62,8 @@
       "kind": "judge",
       "score_per_question": 2.0,
       "option_labels": [
-        "A",
-        "B"
+        "对",
+        "错"
       ],
       "question_ids": []
     }
@@ -73,45 +73,55 @@
       "id": "q-bef81b493751",
       "kind": "fill",
       "score": 2.0,
-      "height_mm": 24.0,
+      "height_mm": 14.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
       "id": "q-73ad1e323e02",
       "kind": "fill",
       "score": 2.0,
-      "height_mm": 24.0,
+      "height_mm": 14.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
       "id": "q-131529ae5704",
       "kind": "fill",
       "score": 2.0,
-      "height_mm": 24.0,
+      "height_mm": 14.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
       "id": "q-8563e6baeada",
       "kind": "fill",
       "score": 2.0,
-      "height_mm": 24.0,
+      "height_mm": 14.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
       "id": "q-fba88d908e5a",
       "kind": "fill",
       "score": 2.0,
-      "height_mm": 24.0,
+      "height_mm": 14.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
@@ -121,6 +131,8 @@
       "height_mm": 60.0,
       "hint": "写出主要计算过程",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
@@ -130,6 +142,8 @@
       "height_mm": 70.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
@@ -139,6 +153,8 @@
       "height_mm": 80.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     },
     {
@@ -148,6 +164,8 @@
       "height_mm": 90.0,
       "hint": "",
       "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
       "stem_image": null
     }
   ],
@@ -218,7 +236,8 @@
   },
   "layout_options": {
     "rows_per_line": 20,
-    "first_page_subjective_slack": true
+    "first_page_subjective_slack": true,
+    "fill_last_block": true
   },
   "font_family": "Droid Sans Fallback",
   "blank_pages": 0,

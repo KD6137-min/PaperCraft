@@ -220,8 +220,9 @@ def _draw_seal(painter: QPainter, result: LayoutResult, page: PageLayout, spec: 
         for i, label in enumerate(labels):
             cy = top + h * (0.2 + 0.2 * i)
             _vtext(painter, frame.seal_line_x - 11.0, cy, label, 9.5)
-            _line(painter, frame.seal_line_x - 8.0, cy - 8.0,
-                  frame.seal_line_x - 8.0, cy + 8.0, 0.3, LIGHT)
+            # 横线在字段右侧
+            _line(painter, frame.seal_line_x - 9.5, cy,
+                  frame.seal_line_x - 2.0, cy, 0.3, LIGHT)
     # 偶数页没有姓名学号区，只保留密封线与“试卷密封线”文字
 
 
@@ -254,8 +255,6 @@ def _draw_info(painter: QPainter, result: LayoutResult, page: PageLayout) -> Non
         _line(painter, start, y + 1.9, start + line_len, y + 1.9, 0.25, BLACK)
         y += 16.0
     notes = ["答题请将答案写至对应答题框内，写出框视为答题无效"]
-    if any(sec.kind == "judge" and sec.count for sec in project.objective_sections):
-        notes.append("若有判断题：A 为“对”，B 为“错”")
     note_y = info.y + 45.0
     for note in notes:
         _text(painter, info.x + 1.5, note_y, note, 6.2, color=QColor(40, 40, 40),
@@ -392,10 +391,15 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
     project = result.project
     by_id = {q.id: q for q in project.subjective_questions}
     for bound in page.boundaries:
-        # 只在相邻两题之间画分隔线；栏顶/栏底/大题题头处使用外框，不重复画线
-        if bound.above_question_id and bound.below_question_id:
-            _line(painter, bound.x1, bound.y, bound.x2, bound.y,
-                  spec.subjective_line_width_mm, BLACK)
+        # 填空题用横线，不画题框分隔线；其他题只在相邻两题之间画分隔线
+        if not (bound.above_question_id and bound.below_question_id):
+            continue
+        above = by_id.get(bound.above_question_id)
+        below = by_id.get(bound.below_question_id)
+        if (above and above.kind == "fill") or (below and below.kind == "fill"):
+            continue
+        _line(painter, bound.x1, bound.y, bound.x2, bound.y,
+              spec.subjective_line_width_mm, BLACK)
     for b in page.subjective_blocks:
         rect = b.rect
         q = by_id.get(b.question_id)
@@ -404,6 +408,12 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
             if image is not None and not image.isNull():
                 sr = b.stem_image_rect
                 painter.drawImage(QRectF(_u(sr.x), _u(sr.y), _u(sr.w), _u(sr.h)), image)
+        if b.kind == "fill":
+            _text(painter, rect.x + 10.0, rect.y + 5.0, f"{b.minor_number}、", 9.5,
+                  bold=True, template=True)
+            _line(painter, rect.x + 24.0, rect.y + 5.8, rect.right - 12.0,
+                  rect.y + 5.8, 0.35, BLACK)
+            continue
         text = f"第{b.minor_number}题（{b.score:g}分）"
         w = _text(painter, rect.x + 10.0, rect.y + 4.0, text, 9.5, bold=True,
                   template=True)

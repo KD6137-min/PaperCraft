@@ -18,8 +18,8 @@
     "blank_pages": 0
   },
   "layout_revision": 1,
-  "layout_hash": "cbed7926fbd07e6881f15a3785877c9ad9fdbbca731549b6e5f8cb6353b4a04a",
-  "pdf_sha256": "82f579efc27e631526e82c2e59bc5cd487d05db1d680a53300713f59768197c4",
+  "layout_hash": "8cf614c52752e2156cd0d0c61c0c459c30adc2edda37ab1103329d335c16fd01",
+  "pdf_sha256": "1d27396ea495e3067df87a619a8930447fd74ed90d45bd0c84889d5dc0e6a024",
   "pdf_file_name": "主观题拖动示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -908,13 +908,13 @@
           "owner_id": "b-bot-q-b412f691ee53",
           "rect": {
             "x": 195.5,
-            "y": 221.0,
+            "y": 242.0,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             197.5,
-            222.25
+            243.25
           ],
           "search_tolerance_mm": 1.0,
           "side": "left",
@@ -929,13 +929,13 @@
           "owner_id": "b-bot-q-b412f691ee53",
           "rect": {
             "x": 346.5,
-            "y": 221.0,
+            "y": 242.0,
             "w": 4.0,
             "h": 2.5
           },
           "center": [
             348.5,
-            222.25
+            243.25
           ],
           "search_tolerance_mm": 1.0,
           "side": "right",
@@ -1032,13 +1032,13 @@
           "id": "b-bot-q-b412f691ee53",
           "page_index": 1,
           "column_id": "p1-R",
-          "y": 225.0,
+          "y": 246.0,
           "segments": [
             {
               "x1": 194.0,
-              "y1": 225.0,
+              "y1": 246.0,
               "x2": 352.0,
-              "y2": 225.0
+              "y2": 246.0
             }
           ],
           "above_question_id": "q-b412f691ee53",
@@ -3025,7 +3025,7 @@
             "x": 194.0,
             "y": 175.0,
             "w": 158.0,
-            "h": 50.0
+            "h": 71.0
           },
           "header_rect": {
             "x": 194.0,
@@ -3037,7 +3037,7 @@
             "x": 202.0,
             "y": 183.0,
             "w": 142.0,
-            "h": 38.0
+            "h": 59.0
           },
           "top_boundary_id": "b-bot-q-d75155e84f9d",
           "bottom_boundary_id": "b-bot-q-b412f691ee53",

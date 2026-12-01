@@ -137,8 +137,12 @@ class _Validator:
                          f"题号必须从 1 连续编号；实际得到 {sorted(numbers)[:5]}…（共 {len(numbers)} 题）。")
             ordered = [n for *_rest, n in sorted(reading, key=lambda t: (t[0], t[1], t[2], t[3]))]
             if ordered != sorted(ordered):
-                self.add("error", "numbering_order",
-                         "阅读顺序中的题号不递增，可能存在题目跨栏顺序错误。")
+                if self.project.has_manual_slots():
+                    self.add("warning", "numbering_order_manual",
+                             "手动布局使阅读顺序中的题号不递增；请确认这是预期的版面。")
+                else:
+                    self.add("error", "numbering_order",
+                             "阅读顺序中的题号不递增，可能存在题目跨栏顺序错误。")
         objective_max = max((q.number for p in self.r.pages for q in p.objective_questions), default=0)
         for page in self.r.pages:
             for b in page.subjective_blocks:
@@ -340,11 +344,6 @@ class _Validator:
         for page in self.r.pages:
             frame = page.frame.frame_rect
             page_rect = Rect(0, 0, spec.width_mm, spec.height_mm)
-            # 客观题只允许首页左栏
-            for row in page.objective_rows:
-                if not (page.page_index == 1 and row.column_id == "p1-L"):
-                    self.add("error", "objective_location",
-                             "客观题只允许出现在首页左半栏。", page.page_index)
             # 客观题
             row_rects: list[Rect] = []
             for row in page.objective_rows:

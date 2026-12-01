@@ -7,8 +7,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "b0927a7ab89305285c9f548ba2de14249259c0ef51915238b2d7bc30742e4402",
-      "pdf_sha256": "58c2b5f4494445f115dc013807662b5e63a16b897fc0dbd2edc827b49545fa63",
+      "layout_hash": "4d753a98fe7b7b9e29a4afafced2daa9b1600ebe35d1f08cedb22900504a2a30",
+      "pdf_sha256": "4d5e294ab121e3ff0c31e4b2460e732445ad2c7776df9c54c1f3ebd3945ab524",
       "counts": {
         "page_count": 2,
         "objective_questions": 20,
@@ -21,13 +21,13 @@
         "page_direction_markers": 2,
         "student_id_rois": 110,
         "student_id_markers": 24,
-        "subjective_boundary_markers": 26,
-        "subjective_boundaries": 13,
-        "markers_total": 112,
+        "subjective_boundary_markers": 24,
+        "subjective_boundaries": 12,
+        "markers_total": 110,
         "total_score": 100.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.054,
+      "alignment_max_residual_mm": 0.0568,
       "warnings": [],
       "scan_simulation_ok": true,
       "scan_simulation_max_residual_mm": 0.0257
@@ -40,7 +40,7 @@
         257.0
       ],
       "layout_hash": "0bd538d0ebe1f1e371dd03f8dac3550029c9f338412d6d4a36947e9df5b08edf",
-      "pdf_sha256": "71dc549830c63f046ec4f6f2477bb90ea6243a28acab33c06954d4c8ba6004fc",
+      "pdf_sha256": "4fbe55e2695bfb46631d914d26061a0f84178eaa181afe0cb53f84a1c2298126",
       "counts": {
         "page_count": 1,
         "objective_questions": 100,
@@ -71,8 +71,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "216c4c53b28cfa853a4ae7621517f3a0cbd064962bf07c56066bc100bdd9a13a",
-      "pdf_sha256": "5a22fe9d209b804d04d0eeb3867bbbbeb40fcc7ef958aa929eeeed9b9f6f6853",
+      "layout_hash": "ebcad011e4b67429bcd60b79932ea39ad1a0d61cfeff49542767117a1fbf808b",
+      "pdf_sha256": "d69f21fe873ac08efe0ffad48567528786358954b2cb128c62328396a8581cfc",
       "counts": {
         "page_count": 1,
         "objective_questions": 100,
@@ -91,7 +91,7 @@
         "total_score": 150.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0562,
+      "alignment_max_residual_mm": 0.0543,
       "warnings": []
     },
     {
@@ -101,8 +101,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "cbed7926fbd07e6881f15a3785877c9ad9fdbbca731549b6e5f8cb6353b4a04a",
-      "pdf_sha256": "82f579efc27e631526e82c2e59bc5cd487d05db1d680a53300713f59768197c4",
+      "layout_hash": "8cf614c52752e2156cd0d0c61c0c459c30adc2edda37ab1103329d335c16fd01",
+      "pdf_sha256": "1d27396ea495e3067df87a619a8930447fd74ed90d45bd0c84889d5dc0e6a024",
       "counts": {
         "page_count": 1,
         "objective_questions": 0,
@@ -133,8 +133,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "e3534bba4c6b2ddb87126df572cfc1348b2a93b928c2c6b126fae30b9f4401e9",
-      "pdf_sha256": "ae840c4a02dba4cd7eda08f824b708c72724a5c42e4e895775d0dc4c73d7ec93",
+      "layout_hash": "128a787da445a85f7e77a6c5b9d55f1d2f9c032999155db7c5e6d736d827f902",
+      "pdf_sha256": "a495eb68f4d1d26749be14d88372507ed10b288d8ce86d20181fbe15a2693c70",
       "counts": {
         "page_count": 3,
         "objective_questions": 0,
@@ -153,7 +153,7 @@
         "total_score": 60.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0558,
+      "alignment_max_residual_mm": 0.054,
       "warnings": []
     },
     {
@@ -163,8 +163,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "21e0b4a646515eb03779d798f1c21ca1f14b7e0ee77f00a146cb19518b9957d5",
-      "pdf_sha256": "056f2335d3271abce399f2a2baed60269efd1015646995d775a3330073063883",
+      "layout_hash": "e2812ae2897bdb4808687f3381b54f06a35e9698158c179a44f73fbe1f1c2564",
+      "pdf_sha256": "60248aaa7eba11a335778493ae60e92c1c0f91508a40c5e4e429fe92985cf9d5",
       "counts": {
         "page_count": 1,
         "objective_questions": 0,
