@@ -17,13 +17,30 @@ def _scroll_ancestor(widget, event) -> bool:
 
 
 class _NoWheelMixin:
+    """必须在控件上单击（获得焦点且鼠标未移出）后，滚轮才允许调值。"""
+
+    def _armed(self) -> bool:
+        return bool(getattr(self, "_wheel_armed", False))
+
     def _wheel(self, event, super_wheel) -> None:
-        if self.hasFocus():
+        if self._armed() and self.hasFocus():
             super_wheel(event)
         elif _scroll_ancestor(self, event):
             event.accept()
         else:
             event.ignore()
+
+    def mousePressEvent(self, event) -> None:
+        self._wheel_armed = True
+        super().mousePressEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self._wheel_armed = False
+        super().leaveEvent(event)
+
+    def focusOutEvent(self, event) -> None:
+        self._wheel_armed = False
+        super().focusOutEvent(event)
 
 
 class NoWheelSpinBox(_NoWheelMixin, QSpinBox):

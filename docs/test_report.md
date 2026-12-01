@@ -1,7 +1,7 @@
 # 测试报告
 
 执行环境：Linux 7.0.0-44-generic x86_64（离屏 Qt），Python 3.11.18，PySide6 6.7.3，PyMuPDF 1.24.10，pytest 8.3.3，pytest-qt 4.4.0。
-命令：`.venv/bin/pytest -q`。结果：**98 passed，0 failed**。
+命令：`.venv/bin/pytest -q`。结果：**99 passed，0 failed**。
 
 | 测试文件 | 用例数 | 覆盖 |
 | --- | ---: | --- |
@@ -15,7 +15,7 @@
 | `tests/test_scan_simulation.py` | 5 | 理想栅格、旋转/缩放/透视/裁边、更强变换、缺失局部标记、缺失角标 |
 | `tests/test_project_io.py` | 8 | 往返、稳定 ID、损坏文件、版本迁移、原子保存、哈希不受 revision 影响 |
 | `tests/test_calibration.py` | 1 | 校准页尺寸/字体/标尺文字 |
-| `tests/test_ui.py` | 17 | 窗口构建、缩放/选择/调试不改几何、双向选择、拖动/撤销/重做、Esc、场景↔毫米、真实鼠标拖动、仅导出 PDF、分页/空白页、题干图片上传/拖动/清除、错误高亮 |
+| `tests/test_ui.py` | 18 | 窗口构建、缩放/选择/调试不改几何、双向选择、拖动/撤销/重做、Esc、场景↔毫米、真实鼠标拖动、仅导出 PDF、分页/空白页、题干图片上传/拖动/清除、错误高亮 |
 
 ## 规范验收项对照（本期版式已按教师要求调整）
 

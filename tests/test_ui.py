@@ -281,3 +281,20 @@ def test_wheel_on_unfocused_spinbox_scrolls_panel_not_value(window, qapp) -> Non
     qapp.processEvents()
     assert spin.value() == value
     assert window.panel.verticalScrollBar().value() != scroll_before
+
+
+def test_wheel_requires_click_and_cursor_inside(window, qapp) -> None:
+    from PySide6.QtCore import QPoint, QPointF
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QApplication
+    spin = window.panel.duration_spin
+    spin.clearFocus()
+    spin._wheel_armed = False
+    spin.setFocus()
+    qapp.processEvents()
+    value = spin.value()
+    event = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, 120),
+                        Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+    QApplication.sendEvent(spin, event)
+    qapp.processEvents()
+    assert spin.value() == value  # 即使有焦点，未单击也不调值
