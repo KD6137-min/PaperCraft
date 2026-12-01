@@ -119,6 +119,8 @@ class MainWindow(QMainWindow):
         self.act_calibration = self._action("打印校准测试页", self.export_calibration)
         self.act_add_page = self._action("新增一页", self._add_blank_page, "Ctrl+Shift+N")
         self.act_move_next_page = self._action("所选题移到下一页", self._move_selected_to_next_page)
+        self.act_upload_stem = self._action("上传题干图片", self._upload_selected_stem,
+                                           "Ctrl+Shift+I", S.SP_DialogOpenButton)
         self.act_help = self._action("使用说明", self.show_help, "F1")
         self.act_about = self._action("关于", self.show_about)
         self.act_quit = self._action("退出", self.close)
@@ -142,6 +144,7 @@ class MainWindow(QMainWindow):
         edit_menu.addAction(self.act_undo)
         edit_menu.addAction(self.act_redo)
         edit_menu.addSeparator()
+        edit_menu.addAction(self.act_upload_stem)
         edit_menu.addAction(self.act_move_next_page)
         edit_menu.addAction(self.act_add_page)
         view_menu = menubar.addMenu("视图(&V)")
@@ -177,6 +180,16 @@ class MainWindow(QMainWindow):
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         toolbar.addWidget(spacer)
         toolbar.addAction(self.act_export_pdf)
+
+        topic_bar = QToolBar("题目工具")
+        topic_bar.setMovable(False)
+        topic_bar.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        topic_bar.addWidget(QLabel("  题目工具："))
+        topic_bar.addAction(self.act_upload_stem)
+        topic_bar.addAction(self.act_move_next_page)
+        topic_bar.addAction(self.act_add_page)
+        self.addToolBarBreak()
+        self.addToolBar(topic_bar)
 
     def _connect(self) -> None:
         self.panel.edit.connect(self._on_panel_edit)
@@ -254,6 +267,8 @@ class MainWindow(QMainWindow):
                 qid, flag = value
                 if qid:
                     self._set_subjective_field(str(qid), "start_new_page", bool(flag))
+                else:
+                    self.statusBar().showMessage("请先在左侧主观题列表选中一道题。", 5000)
             elif op == "sub_field":
                 qid, field, val = value
                 self._set_subjective_field(qid, field, val)
@@ -413,6 +428,7 @@ class MainWindow(QMainWindow):
         self.selected_qid = qid
         self.view.set_selected({qid})
         self.panel.select_question(qid)
+        self._update_actions()
         self._update_status()
 
     def _select_from_panel(self, qid: str) -> None:
@@ -425,11 +441,13 @@ class MainWindow(QMainWindow):
         if q is not None:
             self.current_page = q.page_index
             self.view.goto_page(q.page_index)
+        self._update_actions()
         self._update_status()
 
     def clear_selection(self) -> None:
         self.selected_qid = None
         self.view.set_selected(set())
+        self._update_actions()
         self._update_status()
 
     def _on_current_page(self, page: int) -> None:
@@ -514,6 +532,7 @@ class MainWindow(QMainWindow):
     def _upload_stem(self, qid: str | None) -> None:
         q = next((x for x in self.project.subjective_questions if x.id == qid), None)
         if q is None:
+            self.statusBar().showMessage("请先在左侧主观题列表选中一道题，然后上传题干图片。", 6000)
             return
         last_dir = self.settings.value("last_image_dir",
                                        self.settings.value("last_dir", str(Path.home()), type=str),
@@ -653,6 +672,13 @@ class MainWindow(QMainWindow):
         self._update_actions()
         self._update_status()
 
+    def _upload_selected_stem(self) -> None:
+        qid = self.selected_qid
+        if not qid or not any(q.id == qid for q in self.project.subjective_questions):
+            self.statusBar().showMessage("请先在左侧主观题列表选中一道题，然后上传题干图片。", 6000)
+            return
+        self._upload_stem(qid)
+
     def _add_blank_page(self) -> None:
         self._commit("新增空白答题页",
                      lambda: setattr(self.project, "blank_pages",
@@ -719,9 +745,13 @@ class MainWindow(QMainWindow):
             f"重做：{self.history.redo_label}" if self.history.can_redo else "重做")
         self.act_prev_page.setEnabled(self.current_page > 1)
         self.act_next_page.setEnabled(self.current_page < self.layout.page_count)
-        self.act_move_next_page.setEnabled(
-            bool(self.selected_qid) and any(q.id == self.selected_qid
-                                            for q in self.project.subjective_questions))
+        subjective_selected = bool(self.selected_qid) and any(
+            q.id == self.selected_qid for q in self.project.subjective_questions)
+        self.act_move_next_page.setEnabled(subjective_selected)
+        self.act_upload_stem.setEnabled(subjective_selected)
+        hint = "" if subjective_selected else "请先在左侧主观题列表选中一道题"
+        self.act_move_next_page.setToolTip(hint or "把所选题设为本页之后的下一页左栏开始")
+        self.act_upload_stem.setToolTip(hint or "为所选题上传题干图片，可在预览中拖动")
 
     def _update_title(self) -> None:
         name = self.current_path.name if self.current_path else "未命名项目"

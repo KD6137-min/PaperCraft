@@ -7,12 +7,14 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 
 from app import APP_NAME
+from app.i18n import install_translations
 from app.render.fonts import ensure_fonts, ui_families
 from app.ui.main_window import MainWindow
 
 
 def main() -> int:
     app = QApplication(sys.argv)
+    install_translations(app)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("JianYue")
     ensure_fonts()

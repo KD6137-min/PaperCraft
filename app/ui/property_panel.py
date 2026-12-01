@@ -35,6 +35,7 @@ class PropertyPanel(QScrollArea):
         self._body_layout.setContentsMargins(10, 10, 10, 10)
         self._body_layout.setSpacing(10)
         self.setWidget(body)
+        self._build_quick_actions()
         self._build_basic()
         self._build_student()
         self._build_objective()
@@ -52,6 +53,23 @@ class PropertyPanel(QScrollArea):
         layout.setSpacing(6)
         self._body_layout.addWidget(box)
         return box, layout
+
+    def _build_quick_actions(self) -> None:
+        box, layout = self._group("题目快捷操作")
+        upload = QPushButton("上传题干图片")
+        upload.clicked.connect(lambda: self._emit("stem_upload", self._current_qid()))
+        next_page = QPushButton("所选题移到下一页")
+        next_page.clicked.connect(
+            lambda: self._emit("sub_new_page", (self._current_qid(), True)))
+        add_page = QPushButton("新增一页（末尾空白页）")
+        add_page.clicked.connect(
+            lambda: self._emit("blank_pages", self.project.blank_pages + 1))
+        for b in (upload, next_page, add_page):
+            layout.addWidget(b)
+        tip = QLabel("先在“主观题”列表选中一道题；题干图片上传后可在右侧预览中拖动。")
+        tip.setWordWrap(True)
+        tip.setStyleSheet("color:#666; font-size:11px;")
+        layout.addWidget(tip)
 
     def _build_basic(self) -> None:
         box, layout = self._group("试卷基本信息")

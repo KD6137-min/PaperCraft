@@ -52,19 +52,19 @@ def _u(v: float) -> float:
 
 
 def _font(painter: QPainter, pt: float, bold: bool = False, family: str | None = None,
-          heading: bool = False) -> QFont:
+          heading: bool = False, template: bool = False) -> QFont:
     dpi = painter.device().logicalDpiY() or 96.0
     from .fonts import body_families, heading_families, ui_families
     f = QFont(family or _family())
     preview = _PREVIEW_MODE
     if family:
         f.setFamilies([family])
-    elif preview:
-        f.setFamilies(ui_families())   # 屏幕预览用无衬线字体，避免小字号衬线发糊发黑
+    elif preview and not template:
+        f.setFamilies(ui_families())   # 普通文字预览用屏幕字体，避免小字号衬线发糊
     else:
         f.setFamilies(heading_families() if heading else body_families())
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
-    if preview and bold:
+    if preview and bold and not template:
         f.setWeight(QFont.Weight.Medium)
     else:
         f.setBold(bold)
@@ -122,8 +122,8 @@ def _text_width_mm(painter: QPainter, text: str, pt: float, bold: bool = False) 
 def _text(painter: QPainter, x: float, cy: float, text: str, pt: float, *,
           bold: bool = False, color: QColor = BLACK, align: str = "left",
           max_width_mm: float | None = None, family: str | None = None,
-          heading: bool = False) -> float:
-    font = _font(painter, pt, bold, family, heading=heading)
+          heading: bool = False, template: bool = False) -> float:
+    font = _font(painter, pt, bold, family, heading=heading, template=template)
     fm = QFontMetricsF(font, painter.device())
     painter.setFont(font)
     painter.setPen(QPen(color))
@@ -220,8 +220,8 @@ def _draw_seal(painter: QPainter, result: LayoutResult, page: PageLayout, spec: 
         for i, label in enumerate(labels):
             cy = top + h * (0.2 + 0.2 * i)
             _vtext(painter, frame.seal_line_x - 11.0, cy, label, 9.5)
-            _line(painter, frame.seal_line_x - 7.0, cy - 9.0,
-                  frame.seal_line_x - 7.0, cy + 9.0, 0.3, LIGHT)
+            _line(painter, frame.seal_line_x - 8.0, cy - 8.0,
+                  frame.seal_line_x - 8.0, cy + 8.0, 0.3, LIGHT)
     # 偶数页没有姓名学号区，只保留密封线与“试卷密封线”文字
 
 
@@ -282,7 +282,8 @@ def _draw_student_id(painter: QPainter, page: PageLayout, spec: PaperSpec) -> No
     for bubble in s.bubbles:
         cx, cy = bubble.center
         _brackets(painter, cx, cy, s.bubble_w_mm, s.bubble_h_mm, GRAY, 0.16)
-        _text(painter, cx, cy, bubble.value, 6.5, align="center", color=DARK)
+        _text(painter, cx, cy, bubble.value, 6.5, align="center", color=DARK,
+              template=True)
     for m in page.markers:
         if m.role in ("student_id_corner_anchor", "student_id_row_anchor"):
             _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
@@ -323,17 +324,17 @@ def _draw_score_table(painter: QPainter, result: LayoutResult, page: PageLayout)
         x = r.x + label_w + col_w * i
         _line(painter, x, r.y, x, r.y + 2 * row_h, 0.3, BLACK)
     _text(painter, r.x + label_w / 2.0, r.y + row_h * 0.5, "题号", 7.5,
-          align="center", bold=True, max_width_mm=label_w - 1)
+          align="center", bold=True, max_width_mm=label_w - 1, template=True)
     _text(painter, r.x + label_w / 2.0, r.y + row_h * 1.5, "分数", 7.5,
-          align="center", bold=True, max_width_mm=label_w - 1)
+          align="center", bold=True, max_width_mm=label_w - 1, template=True)
     _text(painter, r.x + label_w / 2.0, r.y + row_h * 2.5, "阅卷教师签名", 6.6,
-          align="center", bold=False, max_width_mm=label_w - 1)
+          align="center", bold=False, max_width_mm=label_w - 1, template=True)
     for i, header in enumerate(columns):
         cx = r.x + label_w + col_w * (i + 0.5)
         _text(painter, cx, r.y + row_h * 0.5, header, 7.2, align="center",
-              max_width_mm=col_w - 0.6)
+              max_width_mm=col_w - 0.6, template=True)
     _text(painter, x_total + total_w / 2.0, r.y + row_h * 0.5, "总分", 7.5,
-          align="center", bold=True, max_width_mm=total_w - 1)
+          align="center", bold=True, max_width_mm=total_w - 1, template=True)
     # 分数/总分单元格留空，由阅卷教师填写；签名行跨所有题号列合并
     _ = project.total_score
 
@@ -370,7 +371,7 @@ def _draw_objective(painter: QPainter, page: PageLayout, spec: PaperSpec) -> Non
         _line(painter, content_x0, row.rect.bottom, content_x1, row.rect.bottom, 0.3, BLACK)
     for q in page.objective_questions:
         _text(painter, q.number_center[0], q.number_center[1], str(q.minor_number), 7.0,
-              align="center", bold=False)
+              align="center", bold=False, template=True)
         for m in page.markers:
             if m.role == "objective_question_anchor" and m.owner_id == q.question_id:
                 _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
@@ -378,7 +379,8 @@ def _draw_objective(painter: QPainter, page: PageLayout, spec: PaperSpec) -> Non
             cx, cy = bubble.center
             _brackets(painter, cx, cy, spec.objective_bubble_w_mm, spec.objective_bubble_h_mm,
                       GRAY, 0.17)
-            _text(painter, cx, cy, bubble.value, 7.2, align="center", color=DARK)
+            _text(painter, cx, cy, bubble.value, 7.2, align="center", color=DARK,
+                  template=True)
     for row in page.objective_rows:
         for m in page.markers:
             if m.role == "objective_row_anchor" and m.owner_id == row.id:
@@ -404,7 +406,7 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
                 painter.drawImage(QRectF(_u(sr.x), _u(sr.y), _u(sr.w), _u(sr.h)), image)
         text = f"第{b.minor_number}题（{b.score:g}分）"
         w = _text(painter, rect.x + 10.0, rect.y + 4.0, text, 9.5, bold=True,
-                  heading=True)
+                  template=True)
         if q and q.hint:
             _text(painter, rect.x + 10.0 + w + 3.0, rect.y + 4.0, q.hint, 7.0,
                   max_width_mm=rect.w - 20 - w - 3, color=QColor(60, 60, 60))

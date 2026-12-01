@@ -298,3 +298,22 @@ def test_wheel_requires_click_and_cursor_inside(window, qapp) -> None:
     QApplication.sendEvent(spin, event)
     qapp.processEvents()
     assert spin.value() == value  # 即使有焦点，未单击也不调值
+
+
+def test_standard_buttons_are_chinese(qapp) -> None:
+    from PySide6.QtWidgets import QMessageBox
+    box = QMessageBox()
+    box.setStandardButtons(QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
+    texts = {b.text() for b in box.buttons()}
+    assert "保存" in texts
+    assert "取消" in texts
+
+
+def test_quick_actions_exist_and_enable_on_selection(window) -> None:
+    assert window.act_upload_stem.text().startswith("上传题干图片")
+    assert window.act_move_next_page.text().startswith("所选题移到下一页")
+    assert window.act_add_page.text() == "新增一页"
+    q = window.project.subjective_questions[0]
+    window._select_from_panel(q.id)
+    assert window.act_upload_stem.isEnabled()
+    assert window.act_move_next_page.isEnabled()

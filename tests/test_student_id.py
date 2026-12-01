@@ -69,4 +69,6 @@ def test_handwrite_boxes_align_with_top_corner_markers() -> None:
     assert tops
     for rect in s.handwrite_rects:
         assert rect.y == pytest.approx(min(tops))
+        assert rect.w == pytest.approx(rect.h)
+        assert rect.w == pytest.approx(4.6)
     assert s.rect.h == pytest.approx(49.0)

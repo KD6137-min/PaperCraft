@@ -34,8 +34,8 @@ def build_student_id_layout(spec: PaperSpec, *, page_index: int, column: ColumnG
     if handwrite_row:
         for cx in column_centers:
             # 手写框上边与左上角大定位块上边对齐
-            hand_rects.append(Rect(cx - spec.student_bubble_w_mm / 2.0, hand_top,
-                                   spec.student_bubble_w_mm, hand_h - 0.4))
+            side = hand_h - 0.4  # 手写框为正方形，上边与左上黑块上边对齐
+            hand_rects.append(Rect(cx - side / 2.0, hand_top, side, side))
 
     bubbles: list[StudentBubble] = []
     for i, cx in enumerate(column_centers, start=1):

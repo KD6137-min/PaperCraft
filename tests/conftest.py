@@ -15,6 +15,8 @@ def qapp():
     app = QApplication.instance()
     if app is None:
         app = QApplication(["pytest"])
+    from app.i18n import install_translations
+    install_translations(app)
     ensure_fonts()
     yield app
 
