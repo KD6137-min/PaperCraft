@@ -7,7 +7,7 @@ import os
 import re
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QUrl
+from PySide6.QtCore import QSettings, QTimer, Qt, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QImage, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
@@ -48,6 +48,7 @@ class MainWindow(QMainWindow):
         self.stem_session: StemDragSession | None = None
         self.current_page = 1
         self._syncing = False
+        self._initial_fit_done = False
         self._settings_disabled = bool(os.environ.get("JYPAPER_DISABLE_SETTINGS"))
         self.settings = QSettings(ORGANIZATION, APP_KEY)
         self.setWindowTitle(f"{APP_NAME}[*]")
@@ -932,6 +933,12 @@ class MainWindow(QMainWindow):
             return
         self.project = Project.from_dict(state)
         self._relayout(refresh_panel=True)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if not self._initial_fit_done:
+            self._initial_fit_done = True
+            QTimer.singleShot(0, self.view.fit_page)
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key_Escape and self.stem_session is not None:
