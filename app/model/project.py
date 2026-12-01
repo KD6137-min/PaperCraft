@@ -204,6 +204,9 @@ class Project:
                 )
             if not section.option_labels:
                 section.option_labels = list(DEFAULT_OPTION_LABELS[kind])
+            if kind == "judge" and section.option_labels == ["对", "错"]:
+                # 教务处模板：判断题填涂 A=对、B=错
+                section.option_labels = ["A", "B"]
             ordered.append(section)
         self.objective_sections = ordered
         self.student_digits = max(8, min(16, int(self.student_digits)))

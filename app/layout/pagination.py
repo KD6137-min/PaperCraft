@@ -123,9 +123,7 @@ class _Engine:
         score_rect: Rect | None = None
         if self.project.show_score_table:
             score_rect = Rect(inner.x, round(y, 6), inner.w, spec.score_table_height_mm)
-            y = score_rect.bottom
-        note_rect = Rect(inner.x, round(y, 6), inner.w, 5.0)
-        y = note_rect.bottom + 1.0
+            y = score_rect.bottom + spec.block_gap_mm
         title_rect = Rect(inner.x, round(y, 6), inner.w, spec.title_height_mm)
         y = title_rect.bottom + 3.0
         obj_header_rect = Rect(inner.x, round(y, 6), inner.w, spec.objective_header_height_mm)
@@ -133,7 +131,7 @@ class _Engine:
         return HeaderLayout(
             rect=Rect(inner.x, top, inner.w, spec.header_band_height_mm),
             info_rect=info_rect, student=student, score_table_rect=score_rect,
-            note_rect=note_rect, title_rect=title_rect,
+            title_rect=title_rect,
             objective_header_rect=obj_header_rect, rows_start_y=round(y, 6),
         )
 
@@ -374,6 +372,11 @@ class _Engine:
                 top.shared = True
                 top.draggable = True
                 top.drag_kind = "shared"
+                # 共享边界现在属于下一题顶部：定位块从“上题底部”移到“下题内部”
+                for m in markers:
+                    if m.owner_id == top.id:
+                        m.rect = Rect.around(m.rect.cx, round(top.y + 2.75, 6),
+                                             m.rect.w, m.rect.h)
             bottom = make(block.question_id, None, block.rect.bottom,
                           shared=False, draggable=(index == len(blocks) - 1),
                           drag_kind="last_bottom" if index == len(blocks) - 1 else "")

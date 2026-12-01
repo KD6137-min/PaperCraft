@@ -14,18 +14,14 @@ def build_student_id_layout(spec: PaperSpec, *, page_index: int, column: ColumnG
     region_w = digits * spec.student_column_pitch_mm + 2 * spec.student_region_band_mm
     inner = column.inner_rect
     region_x = round(inner.right - region_w, 6)
-    title_h = spec.student_title_h_mm
-    colidx_h = spec.student_column_index_h_mm
     hand_h = spec.student_handwrite_h_mm if handwrite_row else 0.0
     rows_h = 10 * spec.student_row_pitch_mm
-    region_h = title_h + colidx_h + hand_h + rows_h + 5.5
+    region_h = hand_h + rows_h + 4.0
     region = Rect(region_x, header_top, round(region_w, 6), round(region_h, 6))
 
     matrix_x = region_x + spec.student_region_band_mm
     matrix_w = digits * spec.student_column_pitch_mm
-    title_top = header_top
-    colidx_top = title_top + title_h
-    hand_top = colidx_top + colidx_h
+    hand_top = header_top
     rows_top = hand_top + hand_h
     rows_bottom = rows_top + rows_h
 
@@ -37,8 +33,9 @@ def build_student_id_layout(spec: PaperSpec, *, page_index: int, column: ColumnG
     hand_rects: list[Rect] = []
     if handwrite_row:
         for cx in column_centers:
-            hand_rects.append(Rect.around(cx, hand_top + hand_h / 2.0,
-                                          spec.student_bubble_w_mm, hand_h - 0.4))
+            # 手写框上边与左上角大定位块上边对齐
+            hand_rects.append(Rect(cx - spec.student_bubble_w_mm / 2.0, hand_top,
+                                   spec.student_bubble_w_mm, hand_h - 0.4))
 
     bubbles: list[StudentBubble] = []
     for i, cx in enumerate(column_centers, start=1):

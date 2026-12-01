@@ -91,8 +91,10 @@ class PaperView(QGraphicsView):
         self.setDragMode(QGraphicsView.NoDrag)
         self.setTransformationAnchor(QGraphicsView.AnchorViewCenter)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        # 卷面水平方向固定居中，不允许左右平移；只保留垂直翻页与缩放
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
         self._items: list[PageItem] = []
         self._layout: LayoutResult | None = None
         self._zoom = 100
@@ -133,10 +135,9 @@ class PaperView(QGraphicsView):
                 self._scene.addItem(item)
                 self._items.append(item)
                 y += page.frame.height_mm * U + PAGE_GAP_UNITS
-            margin = 300.0
-            self._scene.setSceneRect(QRectF(-margin, -margin,
-                                            layout.project.paper_spec.width_mm * U + 2 * margin,
-                                            y + 2 * margin))
+            margin = 200.0
+            page_w = layout.project.paper_spec.width_mm * U
+            self._scene.setSceneRect(QRectF(0, -margin / 2, page_w, y + margin))
         else:
             for item, page in zip(self._items, layout.pages):
                 item.layout = layout
@@ -201,10 +202,14 @@ class PaperView(QGraphicsView):
         percent = max(MIN_ZOOM, min(MAX_ZOOM, int(percent)))
         if percent == self._zoom:
             return
+        center_y = self.mapToScene(self.viewport().rect().center()).y()
         self._zoom = percent
         scale = BASE_SCALE * percent / 100.0
         self.resetTransform()
         self.scale(scale, scale)
+        if self._layout:
+            page_w = self._layout.project.paper_spec.width_mm * U
+            self.centerOn(page_w / 2.0, center_y)
         self.zoomChanged.emit(percent)
 
     def zoom_in(self) -> None:
@@ -259,7 +264,7 @@ class PaperView(QGraphicsView):
             return
         item = self._items[page_index - 1]
         rect = item.mapToScene(item.boundingRect()).boundingRect()
-        self.centerOn(rect.center())
+        self.centerOn(rect.center().x(), rect.center().y())
 
     # ---------- 交互 ----------
     def _page_at(self, scene_pos: QPointF) -> PageItem | None:
@@ -425,11 +430,16 @@ class PaperView(QGraphicsView):
         super().keyPressEvent(event)
 
     def wheelEvent(self, event) -> None:
+        # 水平滚轮/倾斜滚轮一律忽略，避免卷面左右漂移
         if event.modifiers() & Qt.ControlModifier:
             self.zoom_in() if event.angleDelta().y() > 0 else self.zoom_out()
             event.accept()
             return
-        super().wheelEvent(event)
+        delta = event.angleDelta().y()
+        if delta:
+            bar = self.verticalScrollBar()
+            bar.setValue(bar.value() - delta)
+        event.accept()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

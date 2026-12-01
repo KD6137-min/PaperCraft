@@ -47,7 +47,8 @@ def test_shared_boundary_drag_transfers_height_and_moves_markers() -> None:
     assert new_b.y == pytest.approx(b.y + hi)
     for mid in new_b.marker_ids:
         m = preview.layout.marker_index()[mid]
-        assert m.rect.cy == pytest.approx(new_b.y)
+        expected = new_b.y + 2.75 if new_b.below_question_id else new_b.y - 2.75
+        assert m.rect.cy == pytest.approx(expected)
     blocks = {x.question_id: x for p in preview.layout.pages for x in p.subjective_blocks}
     assert blocks[above].rect.y == pytest.approx(outer_top)
     assert blocks[above].rect.bottom == pytest.approx(b.y + hi)
@@ -141,3 +142,20 @@ def test_too_small_subjective_block_is_rejected() -> None:
     layout = build_layout(project)
     assert any(i.code in {"subjective_min_height", "answer_min_height"}
                for i in layout.errors)
+
+
+def test_boundary_markers_are_inside_question_cells() -> None:
+    project, layout = _default_layout()
+    blocks = {b.question_id: b for p in layout.pages for b in p.subjective_blocks}
+    for page in layout.pages:
+        for b in page.boundaries:
+            for mid in b.marker_ids:
+                m = layout.marker_index()[mid]
+                if b.below_question_id:
+                    block = blocks[b.below_question_id]
+                    assert m.rect.y >= b.y + 1.5 - 1e-6
+                    assert m.rect.bottom <= block.rect.bottom + 1e-6
+                else:
+                    block = blocks[b.above_question_id]
+                    assert m.rect.bottom <= b.y - 1.5 + 1e-6
+                    assert m.rect.y >= block.rect.y - 1e-6

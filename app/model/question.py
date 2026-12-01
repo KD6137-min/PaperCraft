@@ -41,7 +41,7 @@ SUBJECTIVE_TYPE_NAMES = {
 DEFAULT_OPTION_LABELS: dict[str, list[str]] = {
     "single": ["A", "B", "C", "D"],
     "multi": ["A", "B", "C", "D", "E"],
-    "judge": ["对", "错"],
+    "judge": ["A", "B"],
 }
 
 DEFAULT_OBJECTIVE_SCORE = {"single": 2.0, "multi": 3.0, "judge": 2.0}

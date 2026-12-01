@@ -82,7 +82,7 @@ def export_calibration_pdf(path: str | os.PathLike[str], spec: PaperSpec | None 
               Qt.AlignCenter, bold=True, width=100)
         # 黑块样张
         samples = [("5×5 页角", 5, 5), ("4×2.5 边界", 4, 2.5), ("3×1.5 行标", 3, 1.5),
-                   ("1.2×1.6 题锚", 1.2, 1.6), ("4.2×2.5 填涂", 4.2, 2.5)]
+                   ("1.2×1.6 题锚", 1.2, 1.6), ("3.9×2.3 填涂", 3.9, 2.3)]
         bx = 50.0
         _text(painter, bx, 90, "定位黑块样张（应清晰、无断线、无灰度）", 9, bold=True, width=160)
         for i, (label, w, h) in enumerate(samples):

@@ -254,3 +254,13 @@ def test_stem_image_upload_drag_and_clear(window) -> None:
     window._clear_stem(q.id)
     q3 = next(x for x in window.project.subjective_questions if x.id == q.id)
     assert not q3.has_stem_image
+
+
+def test_preview_has_no_horizontal_panning(window) -> None:
+    from PySide6.QtWidgets import QGraphicsView
+    view = window.view
+    assert view.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    assert view.sceneRect().width() == window.project.paper_spec.width_mm * U
+    view.fit_page()
+    center = view.mapToScene(view.viewport().rect().center())
+    assert abs(center.x() - view.sceneRect().width() / 2) < 120

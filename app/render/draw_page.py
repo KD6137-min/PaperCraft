@@ -28,6 +28,7 @@ DEBUG_ORANGE = QColor(230, 130, 0)
 SELECT_BLUE = QColor(30, 110, 230)
 
 _STEM_CACHE: dict[str, QImage] = {}
+_PREVIEW_MODE = False
 
 
 def _stem_image(question) -> QImage | None:
@@ -53,11 +54,20 @@ def _u(v: float) -> float:
 def _font(painter: QPainter, pt: float, bold: bool = False, family: str | None = None,
           heading: bool = False) -> QFont:
     dpi = painter.device().logicalDpiY() or 96.0
-    from .fonts import body_families, heading_families
+    from .fonts import body_families, heading_families, ui_families
     f = QFont(family or _family())
-    f.setFamilies([family] if family else (heading_families() if heading else body_families()))
+    preview = _PREVIEW_MODE
+    if family:
+        f.setFamilies([family])
+    elif preview:
+        f.setFamilies(ui_families())   # 屏幕预览用无衬线字体，避免小字号衬线发糊发黑
+    else:
+        f.setFamilies(heading_families() if heading else body_families())
     f.setPointSizeF(max(0.05, pt * 25.4 * U / dpi))
-    f.setBold(bold)
+    if preview and bold:
+        f.setWeight(QFont.Weight.Medium)
+    else:
+        f.setBold(bold)
     f.setHintingPreference(QFont.PreferNoHinting)
     return f
 
@@ -163,9 +173,9 @@ def _vtext(painter: QPainter, x: float, cy: float, text: str, pt: float,
 
 
 def _brackets(painter: QPainter, cx: float, cy: float, w: float, h: float,
-              color: QColor = GRAY, width_mm: float = 0.18) -> None:
+              color: QColor = GRAY, width_mm: float = 0.15) -> None:
     half = h / 2.0
-    tick = min(0.5, h * 0.22)
+    tick = min(0.4, h * 0.22)
     left = cx - w / 2.0
     right = cx + w / 2.0
     _line(painter, left, cy - half, left, cy + half, width_mm, color)
@@ -202,18 +212,16 @@ def _draw_seal(painter: QPainter, result: LayoutResult, page: PageLayout, spec: 
           0.35, BLACK, dash_mm=(2.0, 2.2))
     seal_text_x = x - 3.2 if frame.seal_side == "left" else x + 3.2
     _vtext(painter, seal_text_x, spec.height_mm / 2.0, "试卷密封线", 7.0)
-    labels = ["学号", "班级", "姓名", "考试日期"]
-    top = frame.frame_rect.y
-    h = frame.frame_rect.h
-    for i, label in enumerate(labels):
-        cy = top + h * (0.2 + 0.2 * i)
-        if frame.seal_side == "left":
-            _vtext(painter, 9.5, cy, label, 7.0)
-            _line(painter, 13.0, cy - 7.0, 13.0, cy + 7.0, 0.2, LIGHT)
-        else:
-            _vtext(painter, spec.width_mm - 9.5, cy, label, 7.0)
-            _line(painter, spec.width_mm - 13.0, cy - 7.0,
-                  spec.width_mm - 13.0, cy + 7.0, 0.2, LIGHT)
+    if frame.seal_side == "left":
+        labels = ["学号", "班级", "姓名", "考试日期"]
+        top = frame.frame_rect.y
+        h = frame.frame_rect.h
+        for i, label in enumerate(labels):
+            cy = top + h * (0.2 + 0.2 * i)
+            _vtext(painter, frame.seal_line_x - 13.0, cy, label, 9.0)
+            _line(painter, frame.seal_line_x - 8.0, cy - 8.0,
+                  frame.seal_line_x - 8.0, cy + 8.0, 0.25, LIGHT)
+    # 偶数页没有姓名学号区，只保留密封线与“试卷密封线”文字
 
 
 def _draw_frame(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
@@ -244,6 +252,14 @@ def _draw_info(painter: QPainter, result: LayoutResult, page: PageLayout) -> Non
         line_len = max(12.0, min(avail, max(shown + 2.0, 26.0)))
         _line(painter, start, y + 1.9, start + line_len, y + 1.9, 0.25, BLACK)
         y += 16.0
+    notes = ["答题请将答案写至对应答题框内，写出框视为答题无效"]
+    if any(sec.kind == "judge" and sec.count for sec in project.objective_sections):
+        notes.append("若有判断题：A 为“对”，B 为“错”")
+    note_y = info.y + 45.0
+    for note in notes:
+        _text(painter, info.x + 1.5, note_y, note, 6.0, color=QColor(40, 40, 40),
+              max_width_mm=info.w - 3.0)
+        note_y += 4.6
 
 
 def _draw_student_id(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
@@ -254,38 +270,24 @@ def _draw_student_id(painter: QPainter, page: PageLayout, spec: PaperSpec) -> No
     r = s.rect
     matrix_x = r.x + spec.student_region_band_mm
     matrix_w = s.digits * spec.student_column_pitch_mm
-    # 标题与列号
-    title_w = matrix_w
-    _text_left_elided(painter, matrix_x, r.y + 2.6, "学号（从左至右）", 5.5,
-                      matrix_w, bold=True)
-    _text(painter, matrix_x + matrix_w - 1.2, r.y + 2.6, "每列涂一个数字", 4.5,
-          align="right", color=GRAY, max_width_mm=matrix_w - 1.2)
-    col_index_top = r.y + spec.student_title_h_mm
-    for i, cx in enumerate(s.column_centers, start=1):
-        _text(painter, cx, col_index_top + spec.student_column_index_h_mm / 2.0,
-              str(i), 4.5, align="center", color=GRAY)
-    hand_top = col_index_top + spec.student_column_index_h_mm
-    # 手写方格
+    hand_h = spec.student_handwrite_h_mm if s.handwrite_row else 0.0
+    hand_top = r.y
+    rows_bottom = hand_top + hand_h + 10 * spec.student_row_pitch_mm
     for rect in s.handwrite_rects:
         _rect(painter, rect.x, rect.y, rect.w, rect.h, 0.2, LIGHT)
-    # 列分隔线
-    rows_top = hand_top + (spec.student_handwrite_h_mm if s.handwrite_row else 0.0)
-    rows_bottom = rows_top + 10 * spec.student_row_pitch_mm
     for i in range(1, s.digits):
         x = matrix_x + i * spec.student_column_pitch_mm
         _line(painter, x, hand_top, x, rows_bottom, 0.12, QColor(205, 205, 205))
-    # 数字填涂格
     for bubble in s.bubbles:
         cx, cy = bubble.center
         _brackets(painter, cx, cy, s.bubble_w_mm, s.bubble_h_mm, GRAY, 0.16)
         _text(painter, cx, cy, bubble.value, 6.2, align="center", color=DARK)
-    # 四角与行标记
     for m in page.markers:
         if m.role in ("student_id_corner_anchor", "student_id_row_anchor"):
             _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
-    note_y = r.bottom - 2.6
-    _text(painter, matrix_x + matrix_w / 2.0, note_y,
-          "请用2B铅笔填涂，修改时擦干净", 4.5, align="center", color=GRAY, max_width_mm=matrix_w)
+    _text(painter, matrix_x + matrix_w / 2.0, r.bottom - 2.6,
+          "请用2B铅笔填涂，修改时擦干净", 4.5, align="center", color=GRAY,
+          max_width_mm=matrix_w)
 
 
 def _draw_score_table(painter: QPainter, result: LayoutResult, page: PageLayout) -> None:
@@ -344,9 +346,7 @@ def _draw_course_header(painter: QPainter, result: LayoutResult, page: PageLayou
     title = course_title(project)
     _text(painter, h.title_rect.cx, h.title_rect.cy, title, 12.0, bold=True, align="center",
           max_width_mm=h.title_rect.w - 4, heading=True)
-    _text(painter, h.note_rect.cx, h.note_rect.cy,
-          "答题请将答案写至对应答题框内，写出框视为答题无效", 6.0,
-          align="center", color=QColor(70, 70, 70), max_width_mm=h.note_rect.w - 4)
+
 
 
 def _draw_section_headers(painter: QPainter, page: PageLayout) -> None:
@@ -389,8 +389,10 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
     project = result.project
     by_id = {q.id: q for q in project.subjective_questions}
     for bound in page.boundaries:
-        _line(painter, bound.x1, bound.y, bound.x2, bound.y,
-              spec.subjective_line_width_mm, BLACK)
+        # 只在相邻两题之间画分隔线；栏顶/栏底/大题题头处使用外框，不重复画线
+        if bound.above_question_id and bound.below_question_id:
+            _line(painter, bound.x1, bound.y, bound.x2, bound.y,
+                  spec.subjective_line_width_mm, BLACK)
     for b in page.subjective_blocks:
         rect = b.rect
         q = by_id.get(b.question_id)
@@ -478,6 +480,9 @@ def draw_page(painter: QPainter, result: LayoutResult, page: PageLayout, *,
               preview: bool = False) -> None:
     """绘制一页。调用方负责将 painter 缩放到 0.1 mm 单位。"""
     spec = result.project.paper_spec
+    global _PREVIEW_MODE
+    previous = _PREVIEW_MODE
+    _PREVIEW_MODE = preview
     painter.save()
     try:
         _draw_page_body(painter, result, page, debug=debug, selected_ids=selected_ids,
@@ -485,6 +490,7 @@ def draw_page(painter: QPainter, result: LayoutResult, page: PageLayout, *,
                         preview=preview)
     finally:
         painter.restore()
+        _PREVIEW_MODE = previous
 
 
 def _draw_page_body(painter: QPainter, result: LayoutResult, page: PageLayout, *,

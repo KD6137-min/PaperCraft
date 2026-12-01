@@ -51,15 +51,15 @@ def test_capacity_100_first_page_left_column() -> None:
     rows = [r for r in page.objective_rows if r.column_id == left.column_id]
     assert len(rows) == 5
     assert all(abs(r.rect.w - 153.4) < 1e-6 for r in rows)
-    assert rows[0].rect.y == 122.0
-    assert rows[-1].rect.bottom == 237.0
+    assert rows[0].rect.y == 118.0
+    assert rows[-1].rect.bottom == 233.0
     assert layout.counts["objective_bubbles"] == 400
     assert layout.counts["objective_question_anchors"] == 200
     assert layout.counts["objective_row_anchors"] == 60
     for q in page.objective_questions:
         for bubble in q.bubbles:
-            assert abs(bubble.rect.w - 4.2) < 1e-6
-            assert abs(bubble.rect.h - 2.5) < 1e-6
+            assert abs(bubble.rect.w - 3.9) < 1e-6
+            assert abs(bubble.rect.h - 2.3) < 1e-6
     # 右栏保持空闲，主观题可以接入
     assert not [b for b in page.subjective_blocks if b.column_id == left.column_id]
     # 学号矩阵与评分表保留且不重叠
@@ -145,7 +145,7 @@ def test_mixed_objective_types_keep_own_rows_and_global_numbering() -> None:
     assert nums == list(range(1, 8))
     # 判断题选项为 对/错
     judge = [q for p in layout.pages for q in p.objective_questions if q.kind == "judge"]
-    assert {b.value for q in judge for b in q.bubbles} == {"对", "错"}
+    assert {b.value for q in judge for b in q.bubbles} == {"A", "B"}
     # 每排高度按选项数计算：23 + 4*(k-4)
     assert [round(r.rect.h, 3) for r in rows] == [23.0, 27.0, 15.0]
 
@@ -157,7 +157,7 @@ def test_score_table_hidden_reclaims_vertical_space() -> None:
     assert not layout.errors, [i.message for i in layout.errors]
     page = layout.pages[0]
     assert page.header.score_table_rect is None
-    assert page.objective_rows[0].rect.y == 103.0
+    assert page.objective_rows[0].rect.y == 97.0
     assert len([q for q in page.objective_questions if q.column_id.endswith("-L")]) == 100
 
 

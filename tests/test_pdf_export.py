@@ -148,3 +148,35 @@ def test_export_only_pdf(tmp_path: Path, qapp) -> None:
     assert bundle.manifest_path is None
     assert bundle.pdf.path.exists()
     assert not (tmp_path / "only.layout.json").exists()
+
+
+def test_even_page_has_no_name_student_area(tmp_path: Path, qapp) -> None:
+    layout = build_layout(Project.default())
+    bundle = export_pdf_only(layout, tmp_path / "no_name_even.pdf", allow_warnings=True)
+    doc = fitz.open(bundle.pdf.path)
+    try:
+        even_text = doc[1].get_text()
+        assert "姓名" not in even_text
+        assert "班级" not in even_text
+        odd_text = doc[0].get_text()
+        assert "姓名" in odd_text and "班级" in odd_text
+    finally:
+        doc.close()
+
+
+def test_judge_reminder_and_ab_options(tmp_path: Path, qapp) -> None:
+    project = Project.default()
+    project.set_objective_count("judge", 3)
+    project.target_total_score = project.total_score
+    project.touch()
+    layout = build_layout(project)
+    assert not layout.errors, [i.message for i in layout.errors]
+    judge = [q for p in layout.pages for q in p.objective_questions if q.kind == "judge"]
+    assert judge and all({b.value for b in q.bubbles} == {"A", "B"} for q in judge)
+    bundle = export_pdf_only(layout, tmp_path / "judge.pdf", allow_warnings=True)
+    doc = fitz.open(bundle.pdf.path)
+    try:
+        assert "若有判断题" in doc[0].get_text()
+        assert "A 为“对”" in doc[0].get_text()
+    finally:
+        doc.close()

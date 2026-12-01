@@ -7,8 +7,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "73b8e45fcdfc12c9e67e4487e9bfc001bda0006ae3e496cf47d105b55f6eccb5",
-      "pdf_sha256": "1089413a03205038254a96dc417bdeee0531b570da99721d8122b1d6c6a3c080",
+      "layout_hash": "fb6dcdba51a2a372e871b8653c077ace27067a748d7216795a11a2e3c2c8b83a",
+      "pdf_sha256": "258651da43fa3c01402aaaae80f0f7a979afd65290a250d7e6f947bf4746f3a5",
       "counts": {
         "page_count": 2,
         "objective_questions": 20,
@@ -30,7 +30,7 @@
       "alignment_max_residual_mm": 0.054,
       "warnings": [],
       "scan_simulation_ok": true,
-      "scan_simulation_max_residual_mm": 0.0322
+      "scan_simulation_max_residual_mm": 0.0257
     },
     {
       "example": "容量验收_100题",
@@ -39,8 +39,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "d176824e80f7aea0c67e73085052e6cc3b082bc7e811940be9506fcd7619ffc0",
-      "pdf_sha256": "f7cf9382de925e278ae24106bb719d80dd54b5d26765a4d2f8c9195384d1b31f",
+      "layout_hash": "a07c6ceca35af18e9caa2a30f746c2a5e7b8694507188f8982480a5648f5c291",
+      "pdf_sha256": "4a345cd4d857965c8fbf3bca5ce11dd230ed86aab989d477515f1976e08d7693",
       "counts": {
         "page_count": 1,
         "objective_questions": 100,
@@ -59,10 +59,10 @@
         "total_score": 100.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0538,
+      "alignment_max_residual_mm": 0.0479,
       "warnings": [],
       "scan_simulation_ok": true,
-      "scan_simulation_max_residual_mm": 0.0335
+      "scan_simulation_max_residual_mm": 0.0357
     },
     {
       "example": "100题混合_客观加计算",
@@ -71,8 +71,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "a4f10288d961d9d4f47f31c8bea57b392e0c8de0992de823a95b4f6e53222ea0",
-      "pdf_sha256": "9ff1e436684904de74dedf242acac1fc0eb79a8d5b7dfbd83a9caca2b92db131",
+      "layout_hash": "502c39aa070413d517169b8b754a41f71e5f30c298210210c6b1afc9b2f59601",
+      "pdf_sha256": "a29d00b6b90a4f306b29190bf322491094d2b0836c3155ed11ff240b8c9ea988",
       "counts": {
         "page_count": 1,
         "objective_questions": 100,
@@ -91,7 +91,7 @@
         "total_score": 150.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0538,
+      "alignment_max_residual_mm": 0.0562,
       "warnings": []
     },
     {
@@ -101,8 +101,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "42980ecc1a7d734e02701080e4c7b03a4fa3696460bf305ab8a933154a062eaa",
-      "pdf_sha256": "aa2f0d01de418f5c972590ee52382fe6b74b53c4ae5ccd99651be74d79956229",
+      "layout_hash": "87944165455c34898ccf55f33332b93ea7d1c7b6f535590d508b15e67175affe",
+      "pdf_sha256": "5db3fe15c490a044a4f5a61c3c40251361e9805108c6fd135dfea41af2696620",
       "counts": {
         "page_count": 1,
         "objective_questions": 0,
@@ -121,10 +121,10 @@
         "total_score": 100.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0572,
+      "alignment_max_residual_mm": 0.054,
       "warnings": [],
       "scan_simulation_ok": true,
-      "scan_simulation_max_residual_mm": 0.0218
+      "scan_simulation_max_residual_mm": 0.0144
     },
     {
       "example": "分页与空白页示例",
@@ -133,8 +133,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "e31d35b8088cdd9688f70ba63bd6e239575f3b13a90dd59147263eea2fafbfd8",
-      "pdf_sha256": "260c267267e1598faff5d79e301b1395d97bafdac446cee6c73180ffd17fe6e5",
+      "layout_hash": "14d5f57b4523c850020eac3c417d05a5648ed9fb6095e3b8b0d65e96e0a039d3",
+      "pdf_sha256": "dcedf717488e60a73fc8cc8026f267d81573a1a163928c42875d81b107ec4525",
       "counts": {
         "page_count": 3,
         "objective_questions": 0,
@@ -153,7 +153,7 @@
         "total_score": 60.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.052,
+      "alignment_max_residual_mm": 0.0558,
       "warnings": []
     },
     {
@@ -163,8 +163,8 @@
         364.0,
         257.0
       ],
-      "layout_hash": "6a90b34657b9d4f57bf48c8f0d7f944ec499f04ce8f2239d9297604a9b636f76",
-      "pdf_sha256": "da62f63f88f05ad6f5a2b4aadcfa986da1fcff37b5c5f065eb6933883676417a",
+      "layout_hash": "8638b8021856f281166a6c9af3d2e9f4d8706d32d086e1782b9bb26b2e0521b6",
+      "pdf_sha256": "d332b5f3846b464bfd3a4c0c8e0731ca1e2bb88685a13d5b69df1b482941018e",
       "counts": {
         "page_count": 1,
         "objective_questions": 0,
@@ -183,7 +183,7 @@
         "total_score": 100.0
       },
       "alignment_ok": true,
-      "alignment_max_residual_mm": 0.0543,
+      "alignment_max_residual_mm": 0.0558,
       "warnings": []
     }
   ],

@@ -28,8 +28,8 @@ def test_student_id_matrix_counts_and_bounds(digits: int) -> None:
     values = {(b.digit_index, b.value) for b in s.bubbles}
     assert len(values) == digits * 10
     for bubble in s.bubbles:
-        assert abs(bubble.rect.w - 4.0) < 1e-6
-        assert abs(bubble.rect.h - 2.5) < 1e-6
+        assert abs(bubble.rect.w - 3.7) < 1e-6
+        assert abs(bubble.rect.h - 2.3) < 1e-6
         assert s.rect.contains_point(*bubble.center)
     left = [m for m in page.markers if m.role == "student_id_row_anchor" and m.side == "left"]
     right = [m for m in page.markers if m.role == "student_id_row_anchor" and m.side == "right"]
@@ -57,3 +57,16 @@ def test_student_id_matrix_width_formula() -> None:
         s = layout.pages[0].header.student
         expected = digits * 5.5 + 2 * 5.0
         assert abs(s.rect.w - expected) < 1e-6
+
+
+def test_handwrite_boxes_align_with_top_corner_markers() -> None:
+    project = Project.capacity_example(100)
+    layout = build_layout(project)
+    page = layout.pages[0]
+    s = page.header.student
+    tops = [m.rect.y for m in page.markers
+            if m.role == "student_id_corner_anchor" and m.rect.y < s.rect.y + 5]
+    assert tops
+    for rect in s.handwrite_rects:
+        assert rect.y == pytest.approx(min(tops))
+    assert s.rect.h == pytest.approx(49.0)

@@ -326,9 +326,10 @@ class _Validator:
                         self.add("error", "boundary_marker_missing",
                                  f"边界 {b.id} 的标记 {mid} 不存在。", page.page_index)
                         continue
-                    if abs(m.rect.cy - b.y) > TOL:
+                    expected_y = (b.y + 2.75) if b.below_question_id else (b.y - 2.75)
+                    if abs(m.rect.cy - expected_y) > TOL:
                         self.add("error", "boundary_marker_y",
-                                 f"边界 {b.id} 的标记 {mid} 与分隔线 y 不一致。", page.page_index)
+                                 f"边界 {b.id} 的标记 {mid} 未放在题目框内部。", page.page_index)
                     if m.owner_type != "boundary" or m.owner_id != b.id:
                         self.add("error", "boundary_marker_owner",
                                  f"边界 {b.id} 的标记 {mid} owner 错误。", page.page_index)
@@ -471,11 +472,6 @@ class _Validator:
                 if bound.x1 < col.rect.x - TOL or bound.x2 > col.rect.right + TOL:
                     self.add("error", "boundary_x",
                              f"分隔线 {bound.id} 横向超出栏。", page.page_index)
-                for mid in bound.marker_ids:
-                    m = next((x for x in page.markers if x.id == mid), None)
-                    if m and m.rect.intersects(Rect(bound.x1, bound.y, bound.x2 - bound.x1, 0.01)):
-                        self.add("error", "boundary_marker_touches_line",
-                                 f"分隔线 {bound.id} 的端点与黑块接触。", page.page_index)
             # 头部与客观题不重叠
             if page.header:
                 h = page.header
@@ -495,7 +491,7 @@ class _Validator:
                         self.add("error", "header_width", "首页头部元素超出栏宽。", page.page_index)
                 frame = page.frame.frame_rect
                 for name, r in (("信息区", h.info_rect), ("学号区", h.student.rect),
-                                ("评分表", h.score_table_rect), ("答题提示", h.note_rect),
+                                ("评分表", h.score_table_rect),
                                 ("课程标题", h.title_rect),
                                 ("客观题题头", h.objective_header_rect)):
                     if r is None:

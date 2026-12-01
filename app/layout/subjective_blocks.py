@@ -20,13 +20,20 @@ def build_boundary(spec: PaperSpec, *, page_index: int, column: ColumnGeom, y: f
                    above_qid: str | None, below_qid: str | None,
                    shared: bool, draggable: bool, drag_kind: str) -> tuple[BoundaryLayout, list[Marker]]:
     bid = boundary_id_for(above_qid, below_qid)
-    x1 = round(column.rect.x + spec.subjective_side_band_mm, 6)
-    x2 = round(column.rect.right - spec.subjective_side_band_mm, 6)
+    # 上下边框贯穿整栏；位于栏顶/栏底或大题题头处的边界不额外画线，
+    # 由页框/分栏线或大题题头承担外边框；定位黑块仍保留在框内。
+    x1 = round(column.rect.x, 6)
+    x2 = round(column.rect.right, 6)
     markers: list[Marker] = []
     ids: list[str] = []
+    # 定位黑块放在题目框内部：位于边界线下方（下题顶部）或上方（上题底部），
+    # 与边界线保持 1.5 mm 净距，避免与整栏边框线粘连。
+    half_h = spec.subjective_boundary_marker_h_mm / 2.0
+    marker_y = (y + 1.5 + half_h) if below_qid else (y - 1.5 - half_h)
     for side, cx in (("left", column.rect.x + 3.5), ("right", column.rect.right - 3.5)):
         mid = f"{bid}-{'L' if side == 'left' else 'R'}"
-        rect = Rect.around(round(cx, 6), y, spec.subjective_boundary_marker_w_mm,
+        rect = Rect.around(round(cx, 6), round(marker_y, 6),
+                           spec.subjective_boundary_marker_w_mm,
                            spec.subjective_boundary_marker_h_mm)
         markers.append(Marker(
             id=mid, role="subjective_boundary_anchor", rect=rect, page_index=page_index,

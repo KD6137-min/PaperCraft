@@ -49,8 +49,8 @@ class PaperSpec:
     objective_group_size: int = 5
     objective_group_gap_mm: float = 1.8
     objective_side_band_mm: float = 6.0
-    objective_bubble_w_mm: float = 4.2
-    objective_bubble_h_mm: float = 2.5
+    objective_bubble_w_mm: float = 3.9
+    objective_bubble_h_mm: float = 2.3
     objective_option_pitch_mm: float = 4.0
     objective_row_height_4opt_mm: float = 23.0
     objective_number_center_y_mm: float = 4.6
@@ -76,8 +76,8 @@ class PaperSpec:
     student_region_band_mm: float = 5.0
     student_column_pitch_mm: float = 5.5
     student_row_pitch_mm: float = 4.0
-    student_bubble_w_mm: float = 4.0
-    student_bubble_h_mm: float = 2.5
+    student_bubble_w_mm: float = 3.7
+    student_bubble_h_mm: float = 2.3
     student_handwrite_h_mm: float = 5.0
     student_title_h_mm: float = 5.5
     student_column_index_h_mm: float = 2.0

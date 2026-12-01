@@ -316,7 +316,6 @@ class HeaderLayout:
     info_rect: Rect
     student: StudentIdLayout
     score_table_rect: Rect | None
-    note_rect: Rect
     title_rect: Rect
     objective_header_rect: Rect
     rows_start_y: float
