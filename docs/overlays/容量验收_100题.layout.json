@@ -18,8 +18,8 @@
     "blank_pages": 0
   },
   "layout_revision": 1,
-  "layout_hash": "a07c6ceca35af18e9caa2a30f746c2a5e7b8694507188f8982480a5648f5c291",
-  "pdf_sha256": "4a345cd4d857965c8fbf3bca5ce11dd230ed86aab989d477515f1976e08d7693",
+  "layout_hash": "e3f4359f013a72ea6ca6f23e0be47fef76ff93488f61da7afe60daa181e7416d",
+  "pdf_sha256": "e88932d03a8423f8c694baaf87251821734afc074f9af3636a55ab9c91ffa509",
   "pdf_file_name": "容量验收_100题.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -80,7 +80,7 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0,
+        "line_x": 28.0,
         "region": {
           "x": 0.0,
           "y": 14.0,

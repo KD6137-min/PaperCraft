@@ -18,8 +18,8 @@
     "blank_pages": 0
   },
   "layout_revision": 1,
-  "layout_hash": "8638b8021856f281166a6c9af3d2e9f4d8706d32d086e1782b9bb26b2e0521b6",
-  "pdf_sha256": "d332b5f3846b464bfd3a4c0c8e0731ca1e2bb88685a13d5b69df1b482941018e",
+  "layout_hash": "c5d43c39447e7d29a26b58d29ac64d9c096a7ff566727280e26e06663adf611b",
+  "pdf_sha256": "6c24510c2a7b53aab2616ecce3084bf99405d0cc89127ea8968b504a388ac300",
   "pdf_file_name": "题干图片示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -87,7 +87,7 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0,
+        "line_x": 28.0,
         "region": {
           "x": 0.0,
           "y": 14.0,

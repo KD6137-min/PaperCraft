@@ -264,3 +264,20 @@ def test_preview_has_no_horizontal_panning(window) -> None:
     view.fit_page()
     center = view.mapToScene(view.viewport().rect().center())
     assert abs(center.x() - view.sceneRect().width() / 2) < 120
+
+
+def test_wheel_on_unfocused_spinbox_scrolls_panel_not_value(window, qapp) -> None:
+    from PySide6.QtCore import QPoint, QPointF
+    from PySide6.QtGui import QWheelEvent
+    spin = window.panel.duration_spin
+    spin.clearFocus()
+    value = spin.value()
+    window.panel.verticalScrollBar().setValue(80)
+    scroll_before = window.panel.verticalScrollBar().value()
+    event = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, -120),
+                        Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+    from PySide6.QtWidgets import QApplication
+    QApplication.sendEvent(spin, event)
+    qapp.processEvents()
+    assert spin.value() == value
+    assert window.panel.verticalScrollBar().value() != scroll_before

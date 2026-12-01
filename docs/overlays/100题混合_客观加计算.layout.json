@@ -18,8 +18,8 @@
     "blank_pages": 0
   },
   "layout_revision": 1,
-  "layout_hash": "502c39aa070413d517169b8b754a41f71e5f30c298210210c6b1afc9b2f59601",
-  "pdf_sha256": "a29d00b6b90a4f306b29190bf322491094d2b0836c3155ed11ff240b8c9ea988",
+  "layout_hash": "10a737f4fee1b46ca1523b3de1602908ee0221a378a6b02879ecd64543a8aa89",
+  "pdf_sha256": "be626de767c0ab888e21514436bbcd292011c03063278c566d459d8771f11ac8",
   "pdf_file_name": "100题混合_客观加计算.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -87,7 +87,7 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0,
+        "line_x": 28.0,
         "region": {
           "x": 0.0,
           "y": 14.0,

@@ -173,7 +173,7 @@ def page_frame(spec: PaperSpec, page_index: int, extra_height_mm: float = 0.0) -
         ColumnGeom(f"p{page_index}-L", page_index, "L", left),
         ColumnGeom(f"p{page_index}-R", page_index, "R", right),
     )
-    seal_x = (frame.x - 6.0) if odd else (frame.right + 6.0)
+    seal_x = (frame.x - 8.0) if odd else (frame.right + 8.0)
     return PageFrame(
         page_index=page_index,
         width_mm=spec.width_mm,

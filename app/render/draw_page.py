@@ -197,7 +197,7 @@ def _draw_title_footer(painter: QPainter, result: LayoutResult, page: PageLayout
     project = result.project
     spec = page.frame
     center_x = spec.frame_rect.cx
-    _text(painter, center_x, 8.6, project.school_name, 10.5, bold=True, align="center",
+    _text(painter, center_x, 8.6, project.school_name, 11.0, bold=True, align="center",
           max_width_mm=spec.frame_rect.w - 10)
     _text(painter, center_x, spec.height_mm - 5.6, page.footer_text, 7.0, align="center",
           max_width_mm=spec.frame_rect.w - 20)
@@ -208,19 +208,20 @@ def _draw_seal(painter: QPainter, result: LayoutResult, page: PageLayout, spec: 
         return
     frame = page.frame
     x = frame.seal_line_x
-    _line(painter, x, frame.frame_rect.y + 6, x, frame.frame_rect.bottom - 6,
-          0.35, BLACK, dash_mm=(2.0, 2.2))
-    seal_text_x = x - 3.2 if frame.seal_side == "left" else x + 3.2
-    _vtext(painter, seal_text_x, spec.height_mm / 2.0, "试卷密封线", 7.0)
+    # 模板密封线几乎贯穿整张纸高度
+    _line(painter, x, 3.5, x, spec.height_mm - 3.5,
+          0.55, BLACK, dash_mm=(3.2, 2.1))
+    seal_text_x = x - 3.6 if frame.seal_side == "left" else x + 3.6
+    _vtext(painter, seal_text_x, spec.height_mm / 2.0, "试卷密封线", 8.0)
     if frame.seal_side == "left":
         labels = ["学号", "班级", "姓名", "考试日期"]
         top = frame.frame_rect.y
         h = frame.frame_rect.h
         for i, label in enumerate(labels):
             cy = top + h * (0.2 + 0.2 * i)
-            _vtext(painter, frame.seal_line_x - 13.0, cy, label, 9.0)
-            _line(painter, frame.seal_line_x - 8.0, cy - 8.0,
-                  frame.seal_line_x - 8.0, cy + 8.0, 0.25, LIGHT)
+            _vtext(painter, frame.seal_line_x - 11.0, cy, label, 9.5)
+            _line(painter, frame.seal_line_x - 7.0, cy - 9.0,
+                  frame.seal_line_x - 7.0, cy + 9.0, 0.3, LIGHT)
     # 偶数页没有姓名学号区，只保留密封线与“试卷密封线”文字
 
 
@@ -244,11 +245,11 @@ def _draw_info(painter: QPainter, result: LayoutResult, page: PageLayout) -> Non
     ]
     y = info.y + 6.5
     for label, value in lines:
-        _text(painter, info.x + 1.5, y, label, 8.5, bold=True)
-        lw = _text_width_mm(painter, label, 8.5, True)
+        _text(painter, info.x + 1.5, y, label, 9.2, bold=True)
+        lw = _text_width_mm(painter, label, 9.2, True)
         start = info.x + 1.5 + lw
         avail = info.right - 1.5 - start
-        shown = _text(painter, start, y, value, 8.5, max_width_mm=max(2.0, avail))
+        shown = _text(painter, start, y, value, 9.2, max_width_mm=max(2.0, avail))
         line_len = max(12.0, min(avail, max(shown + 2.0, 26.0)))
         _line(painter, start, y + 1.9, start + line_len, y + 1.9, 0.25, BLACK)
         y += 16.0
@@ -257,7 +258,7 @@ def _draw_info(painter: QPainter, result: LayoutResult, page: PageLayout) -> Non
         notes.append("若有判断题：A 为“对”，B 为“错”")
     note_y = info.y + 45.0
     for note in notes:
-        _text(painter, info.x + 1.5, note_y, note, 6.0, color=QColor(40, 40, 40),
+        _text(painter, info.x + 1.5, note_y, note, 6.2, color=QColor(40, 40, 40),
               max_width_mm=info.w - 3.0)
         note_y += 4.6
 
@@ -281,7 +282,7 @@ def _draw_student_id(painter: QPainter, page: PageLayout, spec: PaperSpec) -> No
     for bubble in s.bubbles:
         cx, cy = bubble.center
         _brackets(painter, cx, cy, s.bubble_w_mm, s.bubble_h_mm, GRAY, 0.16)
-        _text(painter, cx, cy, bubble.value, 6.2, align="center", color=DARK)
+        _text(painter, cx, cy, bubble.value, 6.5, align="center", color=DARK)
     for m in page.markers:
         if m.role in ("student_id_corner_anchor", "student_id_row_anchor"):
             _fill(painter, m.rect.x, m.rect.y, m.rect.w, m.rect.h, BLACK)
@@ -321,17 +322,17 @@ def _draw_score_table(painter: QPainter, result: LayoutResult, page: PageLayout)
     for i in range(1, n):
         x = r.x + label_w + col_w * i
         _line(painter, x, r.y, x, r.y + 2 * row_h, 0.3, BLACK)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 0.5, "题号", 7.2,
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 0.5, "题号", 7.5,
           align="center", bold=True, max_width_mm=label_w - 1)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 1.5, "分数", 7.2,
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 1.5, "分数", 7.5,
           align="center", bold=True, max_width_mm=label_w - 1)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 2.5, "阅卷教师签名", 6.3,
+    _text(painter, r.x + label_w / 2.0, r.y + row_h * 2.5, "阅卷教师签名", 6.6,
           align="center", bold=False, max_width_mm=label_w - 1)
     for i, header in enumerate(columns):
         cx = r.x + label_w + col_w * (i + 0.5)
-        _text(painter, cx, r.y + row_h * 0.5, header, 6.8, align="center",
+        _text(painter, cx, r.y + row_h * 0.5, header, 7.2, align="center",
               max_width_mm=col_w - 0.6)
-    _text(painter, x_total + total_w / 2.0, r.y + row_h * 0.5, "总分", 7.2,
+    _text(painter, x_total + total_w / 2.0, r.y + row_h * 0.5, "总分", 7.5,
           align="center", bold=True, max_width_mm=total_w - 1)
     # 分数/总分单元格留空，由阅卷教师填写；签名行跨所有题号列合并
     _ = project.total_score
@@ -352,7 +353,7 @@ def _draw_course_header(painter: QPainter, result: LayoutResult, page: PageLayou
 def _draw_section_headers(painter: QPainter, page: PageLayout) -> None:
     for header in page.section_headers:
         r = header.rect
-        _text(painter, r.x + 2.0, r.cy, header.text, 8.2, bold=True,
+        _text(painter, r.x + 2.0, r.cy, header.text, 9.0, bold=True,
               max_width_mm=r.w - 4.0, heading=True)
         if header.note:
             _text(painter, r.right - 2.0, r.cy, header.note, 6.2,
@@ -402,7 +403,7 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
                 sr = b.stem_image_rect
                 painter.drawImage(QRectF(_u(sr.x), _u(sr.y), _u(sr.w), _u(sr.h)), image)
         text = f"第{b.minor_number}题（{b.score:g}分）"
-        w = _text(painter, rect.x + 10.0, rect.y + 4.0, text, 9.0, bold=True,
+        w = _text(painter, rect.x + 10.0, rect.y + 4.0, text, 9.5, bold=True,
                   heading=True)
         if q and q.hint:
             _text(painter, rect.x + 10.0 + w + 3.0, rect.y + 4.0, q.hint, 7.0,

@@ -18,8 +18,8 @@
     "blank_pages": 0
   },
   "layout_revision": 1,
-  "layout_hash": "fb6dcdba51a2a372e871b8653c077ace27067a748d7216795a11a2e3c2c8b83a",
-  "pdf_sha256": "258651da43fa3c01402aaaae80f0f7a979afd65290a250d7e6f947bf4746f3a5",
+  "layout_hash": "7f119e8a80f9b38702eae593768c31720dcdcda5576a440a2cfea5fd04230deb",
+  "pdf_sha256": "a769d1f95c1b84a4943ed095ad67b3dd70733717886c114e70603133b17dca8c",
   "pdf_file_name": "信号与系统_A卷.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 2,
@@ -94,7 +94,7 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0,
+        "line_x": 28.0,
         "region": {
           "x": 0.0,
           "y": 14.0,
@@ -6211,7 +6211,7 @@
       },
       "seal": {
         "side": "right",
-        "line_x": 334.0,
+        "line_x": 336.0,
         "region": {
           "x": 328.0,
           "y": 14.0,

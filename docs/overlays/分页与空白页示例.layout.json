@@ -18,8 +18,8 @@
     "blank_pages": 1
   },
   "layout_revision": 1,
-  "layout_hash": "14d5f57b4523c850020eac3c417d05a5648ed9fb6095e3b8b0d65e96e0a039d3",
-  "pdf_sha256": "dcedf717488e60a73fc8cc8026f267d81573a1a163928c42875d81b107ec4525",
+  "layout_hash": "ed7f2cf7d01337a5c127351b2dd4379a2471e9f0090f84442acc0ea8b9303b55",
+  "pdf_sha256": "66338950931a3cb00e8c9b73a2f93e544954a9669a4abf6566562850fdb92d29",
   "pdf_file_name": "分页与空白页示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 3,
@@ -80,7 +80,7 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0,
+        "line_x": 28.0,
         "region": {
           "x": 0.0,
           "y": 14.0,
@@ -2965,7 +2965,7 @@
       },
       "seal": {
         "side": "right",
-        "line_x": 334.0,
+        "line_x": 336.0,
         "region": {
           "x": 328.0,
           "y": 14.0,
@@ -3496,7 +3496,7 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0,
+        "line_x": 28.0,
         "region": {
           "x": 0.0,
           "y": 14.0,

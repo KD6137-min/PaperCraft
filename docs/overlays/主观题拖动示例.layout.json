@@ -18,8 +18,8 @@
     "blank_pages": 0
   },
   "layout_revision": 1,
-  "layout_hash": "87944165455c34898ccf55f33332b93ea7d1c7b6f535590d508b15e67175affe",
-  "pdf_sha256": "5db3fe15c490a044a4f5a61c3c40251361e9805108c6fd135dfea41af2696620",
+  "layout_hash": "c7a3cce85503d365f46d28956d014c7c481af23e09d76efc32c026320c27daf5",
+  "pdf_sha256": "ec759087d7bca385630568931bc9025213ee8ec175fbebb3a705f1200d070cf5",
   "pdf_file_name": "主观题拖动示例.pdf",
   "coordinate_system": "page_top_left_mm",
   "page_count": 1,
@@ -80,7 +80,7 @@
       },
       "seal": {
         "side": "left",
-        "line_x": 30.0,
+        "line_x": 28.0,
         "region": {
           "x": 0.0,
           "y": 14.0,
