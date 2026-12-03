@@ -121,7 +121,8 @@ def main():
         assert js("Array.from(document.querySelectorAll('.action-card [data-qfield]')).map(e=>e.dataset.qfield).join(',')") == "score,hint"
         assert js("!document.querySelector('.action-card').textContent.includes('题高')")
         assert js("document.querySelector('[data-qfield=hint]').getBoundingClientRect().height > 0")
-        assert js("(() => {const score=document.querySelector('.card-heading [data-qfield=score]').getBoundingClientRect(),close=document.querySelector('.close-card').getBoundingClientRect();return score.right <= close.left && Math.abs((score.top+score.bottom-close.top-close.bottom)/2)<1})()")
+        assert js("!document.querySelector('.close-card,[data-card-label],[data-action=up],[data-action=down]')")
+        assert js("(() => {const score=document.querySelector('.card-score').getBoundingClientRect(),prev=document.querySelector('.nav-prev').getBoundingClientRect(),left=document.querySelector('.nav-left').getBoundingClientRect();return score.right <= prev.left && Math.abs(score.top-prev.top)<1 && Math.abs(score.left-left.left)<1})()")
         assert js("document.querySelector('.upload-button span').textContent") == "上传题图"
         assert js("document.querySelector('.upload-button').title") == "上传题图"
         assert js("document.querySelector('.upload-button').getAttribute('aria-label')") == "上传题图"
@@ -245,12 +246,13 @@ def main():
         assert js("document.querySelectorAll('.hit-block[data-continuation]').length") == 1
         click('.hit-block[data-continuation]', 10, 10)
         assert js("document.querySelectorAll('.hit-block.selected').length") == 2
-        assert js("document.querySelector('[data-card-label]').textContent.startsWith('三.4')")
+        assert js("document.querySelector('[data-card-number]').textContent.startsWith('三.4')")
         assert_question_card()
         assert js("(() => {const a=document.querySelector('[data-action=prev]').getBoundingClientRect(),b=document.querySelector('[data-action=image]').getBoundingClientRect(),c=document.querySelector('[data-action=next]').getBoundingClientRect(),d=document.querySelector('[data-action=delete]').getBoundingClientRect();return b.left>a.left && Math.abs(b.top-a.top)<1 && d.left>c.left && Math.abs(d.top-c.top)<1})()")
         assert js("!document.querySelector('[data-action=extend],.extend-button')")
         screenshot('menu-actions.png')
-        click('.close-card')
+        QTest.keyClick(view.focusProxy(), Qt.Key_Escape)
+        assert js("!document.querySelector('.action-card')")
         sidebar_before=js("document.querySelector('.sidebar').getBoundingClientRect().width")
         page_before=js("document.querySelector('.paper-page').getBoundingClientRect().width")
         pos=point("#sidebarResize")
@@ -287,7 +289,7 @@ def main():
         rows = json.loads(js("JSON.stringify(Array.from(document.querySelectorAll('.question-row')).map(e => ({id:e.dataset.select,text:e.getAttribute('aria-label')})))"))
         qid = next(row["id"] for row in rows if row["text"].startswith("三.4"))
         open_question_menu(qid)
-        assert js("document.querySelectorAll('.remote-pad button svg').length") == 8
+        assert js("document.querySelectorAll('.remote-pad button svg').length") == 6
         choose(f'[data-question-score="{qid}"]', '20.5')
         assert js("document.querySelector('[data-qfield=score]').value") == '20.5'
         choose('[data-qfield=score]', '21.5')
@@ -296,12 +298,6 @@ def main():
         assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
         assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
         screenshot('question-popup.png')
-        click('.action-card [data-action="up"]')
-        wait_render()
-        assert js(f"document.querySelector('.question-row[data-select=\"{qid}\"]').getAttribute('aria-label').startsWith('三.3')")
-        click('.action-card [data-action="down"]')
-        wait_render()
-        assert js(f"document.querySelector('.question-row[data-select=\"{qid}\"]').getAttribute('aria-label').startsWith('三.4')")
         image = QImage(500, 160, QImage.Format_RGB32)
         image.fill(QColor("#d4f0df"))
         painter = QPainter(image)
@@ -397,7 +393,8 @@ def main():
         wait_for(lambda: js("!!document.querySelector('.image-hit')"), 're-upload after removal')
         open_question_menu(qid)
         assert js("!!document.querySelector('.remove-image-button')")
-        click('.close-card')
+        QTest.keyClick(view.focusProxy(), Qt.Key_Escape)
+        assert js("!document.querySelector('.action-card')")
         assert js("document.querySelectorAll('.question-row').length") == 10
         width=js("document.querySelector('.paper-page').clientWidth")
         zoom_top=js("document.querySelector('.zoom-controls').getBoundingClientRect().top")
@@ -482,9 +479,8 @@ def main():
         assert js("document.querySelectorAll('.question-row')[2].getAttribute('aria-label').startsWith('四.1')")
         assert js("!document.querySelector('.action-card')")
         open_question_menu(js("document.querySelector('.question-row.active').dataset.select"))
-        assert js("document.querySelector('.action-card [data-card-label]').textContent.startsWith('三.1')")
-        assert js("getComputedStyle(document.querySelector('.swap-down')).gridRowStart") == "3"
-        assert js("!document.querySelector('.card-heading').textContent.includes('布局调整')")
+        assert js("document.querySelector('.action-card [data-card-number]').textContent.startsWith('三.1')")
+        assert_question_card()
         click('.delete-button')
         click('[data-action=delete-confirm]')
         wait_render()

@@ -1,6 +1,6 @@
 "use strict";
 import {addTiledPage, removeTiledQuestion, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
-import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
+import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
 const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",other:"其他"};
@@ -284,7 +284,7 @@ function bindQuestionSorting() {
 function renderQuestionEditor() {
   const q = selectedQuestion(); const el = $("#questionEditor");
   if (!q || !el) return;
-  const score = $(".card-heading [data-qfield=score]");
+  const score = $(".action-card [data-qfield=score]");
   if (score && score !== document.activeElement) score.value = q.score;
   const imageActions = $(".image-actions");
   if (imageActions) imageActions.innerHTML = q.stem_image?.data
@@ -321,13 +321,11 @@ function showActionCard(id, point = null) {
   const card = document.createElement("div"); card.className = "action-card";
   card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "题目布局调整");
   const button = (action, symbol, label, title, extra="") => `<button class="remote-button ${extra}" data-action="${action}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${label}</span></button>`;
-  card.innerHTML = `<div class="card-heading"><div><strong data-card-label></strong></div><label class="card-score">分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" aria-label="本题分值"></label><button class="close-card" data-action="close" title="收起菜单" aria-label="收起菜单">${icon("close")}</button></div>
-    <div class="image-actions"></div>
-    <div class="remote-pad" aria-label="题目位置">
-      ${button("up","swap-up","交换上一题","与本大题上一题交换位置","swap swap-up")}
+  card.innerHTML = `<div class="image-actions"></div>
+    <div class="remote-pad" aria-label="题目位置和分值">
+      <label class="card-score">分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" aria-label="本题分值"></label>
       ${button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
       ${button("image","image","上传题图","上传题图","nav-upload upload-button")}
-      ${button("down","swap-down","交换下一题","与本大题下一题交换位置","swap swap-down")}
       ${button("left","left","左栏","移到左栏","nav-left")}
       <div class="remote-center"><strong data-card-number></strong></div>
       ${button("right","right","右栏","移到右栏","nav-right")}
@@ -354,13 +352,11 @@ function updateMenuButtons() {
   if (!card) return;
   if (!q || menuState?.id !== q.id) { closeActionCard(); return; }
   const number = displayNumbers()[q.id];
-  card.querySelector("[data-card-label]").textContent = `${number} · ${kinds[q.kind]}`;
   card.querySelector("[data-card-number]").textContent = number;
   const block = currentBlock(), ready = renderedRevision === project.revision && !!block;
-  for (const action of ["up","down","prev","next","left","right","image"]) {
+  for (const action of ["prev","next","left","right","image"]) {
     const button = card.querySelector(`[data-action="${action}"]`);
     let disabled = !ready;
-    if(action==="up" || action==="down") disabled ||= !adjacentQuestion(project,q.id,action==="up"?-1:1);
     if(["prev","next","left","right"].includes(action) && project.web_tiling && q.kind==="fill") disabled=true;
     if(action==="prev") disabled ||= block?.page_index === 1;
     if(action==="next") disabled ||= block?.page_index >= 30;
@@ -905,14 +901,7 @@ function performAction(action) {
     notify("题图已删除，题目、分值和提示已保留。");
     return;
   }
-  if (action === "up" || action === "down") {
-    if (!geometryReady()) return;
-    try {
-      if (swapQuestion(project,allBlocks(),q.id,action==="up"?-1:1)) {
-        renderQuestionList(); markChanged(); notify(action==="up"?"已与上一题交换位置。":"已与下一题交换位置。");
-      }
-    } catch(error) { notify(error.message); }
-  }
+
 }
 
 async function exportPdf(allowWarnings = false, snapshot = structuredClone(project)) {
@@ -992,7 +981,7 @@ function bindEvents() {
         row.setAttribute("aria-label", label); row.title = `${label}；拖动排序`;
         row.querySelector(".question-select").setAttribute("aria-label", `选中${label}`);
         if (menuState?.id === q.id) {
-          const popupScore = $(".card-heading [data-qfield=score]");
+          const popupScore = $(".action-card [data-qfield=score]");
           if (popupScore) popupScore.value = score;
         }
         markChanged();
