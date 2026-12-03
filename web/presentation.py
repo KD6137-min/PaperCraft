@@ -182,6 +182,16 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page) -> None:
                   if getattr(b, "continuation_page_index", 0) == page.page_index):
         continuation = getattr(block, "continuation_rect", None)
         if continuation:
+            painter.save()
+            try:
+                painter.setClipRect(QRectF(continuation.x * U, continuation.y * U,
+                                          continuation.w * U, continuation.h * U))
+                _text(painter, continuation.x + 4,
+                      continuation.y + min(4, continuation.h / 2), "（续答区）",
+                      min(8, continuation.h * 2), color=DARK,
+                      max_width_mm=max(1, continuation.w - 8))
+            finally:
+                painter.restore()
             if block.kind == "fill":
                 _line(painter, continuation.x + 24, continuation.bottom - 2.2,
                       continuation.right - 12, continuation.bottom - 2.2, 0.35, BLACK)

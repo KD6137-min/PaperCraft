@@ -248,7 +248,7 @@ function bindQuestionSorting() {
       return {element:row, id:(after ? group.questions.at(-1) : group.questions[0]).id, after};
     }
     const chip = event.target.closest("[data-select]");
-    if (chip) return {element:chip, id:chip.dataset.select, after:event.clientX > chip.getBoundingClientRect().left + chip.offsetWidth / 2};
+    if (chip) return {element:chip, id:chip.dataset.select, after:event.clientY > chip.getBoundingClientRect().top + chip.offsetHeight / 2};
     const atStart = !!event.target.closest("[data-major-start]");
     return {element:row, id:(atStart ? group.questions[0] : group.questions.at(-1)).id, after:!atStart};
   };
@@ -404,6 +404,8 @@ function drawPages(result) {
       const continuation=document.createElement("div"); continuation.className="hit-block";
       continuation.dataset.id=block.question_id; continuation.dataset.page=layout.page_index;
       continuation.dataset.continuation="true";
+      continuation.title="（续答区）";
+      continuation.setAttribute("aria-label",`${displayNumbers()[block.question_id]}（续答区）`);
       continuation.style.cssText=rectStyle(block.continuation.question_rect,layout.width_mm,layout.height_mm);
       continuation.addEventListener("click",event=>{event.stopPropagation(); selectQuestion(block.question_id,true,{x:event.clientX,y:event.clientY});});
       page.append(continuation);

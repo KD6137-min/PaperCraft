@@ -822,3 +822,36 @@ def test_web_new_default_title_does_not_rewrite_teacher_content():
         assert WebProject.from_dict(data).school_name == title
     del data["school_name"]
     assert WebProject.from_dict(data).school_name == DEFAULT_SCHOOL_NAME
+
+@pytest.mark.parametrize("start_column, crosses_page", [("L", False), ("R", True)])
+def test_web_continuation_labels_are_printed_inside_only_continued_regions(qapp, start_column, crosses_page):
+    from web.model import WebProject
+    from web.layout import build_layout as build_web_layout
+    from web.presentation import web_pdf_bytes
+
+    project = WebProject.default()
+    project.subjective_questions = project.subjective_questions[5:7]
+    first, following = project.subjective_questions
+    first.height_mm, following.height_mm = 100, 50
+    first.slot_page, first.slot_column = 1, start_column
+    following.slot_page, following.slot_column = 2, "L"
+    project.continuation_settings[first.id] = {
+        "primary_height_mm": 50, "continuation_height_mm": 50, "pin_to_bottom": False,
+    }
+    layout = build_web_layout(project)
+    assert not layout.errors
+    first_block = layout.question_layout(first.id)
+    assert first_block.continuation_rect is not None
+    assert (first_block.continuation_page_index != first_block.page_index) is crosses_page
+    before = [page.to_dict() for page in layout.pages]
+    continuations = [block for page in layout.pages for block in page.subjective_blocks
+                     if block.continuation_rect is not None]
+    mm = 72 / 25.4
+    with fitz.open(stream=web_pdf_bytes(layout), filetype="pdf") as pdf:
+        assert sum(len(page.search_for("（续答区）")) for page in pdf) == len(continuations)
+        for block in continuations:
+            rect = block.continuation_rect
+            allowed = fitz.Rect(rect.x*mm, rect.y*mm, rect.right*mm, rect.bottom*mm)
+            found = pdf[block.continuation_page_index-1].search_for("（续答区）")
+            assert sum(label in allowed for label in found) == 1
+    assert [page.to_dict() for page in layout.pages] == before
