@@ -463,7 +463,7 @@ function addTiledHandles(page,layout,result) {
   const questions=project.subjective_questions;
   const blocks=result.pages.flatMap(item=>item.layout.subjective_blocks);
   const seen=new Map();
-  const add=(block,part,nextId,y,kind)=>{
+  const add=(block,part,nextId,y,kind,boundaryY=y)=>{
     const column=(part.page_index-1)*2+(part.column_id.endsWith('-R')?1:0);
     const key=`${column}:${y.toFixed(4)}:${nextId}`;
     if(seen.has(key)) {
@@ -483,7 +483,7 @@ function addTiledHandles(page,layout,result) {
     handle.style.cssText=`left:${(rect.x+7)/layout.width_mm*100}%;width:${(rect.w-14)/layout.width_mm*100}%;top:${visualY/layout.height_mm*100}%`;
     if(block.kind==='fill'){handle.classList.add('fill-boundary');handle.dataset.owner=block.question_id;}
     handle.title=nextId?'拖动分界线分配相邻题目的空间':'拖动下沿收回末尾续答空间';
-    handle.addEventListener('pointerdown',event=>startTiledDrag(event,handle,page,layout,selectedId===nextId?selectedId:block.question_id,nextId,column,y));
+    handle.addEventListener('pointerdown',event=>startTiledDrag(event,handle,page,layout,selectedId===nextId?selectedId:block.question_id,nextId,column,boundaryY,y-boundaryY));
     handle.addEventListener('click',event=>event.stopPropagation());
     page.append(handle);
   };
@@ -493,7 +493,9 @@ function addTiledHandles(page,layout,result) {
     if(primary.page_index===layout.page_index) {
       if(i>0) {
         const start=project.web_tiling.starts[block.question_id];
-        add(block,primary,block.question_id,start.y,'top');
+        // The visible question starts below its section heading. Drag this edge,
+        // while moving the logical boundary and heading together.
+        add(block,primary,block.question_id,primary.question_rect.y,'top',start.y);
       }
       add(block,primary,next?.id || null,block.question_rect.y+block.question_rect.h,'bottom');
     }
@@ -545,7 +547,7 @@ function startBlankDrag(event,element,page,block,slot,layout) {
   element.addEventListener('pointermove',update);element.addEventListener('pointerup',finish);element.addEventListener('pointercancel',cancel);
 }
 
-function startTiledDrag(event,handle,page,layout,id,nextId,column,startY) {
+function startTiledDrag(event,handle,page,layout,id,nextId,column,startY,visualOffset=0) {
   if(event.button!==0 || cancelDrag || !geometryReady()) return;
   event.preventDefault(); event.stopPropagation(); selectQuestion(id);
   const originalY=event.clientY;
@@ -565,7 +567,7 @@ function startTiledDrag(event,handle,page,layout,id,nextId,column,startY) {
       change=fillBoundaryChange(project,allBlocks(),nextId,raw) || tiledDragPosition(project,nextId,column,raw);
       const geometry=project.web_tiling.columns[column];
       snapped=change.y===geometry.top?geometry.top:change.y===geometry.bottom?geometry.bottom:null;
-      guide.style.top=`${change.y/layout.height_mm*100}%`;
+      guide.style.top=`${Math.min(change.y+visualOffset,geometry.bottom-1.5)/layout.height_mm*100}%`;
       label.textContent=change.label;
     } catch(error) {change=null; label.textContent=error.message;}
   };

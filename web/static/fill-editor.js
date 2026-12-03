@@ -119,8 +119,10 @@ export function fillBoundaryChange(project,blocks,nextId,rawY) {
     if(following?.column_id===b.column_id && following.page_index===b.page_index)
       extra=Math.max(0,following.question_rect.h-project.web_tiling.minimums[list[end].id]);
   }
-  const y=Math.max(original-(a.question_rect.h-minA),Math.min(original+b.question_rect.h-minB+extra,rawY));
-  return {y,delta:y-original,before:before.id,after:after.id,position:{...start,y},label:'调整相邻题目空间 · 保留最小高度'};
+  const lower=original-(a.question_rect.h-minA),upper=original+b.question_rect.h-minB+extra;
+  const y=Math.max(lower,Math.min(upper,rawY));
+  const label=rawY<lower?'已达到前题的最小高度':rawY>upper?'已达到后题的最小高度':'调整相邻题目空间 · 保留最小高度';
+  return {y,delta:y-original,before:before.id,after:after.id,position:{...start,y},label};
 }
 export function applyFillBoundary(project,blocks,change) {
   const list=project.subjective_questions;

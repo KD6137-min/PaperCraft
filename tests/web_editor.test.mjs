@@ -428,3 +428,20 @@ test('cancelling a break with excess trailing blanks fits the selected blank fir
   assert.ok(q.fill_blanks.slice(0,5).reduce((sum,b)=>sum+b.width_mm+b.gap_mm,16)<=84.001);
   assert.equal(q.fill_blanks[5].width_mm,20);
 });
+test('first non-fill top respects fill minimum but can move down and back up',()=>{
+  const p={subjective_questions:[{id:'f',kind:'fill'},{id:'s',kind:'short'}],web_tiling:{
+    starts:{s:{page:1,side:'R',y:101}},minimums:{f:14,s:37}}};
+  const blocks=new Map([
+    ['f',{page_index:1,column_id:'p1-R',question_rect:{y:87,h:14}}],
+    ['s',{page_index:1,column_id:'p1-R',question_rect:{y:110,h:132}}],
+  ]);
+  const stopped=fillBoundaryChange(p,blocks,'s',80);
+  assert.equal(stopped.y,101);assert.match(stopped.label,/前题的最小高度/);
+  const down=fillBoundaryChange(p,blocks,'s',113);
+  assert.equal(down.delta,12);applyFillBoundary(p,blocks,down);
+  assert.equal(p.web_tiling.starts.s.y,113);assert.equal(p.subjective_questions[0].fill_height_mm,26);
+  blocks.get('f').question_rect.h=26;blocks.get('s').question_rect={y:122,h:120};
+  const up=fillBoundaryChange(p,blocks,'s',101);
+  assert.equal(up.delta,-12);applyFillBoundary(p,blocks,up);
+  assert.equal(p.web_tiling.starts.s.y,101);assert.equal(p.subjective_questions[0].fill_height_mm,14);
+});

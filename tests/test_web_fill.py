@@ -210,3 +210,26 @@ def test_old_fill_image_kept_and_lines_stay_below_image(qapp):
     assert b['fill_slots'][0]['y']>b['stem_image_rect']['y']+b['stem_image_rect']['h']
     with fitz.open(stream=export_project_pdf(r['project'],True),filetype='pdf') as pdf:
         assert pdf[0].get_images()
+@pytest.mark.parametrize('delta', [0.123456789, 12.123456789, 12.063829787])
+def test_first_nonfill_top_drag_accepts_fractional_screen_coordinates(qapp, delta):
+    r=sample();qid=r['project']['subjective_questions'][5]['id']
+    old=blocks(r)[qid]['question_rect']['y']
+    start=r['project']['web_tiling']['starts'][qid]['y']
+    r=edit(r,'height',id=qid,value=start+delta)
+    assert blocks(r)[qid]['question_rect']['y']==pytest.approx(old+delta,abs=.00001)
+    r=edit(r,'height',id=qid,value=start)
+    assert blocks(r)[qid]['question_rect']['y']==pytest.approx(old,abs=.00001)
+
+
+@pytest.mark.parametrize('overlap,expected', [(0.000001,False), (0.1,True)])
+def test_section_heading_overlap_tolerates_only_rounding_noise(qapp, overlap, expected):
+    from dataclasses import replace
+    from app.layout.validation import validate_layout
+    layout=build_layout(parse_project(sample()['project']))
+    page=layout.pages[0]
+    previous=next(b for b in reversed(page.subjective_blocks) if b.kind=='fill')
+    heading=next(h for h in page.section_headers if h.major_index==3)
+    # Move just the heading onto the previous fill block's bottom edge.
+    heading.rect=replace(heading.rect,y=previous.rect.bottom-overlap)
+    validate_layout(layout)
+    assert any(i.code=='section_header_overlap' for i in layout.issues)==expected

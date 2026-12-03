@@ -582,6 +582,18 @@ def main():
         click('#newProject');wait_render()
         ids=js("Array.from(document.querySelectorAll('.question-row')).slice(5).map(e=>e.dataset.select)")
         first,second,third,fourth=ids
+        # A section heading must not displace the first short question's top hit area.
+        click(f'.question-row[data-select="{first}"]')
+        top_first=f'.start-edge-hit[data-start="{first}"]'
+        assert js(f"(() => {{const b=document.querySelector('.hit-block[data-id=\"{first}\"]').getBoundingClientRect();const h=document.elementFromPoint(b.x+b.width/2,b.y);return h?.matches('.start-edge-hit[data-start=\"{first}\"]');}})()"), 'visible top edge must be draggable, not the section heading'
+        def first_top():
+            return js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{first}\"]').style.top)")
+        original_top=first_top()
+        drag_mm(top_first,12,cancel=True);assert first_top()==original_top
+        drag_mm(top_first,12);assert first_top()>original_top+2
+        drag_mm(top_first,-12);assert abs(first_top()-original_top)<.1
+        # Default fill rows are already at minimum height, so upward travel must stop.
+        drag_mm(top_first,-30);assert abs(first_top()-original_top)<.1
         lower=f'.tiled-boundary-hit[data-above="{second}"][data-below="{third}"]'
         drag_mm(lower,-70,cancel=True)
         assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{third}\"]').style.left)>40")
