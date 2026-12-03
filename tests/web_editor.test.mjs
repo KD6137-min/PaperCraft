@@ -292,3 +292,59 @@ test("inline score parsing preserves decimal and zero scores and clamps bounds",
   assert.equal(normalizeQuestionScore("1001"), 1000);
   for (const value of ["", " ", "abc", "Infinity", NaN]) assert.throws(() => normalizeQuestionScore(value), /有效分值/);
 });
+
+import {moveTiledQuestion,addTiledPage,tiledDragPosition,applyTiledBoundary,insertTiledQuestion} from '../web/static/tiled-editor.js';
+function tiledFixture() {
+  return {subjective_questions:['a','b','c','d'].map(id=>({id,kind:'short',hint:''})),
+    web_tiling:{version:1,starts:{a:{page:1,side:'R',y:22},b:{page:2,side:'L',y:22},c:{page:2,side:'R',y:22},d:{page:3,side:'L',y:22}},
+      end:{page:3,side:'R',y:242},minimums:{a:37,b:37,c:37,d:37},headers:{a:9,b:0,c:0,d:0},
+      columns:Array.from({length:60},(_,i)=>({page:Math.floor(i/2)+1,side:i%2?'R':'L',top:22,bottom:242}))}};
+}
+test('tiled move splits the target column and removes the old terminal page',()=>{
+  const p=tiledFixture();moveTiledQuestion(p,'d','prev');
+  assert.deepEqual(p.web_tiling.starts.d,{page:2,side:'R',y:132});
+  assert.deepEqual(p.web_tiling.end,{page:2,side:'R',y:242});
+  assert.deepEqual(p.web_tiling.starts.b,{page:2,side:'L',y:22});
+});
+test('tiled move to right leaves earlier boundary continuous and shares with next question',()=>{
+  const p=tiledFixture();moveTiledQuestion(p,'b','right');
+  assert.deepEqual(p.web_tiling.starts.b,{page:2,side:'R',y:22});
+  assert.deepEqual(p.web_tiling.starts.c,{page:2,side:'R',y:132});
+  assert.deepEqual(p.web_tiling.starts.a,{page:1,side:'R',y:22});
+});
+test('nine millimetres cannot become a question start, and image size expands the snap zone',()=>{
+  const p=tiledFixture();
+  assert.deepEqual(tiledDragPosition(p,'c',2,233).position,{page:2,side:'R',y:22});
+  p.subjective_questions[2].stem_image={data:'image',rect:[12,10,50,100]};
+  assert.deepEqual(tiledDragPosition(p,'c',2,170).position,{page:2,side:'R',y:22});
+  assert.deepEqual(tiledDragPosition(p,'c',2,120).position,{page:2,side:'L',y:120});
+});
+test('an impossible tiled move is atomic and never clips the image',()=>{
+  const p=tiledFixture();p.subjective_questions[3].stem_image={data:'image',rect:[12,10,50,150]};
+  const before=structuredClone(p);
+  assert.throws(()=>moveTiledQuestion(p,'d','prev'),/空间不足/);
+  assert.deepEqual(p,before);
+});
+test('terminal continuation retracts to previous column instead of preserving a thin tail',()=>{
+  const p=tiledFixture();addTiledPage(p);
+  const change=tiledDragPosition(p,null,7,31);
+  applyTiledBoundary(p,null,change.position);
+  assert.deepEqual(p.web_tiling.end,{page:4,side:'L',y:242});
+  applyTiledBoundary(p,null,tiledDragPosition(p,null,6,31).position);
+  assert.deepEqual(p.web_tiling.end,{page:3,side:'R',y:242});
+});
+test('last question cannot be dragged out of existence',()=>{
+  const p=tiledFixture();
+  assert.deepEqual(tiledDragPosition(p,null,4,22).position,{page:3,side:'L',y:59});
+});
+test('first question cannot move away and leave an unowned leading page',()=>{
+  const p=tiledFixture(),before=structuredClone(p);
+  assert.throws(()=>moveTiledQuestion(p,'a','next'),/没有可接管/);
+  assert.deepEqual(p,before);
+});
+test('a new question splits only the added workspace',()=>{
+  const p=tiledFixture();addTiledPage(p);
+  insertTiledQuestion(p,'d',{id:'e',kind:'short',hint:''});
+  assert.deepEqual(p.web_tiling.starts.e,{page:4,side:'R',y:22});
+  assert.deepEqual(p.web_tiling.starts.d,{page:3,side:'L',y:22});
+});

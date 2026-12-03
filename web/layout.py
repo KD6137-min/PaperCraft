@@ -15,6 +15,7 @@ from web.spec import WEB_SEAL_LINE_INSET_MM
 
 @dataclass
 class WebSubjectiveBlock(SubjectiveBlockLayout):
+    continuations: list[dict] = field(default_factory=list)
     continuation_rect: Rect | None = None
     continuation_page_index: int = 0
     continuation_column_id: str = ""
@@ -32,6 +33,8 @@ class WebSubjectiveBlock(SubjectiveBlockLayout):
                 "answer_roi": self.continuation_answer_roi.to_dict(),
                 "marker_ids": list(self.continuation_marker_ids),
             }
+        if self.continuations:
+            data["continuations"] = self.continuations
         return data
 
 
@@ -336,12 +339,18 @@ class WebEngine(_Engine):
 
 
 def build_layout(project, *, validate=True):
-    result = WebEngine(project).build()
+    if getattr(project, "web_tiling", None) is not None:
+        from web.tiling import TiledEngine
+        result = TiledEngine(project).build()
+    else:
+        result = WebEngine(project).build()
     if validate:
         validate_layout(result)
         continuation_only = {block.continuation_page_index
                              for page in result.pages for block in page.subjective_blocks
                              if block.continuation_page_index}
+        continuation_only.update(part["page_index"] for page in result.pages
+                                 for block in page.subjective_blocks for part in block.continuations)
         result.issues = [issue for issue in result.issues
                          if not (issue.page_index in continuation_only and
                                  issue.code in {"empty_page", "unused_page"})]

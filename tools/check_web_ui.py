@@ -539,268 +539,95 @@ def main():
         assert js("document.querySelector('.major-number').dataset.majorStart") == groups[1]
         screenshot('compact-sidebar.png')
 
-        # Four.1 can move back to a previous page whose preceding question is
-        # already in its right column. A full target page must keep the original.
-        for too_tall in (False, True):
-            fixture=Project.default().to_dict()
-            fixture['subjective_questions']=[fixture['subjective_questions'][i] for i in (0,5,6)]
-            fixture['subjective_questions'][1]['height_mm']=160 if too_tall else 47
-            last=fixture['subjective_questions'][-1]
-            last['kind']='short'; last['height_mm']=180 if too_tall else 45
-            for question in fixture['subjective_questions']:
-                question['slot_page']=1; question['slot_column']='R'
-            last['slot_page']=2; last['slot_column']='L'
-            fixture_path=OUTPUT/'previous-page.jypaper'
-            fixture_path.write_text(json.dumps(fixture),encoding='utf-8')
-            page.chosen_file=str(fixture_path)
-            click('#openProject'); wait_render()
-            moving_id=last['id']
-            assert js(f"document.querySelector('.hit-block[data-id=\"{moving_id}\"]').dataset.page") == "2"
-            open_question_menu(moving_id)
-            assert js("document.querySelector('[data-card-label]').textContent.startsWith('四.1')")
-            click('.action-card [data-action=prev]'); wait_render()
-            assert js(f"document.querySelector('.hit-block[data-id=\"{moving_id}\"]').dataset.page") == ("2" if too_tall else "1")
-            if too_tall:
-                assert js("document.querySelector('#toast').textContent.includes('空间不足')")
-                download_count=len(downloads)
-                click('#saveProject')
-                wait_for(lambda:len(downloads)>download_count and downloads[-1][0].isFinished(),'failed move keeps saved anchor')
-                unchanged=json.loads(downloads[-1][1].read_text(encoding='utf-8'))
-                assert unchanged['subjective_questions'][-1]['slot_page']==2
-                assert unchanged['subjective_questions'][-1]['slot_column']=='L'
-        fixture=Project.default().to_dict()
-        for index, question in enumerate(fixture['subjective_questions']):
-            question['slot_page']=1 if index<=5 else 2
-            question['slot_column']='R' if index<=5 else 'L'
-        tall=fixture['subjective_questions'][6]
-        tall['height_mm']=116
-        fixture_path=OUTPUT/'tall-previous-page.jypaper'
-        fixture_path.write_text(json.dumps(fixture),encoding='utf-8')
-        page.chosen_file=str(fixture_path)
-        click('#openProject'); wait_render()
-        assert js(f"document.querySelector('.hit-block[data-id=\"{tall['id']}\"]').dataset.page") == '2'
-        open_question_menu(tall['id'])
-        click('.action-card [data-action=prev]'); wait_render()
-        assert js(f"document.querySelector('.hit-block[data-id=\"{tall['id']}\"]:not([data-continuation])').dataset.page") == '1'
-        assert js(f"document.querySelector('.hit-block[data-id=\"{tall['id']}\"][data-continuation]').dataset.page") == '2'
-        click(f'.hit-block[data-id="{tall["id"]}"][data-continuation]',10,10)
-        assert js(f"document.querySelectorAll('.hit-block[data-id=\"{tall['id']}\"].selected').length") == 2
-        download_count=len(downloads)
-        click('#saveProject')
-        wait_for(lambda:len(downloads)>download_count and downloads[-1][0].isFinished(),'split question project saved')
-        saved=json.loads(downloads[-1][1].read_text(encoding='utf-8'))
-        saved_tall=next(q for q in saved['subjective_questions'] if q['id']==tall['id'])
-        assert saved_tall['height_mm']==116 and saved_tall['slot_page']==1
-        assert saved_tall['web_continuation']['primary_height_mm']==50
-        continuation=f'.hit-block[data-id="{tall["id"]}"][data-continuation]'
-        assert js(f"document.querySelector({json.dumps(continuation)}).title") == '（续第2题）'
-        assert js(f"document.querySelector({json.dumps(continuation)}).getAttribute('aria-label').endsWith('（续第2题）')")
-        continuation_handle=f'.continuation-end-hit[data-continuation-id="{tall["id"]}"]'
-        before_continuation=js(f"document.querySelector({json.dumps(continuation)}).getBoundingClientRect().height")
-        pos=point(continuation_handle)
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,-20),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,-20))
-        wait_render()
-        assert js(f"document.querySelector({json.dumps(continuation)}).getBoundingClientRect().height")<before_continuation
-        following_id=fixture['subjective_questions'][7]['id']
-        following_selector=f'.hit-block[data-id="{following_id}"]:not([data-continuation])'
-        following_top=js(f"parseFloat(document.querySelector({json.dumps(following_selector)}).style.top)")
-        pos=point(continuation_handle)
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,35),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,35))
-        wait_render()
-        assert js(f"parseFloat(document.querySelector({json.dumps(following_selector)}).style.top)")>following_top
-        click('#exportPdf')
-        wait_for(lambda:len(downloads)>download_count+1 and downloads[-1][0].isFinished(),'split question PDF downloaded')
-        import fitz
-        with fitz.open(downloads[-1][1]) as pdf:
-            assert len(pdf)==2
-            assert sum(page.get_text().count('第2题（15分）') for page in pdf)==1
-        fixture=Project.default().to_dict()
-        fixture['subjective_questions']=fixture['subjective_questions'][5:8]
-        fixture['layout_options']['fill_last_block']=False
-        for question in fixture['subjective_questions']:
-            question['height_mm']=60; question['slot_page']=1; question['slot_column']='R'
-        fixture_path=OUTPUT/'boundary-drag.jypaper'
-        fixture_path.write_text(json.dumps(fixture),encoding='utf-8')
-        page.chosen_file=str(fixture_path)
-        click('#openProject'); wait_render()
-        a,b,c=[q['id'] for q in fixture['subjective_questions']]
-        def block_height(qid):
-            return js(f"document.querySelector('.hit-block[data-id=\"{qid}\"]').getBoundingClientRect().height")
-        def block_top(qid):
-            return js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{qid}\"]').style.top)")
-        assert js("getComputedStyle(document.querySelector('.hit-block')).cursor") == 'default'
-        click(f'.hit-block[data-id="{a}"]',5,8)
-        assert js("getComputedStyle(document.querySelector('.action-card button')).cursor") == 'pointer'
-        click('.close-card')
-        handle=f'.boundary-hit[data-above="{a}"][data-below="{b}"]'
-        pos=point(handle)
-        QTest.mouseMove(view.focusProxy(),pos)
-        assert js(f"getComputedStyle(document.elementFromPoint({pos.x()},{pos.y()})).cursor") == 'ns-resize'
-        before_a,before_b=block_height(a),block_height(b)
-        before_b_top=block_top(b)
-        scroll_before=js("[document.querySelector('#canvasScroll').scrollLeft,document.querySelector('#canvasScroll').scrollTop]")
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        wait_for(lambda:js("!!document.querySelector('.boundary-guide')"),'boundary guide on pointer down',3)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,20),100)
-        assert js("!!document.querySelector('.boundary-guide')"), js(f"({{hit:document.elementFromPoint({pos.x()},{pos.y()})?.outerHTML,toast:document.querySelector('#toast').textContent,errors:{json.dumps(page.errors)}}})")
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,20))
-        wait_render()
-        assert block_height(a)>before_a and block_height(b)==before_b
-        assert block_top(b)>before_b_top
-        assert js("[document.querySelector('#canvasScroll').scrollLeft,document.querySelector('#canvasScroll').scrollTop]") == scroll_before
-        pos=point(handle)
-        before_cancel=block_height(a)
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,15),100)
-        QTest.keyClick(view.focusProxy(),Qt.Key_Escape)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,15))
-        QTest.qWait(100)
-        assert not js("!!document.querySelector('.boundary-guide')")
-        assert block_height(a)==before_cancel
-        pos=point(f'.boundary-hit[data-above="{c}"]')
-        before_c=block_height(c)
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,-15),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,-15))
-        wait_render()
-        assert block_height(c)<before_c
-        screenshot('header-spacing-and-boundaries.png')
-        download_count=len(downloads)
-        click('#saveProject')
-        wait_for(lambda:len(downloads)>download_count and downloads[-1][0].isFinished(),'resized project download')
-        resized=json.loads(downloads[-1][1].read_text(encoding='utf-8'))
-        assert resized['subjective_questions'][0]['height_mm']>60
-        assert resized['subjective_questions'][1]['height_mm']==60
-        assert resized['subjective_questions'][2]['height_mm']<60
-        assert all('web_start_gap_mm' not in q for q in resized['subjective_questions'])
-        assert js("!document.querySelector('[data-field=seal_line],[data-field=show_score_table],.advanced,.question-list-hint,.save-note')")
-        total = float(js("document.querySelector('#scoreSummary .score-number').textContent"))
-        for target, state in ((total+5, 'under'), (total-5, 'over'), (total, 'equal')):
-            choose('[data-field=target_total_score]', str(target))
-            assert js(f"!!document.querySelector('#scoreSummary .score-{state}')")
-            expected_color = 'rgb(37, 128, 92)' if state == 'equal' else 'rgb(194, 70, 62)'
-            assert js(f"getComputedStyle(document.querySelector('#scoreSummary .score-{state}')).color") == expected_color
-            assert js("!document.querySelector('#issues').textContent.includes('目标总分')")
-        screenshot('score-and-single-row-sidebar.png')
-        old_pages = js("document.querySelectorAll('.paper-page').length")
-        click('#addPage'); wait_render()
-        assert js("document.querySelectorAll('.paper-page').length") == old_pages + 1
-        assert js("(() => {const r=document.querySelector('.paper-page:last-child').getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;})()")
-        open_question_menu(c)
-        click('.action-card [data-action=next]'); wait_render()
-        assert js(f"document.querySelector('.hit-block[data-id=\"{c}\"]').dataset.page") == str(old_pages+1)
-        assert js("document.querySelectorAll('.paper-page').length") == old_pages+1
-        download_count=len(downloads)
-        click('#saveProject')
-        wait_for(lambda:len(downloads)>download_count and downloads[-1][0].isFinished(),'used blank page saved')
-        with_page=json.loads(downloads[-1][1].read_text(encoding='utf-8'))
-        assert with_page['blank_pages']==0
-        click('#exportPdf')
-        wait_for(lambda:len(downloads)>download_count+1 and downloads[-1][0].isFinished(),'added page PDF')
-        import fitz
-        with fitz.open(downloads[-1][1]) as pdf:
-            assert len(pdf)==old_pages+1
-        cross_fixture=OUTPUT/'cross-column-edge-drag.jypaper'
-        cross_fixture.write_text(json.dumps(resized),encoding='utf-8')
-        page.chosen_file=str(cross_fixture)
-        click('#openProject'); wait_render()
-        pos=point(f'.boundary-hit[data-above="{c}"]')
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,100),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,100))
-        wait_render()
-        assert js(f"!!document.querySelector('.hit-block[data-id=\"{c}\"][data-continuation]')")
-        assert not page.errors, page.errors
-        adjacent_fixture=Project.default().to_dict()
-        adjacent_fixture['subjective_questions']=adjacent_fixture['subjective_questions'][5:7]
-        previous,current=[q['id'] for q in adjacent_fixture['subjective_questions']]
-        adjacent_fixture['subjective_questions'][0].update(height_mm=50,slot_page=1,slot_column='R')
-        adjacent_fixture['subjective_questions'][1].update(height_mm=50,slot_page=2,slot_column='L')
-        adjacent_path=OUTPUT/'adjacent-questions.jypaper'
-        adjacent_path.write_text(json.dumps(adjacent_fixture),encoding='utf-8')
-        page.chosen_file=str(adjacent_path)
-        click('#openProject'); wait_render()
-        before=block_top(current)
-        pos=point(f'.start-edge-hit[data-start="{current}"]')
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,60),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,60))
-        wait_render()
-        assert block_top(current)>before
-        assert js(f"!!document.querySelector('.hit-block[data-id=\"{previous}\"][data-continuation]')")
-        pos=point(f'.start-edge-hit[data-start="{current}"]')
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,-180),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,-180))
-        wait_render()
-        after=block_top(current)
-        assert abs(after-before)<0.05,(before,after)
-        assert not js(f"!!document.querySelector('.hit-block[data-id=\"{previous}\"][data-continuation]')")
-        # Reproduce the reported default-paper sequence through actual clicks
-        # and pointer drags, including the once-only automatic layout action.
+        # Tiled movement replaces fixed-height previous-page tails.
         click('#newProject'); wait_render()
-        assert js("document.querySelector('#autoLayout').textContent") == '自动排版'
-        click('#autoLayout'); wait_render()
-        ids=js("Array.from(document.querySelectorAll('.question-row')).map(e=>e.dataset.select)")
-        third,fourth=ids[-2:]
+        ids=js("Array.from(document.querySelectorAll('.question-row')).slice(5).map(e=>e.dataset.select)")
+        first,second,third,fourth=ids
+        open_question_menu(second)
+        click('.action-card [data-action=right]'); wait_render()
+        first_tail=f'.hit-block[data-id="{first}"][data-continuation][data-page="2"]'
+        assert js(f"!!document.querySelector({json.dumps(first_tail)})")
+        assert js(f"document.querySelector({json.dumps(first_tail)}).title") == '（续第1题）'
+        assert js(f"Math.abs(parseFloat(document.querySelector('.hit-block[data-id=\"{second}\"]').style.height)-parseFloat(document.querySelector('.hit-block[data-id=\"{third}\"]').style.height))<.001")
+        screenshot('tiled-second-right.png')
+
+        click('#newProject'); wait_render()
+        ids=js("Array.from(document.querySelectorAll('.question-row')).slice(5).map(e=>e.dataset.select)")
+        first,second,third,fourth=ids
         open_question_menu(fourth)
         click('.action-card [data-action=prev]'); wait_render()
-        assert js(f"document.querySelector('.hit-block[data-id=\"{fourth}\"]:not([data-continuation])').dataset.page") == '2'
-        assert js(f"!!document.querySelector('.hit-block[data-id=\"{fourth}\"][data-continuation]')")
-        for action in ('left','right'):
-            open_question_menu(third)
-            click(f'.action-card [data-action={action}]'); wait_render()
-            download_count=len(downloads)
-            click('#saveProject')
-            wait_for(lambda:len(downloads)>download_count and downloads[-1][0].isFinished(),'moved layout saved')
-            moved_data=json.loads(downloads[-1][1].read_text(encoding='utf-8'))
-            from web.server import parse_project
-            from web.layout import build_layout as build_web_layout
-            moved_layout=build_web_layout(parse_project(moved_data))
-            moved_third=moved_layout.question_layout(third)
-            moved_fourth=moved_layout.question_layout(fourth)
-            assert moved_third.column_id == f'p2-{"L" if action=="left" else "R"}'
-            assert abs(moved_fourth.rect.bottom-moved_layout.pages[1].frame.column('R').rect.bottom)<.001
-            if action=='right':
-                assert abs(moved_third.rect.bottom-moved_fourth.rect.y)<.001
-        def fourth_top():
-            return js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{fourth}\"]:not([data-continuation])').style.top)")
-        before=fourth_top()
-        pos=point(f'.boundary-hit[data-above="{third}"][data-below="{fourth}"]')
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,-20),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,-20))
-        wait_render()
-        assert fourth_top()<before
-        before=fourth_top()
-        pos=point(f'.boundary-hit[data-above="{third}"][data-below="{fourth}"]')
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,12),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,12))
-        wait_render()
-        assert fourth_top()>before
-        screenshot('shared-edge-after-previous-page.png')
-        pos=point(f'.continuation-end-hit[data-continuation-id="{fourth}"]')
-        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
-        QTest.mouseMove(view.focusProxy(),pos+QPoint(0,-130),100)
-        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,-130))
-        wait_render()
+        assert js("document.querySelectorAll('.paper-page').length") == 2
         assert not js(f"!!document.querySelector('.hit-block[data-id=\"{fourth}\"][data-continuation]')")
-        assert js("document.querySelectorAll('.paper-page').length") == 2
-        before=fourth_top()
+        assert js(f"Math.abs(parseFloat(document.querySelector('.hit-block[data-id=\"{third}\"]').style.height)-parseFloat(document.querySelector('.hit-block[data-id=\"{fourth}\"]').style.height))<.001")
         choose('[data-field=exam_duration_min]','130')
-        assert abs(fourth_top()-before)<.001
         assert js("document.querySelectorAll('.paper-page').length") == 2
-        click('#autoLayout'); wait_render()
+        screenshot('tiled-previous-page.png')
+        count=len(downloads); click('#saveProject')
+        wait_for(lambda:len(downloads)>count and downloads[-1][0].isFinished(),'tiled project saved')
+        saved=json.loads(downloads[-1][1].read_text(encoding='utf-8'))
+        assert saved['web_tiling']['end']['page']==2
+        page.chosen_file=str(downloads[-1][1]);click('#openProject');wait_render()
+        assert js("document.querySelectorAll('.paper-page').length") == 2
+
+        def drag_mm(selector,mm,cancel=False):
+            pos=point(selector)
+            scale=js(f"(() => {{const p=document.querySelector({json.dumps(selector)}).closest('.paper-page');return p.clientHeight/Number(p.dataset.height);}})()")
+            QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
+            QTest.mouseMove(view.focusProxy(),pos+QPoint(0,round(mm*scale)),100)
+            if cancel:
+                QTest.keyClick(view.focusProxy(),Qt.Key_Escape)
+            QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(0,round(mm*scale)))
+            wait_render()
+
+        click('#newProject');wait_render()
+        ids=js("Array.from(document.querySelectorAll('.question-row')).slice(5).map(e=>e.dataset.select)")
+        first,second,third,fourth=ids
+        lower=f'.tiled-boundary-hit[data-above="{second}"][data-below="{third}"]'
+        drag_mm(lower,-70,cancel=True)
+        assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{third}\"]').style.left)>40")
+        drag_mm(lower,-70)
+        assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{third}\"]').style.left)<40")
+        assert js(f"!!document.querySelector('.hit-block[data-id=\"{third}\"][data-continuation]')")
+        screenshot('tiled-shared-edge.png')
+        # Leave only nine mm: this must snap back rather than create a tiny start.
+        top=f'.start-edge-hit[data-start="{third}"]'
+        drag_mm(top,61)
+        assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{third}\"]').style.left)>40")
+        assert not js(f"!!document.querySelector('.hit-block[data-id=\"{third}\"][data-continuation]')")
+
+        click('#newProject');wait_render()
+        first=js("document.querySelectorAll('.question-row')[5].dataset.select")
+        open_question_menu(first);click('.action-card [data-action=next]');wait_render()
+        heights=js("Array.from(document.querySelectorAll('.question-row')).slice(0,5).map(e=>parseFloat(document.querySelector('.hit-block[data-id=\"'+e.dataset.select+'\"]').style.height))")
+        assert max(heights)-min(heights)<.001
+        screenshot('tiled-fill-group.png')
+
+        # All continuation pieces can be retracted; score edits and reload keep the end.
+        click('#newProject');wait_render()
+        fourth=js("document.querySelectorAll('.question-row')[8].dataset.select")
+        click('#addPage');wait_render()
+        assert js("document.querySelectorAll('.paper-page').length") == 4
+        assert js(f"document.querySelectorAll('.hit-block[data-id=\"{fourth}\"][data-continuation]').length") == 3
+        selector=f'.paper-page:last-child .continuation-end-hit[data-continuation-id="{fourth}"]:last-child'
+        # Each piece has its own handle; choose rightmost then the remaining left.
+        selector=f'.paper-page:last-child .continuation-end-hit[data-continuation-id="{fourth}"]'
+        js(f"document.querySelectorAll({json.dumps(selector)}).item(1).dataset.testLast='true'")
+        drag_mm('[data-test-last=true]',-219)
+        assert js("document.querySelectorAll('.paper-page').length") == 4
+        drag_mm(selector,-219)
         assert js("document.querySelectorAll('.paper-page').length") == 3
-        screenshot('one-time-auto-layout.png')
-        assert not page.errors, page.errors
-        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize/removal, column move, project/PDF roundtrip, inline subjective scoring, objective editing and section scores, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
-        print(f"Artifacts: {OUTPUT}", flush=True)
+        choose('[data-field=exam_duration_min]','125')
+        assert js("document.querySelectorAll('.paper-page').length") == 3
+        screenshot('tiled-retracted-last-page.png')
+        count=len(downloads);click('#saveProject')
+        wait_for(lambda:len(downloads)>count and downloads[-1][0].isFinished(),'retracted project saved')
+        page.chosen_file=str(downloads[-1][1]);click('#openProject');wait_render()
+        assert js("document.querySelectorAll('.paper-page').length") == 3
+        click('#autoLayout');wait_render()
+        assert js("document.querySelectorAll('.paper-page').length") == 3
+        assert not page.errors,page.errors
+        print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
+        print(f'Artifacts: {OUTPUT}',flush=True)
     finally:
         view.close()
         page.deleteLater()

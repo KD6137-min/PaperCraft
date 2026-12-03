@@ -178,23 +178,26 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page) -> None:
     # The shared painter places fill underlines near the top of each block.
     # Relocate them only in the web print view, preserving the desktop painter.
     by_id = {q.id: q for q in layout.project.subjective_questions}
-    for block in (b for source in layout.pages for b in source.subjective_blocks
-                  if getattr(b, "continuation_page_index", 0) == page.page_index):
-        continuation = getattr(block, "continuation_rect", None)
-        if continuation:
+    for block in (b for source in layout.pages for b in source.subjective_blocks):
+        parts = getattr(block, "continuations", [])
+        if not parts and getattr(block, "continuation_rect", None):
+            parts = [{"page_index": block.continuation_page_index,
+                      "question_rect": block.continuation_rect.to_dict()}]
+        for part in parts:
+            if part["page_index"] != page.page_index:
+                continue
+            rect = part["question_rect"]
+            x, y, w, h = (rect[key] for key in ("x", "y", "w", "h"))
             painter.save()
             try:
-                painter.setClipRect(QRectF(continuation.x * U, continuation.y * U,
-                                          continuation.w * U, continuation.h * U))
-                _text(painter, continuation.x + 4,
-                      continuation.y + min(4, continuation.h / 2), f"（续第{block.minor_number}题）",
-                      min(8, continuation.h * 2), color=DARK,
-                      max_width_mm=max(1, continuation.w - 8))
+                painter.setClipRect(QRectF(x * U, y * U, w * U, h * U))
+                _text(painter, x + 4, y + min(4, h / 2),
+                      f"（续第{block.minor_number}题）", min(8, h * 2), color=DARK,
+                      max_width_mm=max(1, w - 8))
             finally:
                 painter.restore()
             if block.kind == "fill":
-                _line(painter, continuation.x + 24, continuation.bottom - 2.2,
-                      continuation.right - 12, continuation.bottom - 2.2, 0.35, BLACK)
+                _line(painter, x + 24, y + h - 2.2, x + w - 12, y + h - 2.2, 0.35, BLACK)
     for block in page.subjective_blocks:
         if block.kind != "fill":
             continue

@@ -1,3 +1,4 @@
+import {moveTiledQuestion, insertTiledQuestion, reorderTiledQuestions} from "./tiled-editor.js";
 // Pure editing operations, shared by the UI and its regression tests.
 export const MIN_QUESTION_HEIGHTS = {fill:14,short:37,calculation:47,drawing:47,essay:52,other:37};
 export const EDGE_SNAP_MM = 8;
@@ -176,6 +177,7 @@ export function displayNumbers(project) {
 }
 
 export function insertQuestion(project, selectedId, question, beforeId = null) {
+  if(project.web_tiling) return insertTiledQuestion(project,selectedId,question,beforeId);
   const items = project.subjective_questions;
   const beforeIndex = items.findIndex(q => q.id === beforeId);
   if (beforeIndex >= 0) {
@@ -203,6 +205,7 @@ export function reorderQuestions(project, blocks, ids, targetId, after = false) 
   if (target < 0) return false;
   remaining.splice(target + (after ? 1 : 0), 0, ...moving);
   if (remaining.every((q, index) => q.id === original[index].id)) return false;
+  if(project.web_tiling) { reorderTiledQuestions(project,remaining); return true; }
   // Page/column positions belong to positions in the sequence; content and
   // images belong to IDs. This prevents a dragged question's old anchor from
   // forcing all the following questions onto a later page.
@@ -220,6 +223,7 @@ export function reorderQuestions(project, blocks, ids, targetId, after = false) 
 }
 
 export function moveQuestion(project, blocks, id, action) {
+  if(project.web_tiling) return moveTiledQuestion(project,id,action);
   const items = orderedQuestions(project);
   const index = items.findIndex(item => item.id === id);
   const block = blocks.get(id);
@@ -279,6 +283,10 @@ export function swapQuestion(project, blocks, id, delta) {
   if (!adjacent) return false;
   const question = items[index];
   if (!blocks.has(id) || !blocks.has(adjacent.id)) throw new Error("请等待预览更新后再交换题目。");
+  if(project.web_tiling) {
+    [items[index],items[index+delta]]=[items[index+delta],items[index]];
+    reorderTiledQuestions(project,items); return true;
+  }
   // Freeze the visible slots, then exchange both order and slot anchors. Image,
   // score and question content stay attached to their original question IDs.
   for (const item of items) {

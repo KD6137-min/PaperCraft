@@ -1,5 +1,6 @@
 """Web edition ordering: every consecutive run of a kind is a major section."""
 from dataclasses import fields
+from copy import deepcopy
 
 from app.model.project import Project
 from web.spec import web_paper_spec
@@ -18,7 +19,9 @@ class WebProject(Project):
             if question.kind == "calculation":
                 question.kind = "short"
         project.refresh_revision()
-        return WebProject.from_dict(project.to_dict())
+        data = project.to_dict()
+        data["web_tiling"] = {"version": 1}
+        return WebProject.from_dict(data)
 
     @staticmethod
     def from_dict(data):
@@ -52,10 +55,13 @@ class WebProject(Project):
             if isinstance(item, dict) and "web_placement_base_height_mm" in item
             and item.get("id") in {q.id for q in project.subjective_questions}
         }
+        project.web_tiling = deepcopy(data.get("web_tiling"))
         return project
 
     def to_dict(self):
         data = super().to_dict()
+        if getattr(self, "web_tiling", None) is not None:
+            data["web_tiling"] = deepcopy(self.web_tiling)
         settings = getattr(self, "continuation_settings", {})
         for item in data["subjective_questions"]:
             if item["id"] in settings:
