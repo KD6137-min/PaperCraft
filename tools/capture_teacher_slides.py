@@ -108,7 +108,6 @@ def main():
     def reset():
         click('#newProject')
         rendered()
-        js("document.querySelector('#exportWord').style.display='none'")
         js("document.querySelector('.sidebar-scroll').scrollTop=0")
         js("document.querySelector('#canvasScroll').scrollTop=0")
 
@@ -116,7 +115,6 @@ def main():
         view.load(QUrl(f'http://paper-test.local:{server.server_port}/'))
         wait(ready, 'initial load')
         js("(() => {const s=document.createElement('style');s.textContent='* { scroll-behavior: auto !important; }';document.head.appendChild(s);})()")
-        js("document.querySelector('#exportWord').style.display='none'")
         capture('answer-card', '.paper-page')
         view.resize(1920, 900); QTest.qWait(250)
         capture('overview', targets={'menu': '.sidebar', 'preview': '.workspace'})

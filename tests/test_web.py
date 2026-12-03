@@ -551,6 +551,10 @@ def test_real_http_and_independent_editors(http_server):
     with post(http_server + "/api/pdf", default, **{"X-Allow-Warnings":"1"}) as response:
         assert response.headers["Content-Type"] == "application/pdf"
         assert response.read().startswith(b"%PDF")
+    # Experimental Word export stays on its own branch, not in the main app.
+    with pytest.raises(HTTPError) as error:
+        post(http_server + "/api/docx", default)
+    assert error.value.code == 404
     with pytest.raises(HTTPError) as error:
         post(http_server + "/api/render", [])
     assert error.value.code == 400

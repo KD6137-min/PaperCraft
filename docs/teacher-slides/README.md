@@ -28,4 +28,4 @@ powershell -ExecutionPolicy Bypass -File tools/make_teacher_slides.ps1
 .venv-win/Scripts/python.exe -m tools.check_teacher_slides
 ```
 
-截图使用独立测试服务器和 Qt 浏览器，不修改教师正在编辑的页面。测试浏览器临时隐藏实验性导出入口，不更改正式界面。生成依赖本机 WPS 演示 COM；只关闭脚本创建的演示文稿。图片嵌入 PPT，不依赖外部文件。若要生成到其他目录，可给 PowerShell 脚本传入 `-OutputDirectory`。
+截图使用独立测试服务器和 Qt 浏览器，不修改教师正在编辑的页面。正式界面不包含实验性 Word 导出入口。生成依赖本机 WPS 演示 COM；只关闭脚本创建的演示文稿。图片嵌入 PPT，不依赖外部文件。若要生成到其他目录，可给 PowerShell 脚本传入 `-OutputDirectory`。

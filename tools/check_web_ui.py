@@ -155,6 +155,7 @@ def main():
         wait_for(lambda: bool(loads), "initial document load")
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
+        assert js("!document.querySelector('#exportWord')")
         assert js("document.querySelector('[data-field=course_name]').value") == ""
         assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
         assert js("document.querySelector('.sidebar').getBoundingClientRect().width") == 380

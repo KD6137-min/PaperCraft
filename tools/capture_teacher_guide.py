@@ -71,7 +71,6 @@ def main():
         view.load(QUrl(f'http://paper-test.local:{server.server_port}/'))
         wait(lambda: js("!!document.querySelector('#status') && document.querySelector('#status').textContent.includes('道主观题')"))
         wait(lambda: js("Array.from(document.querySelectorAll('.paper-background')).every(img=>img.complete && img.naturalWidth>0)"))
-        js("document.querySelector('#exportWord').style.display='none'")
         capture('overview.png')
         capture('objective.png', '#objectivePanel')
         capture('subjective.png', '#subjectivePanel')
