@@ -296,6 +296,37 @@ def main():
         open_question_menu(qid)
         assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
         assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
+        # Image deletion is prominent, cancellable and never removes the question.
+        assert js("document.querySelector('.remove-image-button').getBoundingClientRect().bottom <= document.querySelector('.remote-pad').getBoundingClientRect().top")
+        screenshot('remove-image-menu.png')
+        page.confirm_result = False
+        click('.remove-image-button')
+        assert js("!!document.querySelector('.image-hit')")
+        page.confirm_result = True
+        click('.remove-image-button'); wait_render()
+        assert js("!document.querySelector('.image-hit,.stem-visual,.remove-image-button,[data-image-width]')")
+        assert js("document.querySelectorAll('.question-row').length") == 10
+        assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
+        assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
+        download_count = len(downloads)
+        click('#saveProject')
+        wait_for(lambda: len(downloads)>download_count and downloads[-1][0].isFinished(), 'image removal saved')
+        cleared_path = downloads[-1][1]
+        cleared = json.loads(cleared_path.read_text(encoding='utf-8'))
+        assert cleared['subjective_questions'] == [
+            {**q, 'stem_image': None} if q['id'] == qid else q for q in saved['subjective_questions']]
+        assert cleared['objective_sections'] == saved['objective_sections']
+        page.chosen_file = str(cleared_path)
+        click('#openProject'); wait_render()
+        assert js("!document.querySelector('.image-hit,.stem-visual')")
+        open_question_menu(qid)
+        assert js("!document.querySelector('.remove-image-button')")
+        # Re-upload remains available after removing an image and reopening the project.
+        page.chosen_file = str(sample)
+        click('[data-action=image]'); wait_render()
+        wait_for(lambda: js("!!document.querySelector('.image-hit')"), 're-upload after removal')
+        open_question_menu(qid)
+        assert js("!!document.querySelector('.remove-image-button')")
         click('.close-card')
         assert js("document.querySelectorAll('.question-row').length") == 10
         width=js("document.querySelector('.paper-page').clientWidth")
@@ -688,7 +719,7 @@ def main():
         assert js("document.querySelectorAll('.paper-page').length") == 3
         screenshot('one-time-auto-layout.png')
         assert not page.errors, page.errors
-        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize, column move, project/PDF roundtrip, objective editing, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
+        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize/removal, column move, project/PDF roundtrip, objective editing, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
         print(f"Artifacts: {OUTPUT}", flush=True)
     finally:
         view.close()

@@ -269,8 +269,11 @@ function renderQuestionEditor() {
   if (!q || !el) return;
   const score = $(".card-heading [data-qfield=score]");
   if (score && score !== document.activeElement) score.value = q.score;
+  const imageActions = $(".image-actions");
+  if (imageActions) imageActions.innerHTML = q.stem_image?.data
+    ? `<button class="remove-image-button" data-action="remove-image" title="仅删除题图，保留题目、分值和提示">${icon("trash")}<span>删除题图（保留本题）</span></button>` : "";
   el.className = "question-editor";
-  el.innerHTML = `<label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label><button class="mini" data-action="remove-image">移除图片</button>` : ""}`;
+  el.innerHTML = `<label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label>` : ""}`;
 }
 
 function selectQuestion(id, showCard = false, point = null) {
@@ -302,6 +305,7 @@ function showActionCard(id, point = null) {
   card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "题目布局调整");
   const button = (action, symbol, label, title, extra="") => `<button class="remote-button ${extra}" data-action="${action}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${label}</span></button>`;
   card.innerHTML = `<div class="card-heading"><div><strong data-card-label></strong></div><label class="card-score">分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" aria-label="本题分值"></label><button class="close-card" data-action="close" title="收起菜单" aria-label="收起菜单">${icon("close")}</button></div>
+    <div class="image-actions"></div>
     <div class="remote-pad" aria-label="题目位置">
       ${button("up","swap-up","交换上一题","与本大题上一题交换位置","swap swap-up")}
       ${button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
@@ -772,7 +776,13 @@ function performAction(action) {
     notify("本题已删除。");
     return;
   }
-  if (action === "remove-image") { q.stem_image = null; renderQuestionEditor(); markChanged(); return; }
+  if (action === "remove-image") {
+    if (!q.stem_image?.data || !confirm("仅删除本题的题图？题目、分值和提示都会保留。")) return;
+    q.stem_image = null;
+    renderQuestionEditor(); positionActionCard(); markChanged();
+    notify("题图已删除，题目、分值和提示已保留。");
+    return;
+  }
   if (action === "up" || action === "down") {
     if (!geometryReady()) return;
     try {

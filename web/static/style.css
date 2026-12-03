@@ -195,7 +195,6 @@ body.resizing-sidebar { cursor: col-resize; user-select: none; }
 .remove-type svg { display: block; width: 18px; height: 18px; margin: auto; }
 .remove-type:hover { color: #a4453b; background: #fbefed; }
 
-
 .major-questions::-webkit-scrollbar { height: 5px; }
 .major-questions::-webkit-scrollbar-track { background: transparent; }
 .major-questions::-webkit-scrollbar-thumb { background: #c8d8ce; border-radius: 8px; }
@@ -228,3 +227,8 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 .score-target,.score-equal { color: #25805c; }
 .score-under { color: #b87513; }
 .score-over { color: #c2463e; }
+
+.image-actions:not(:empty) { margin-bottom: 10px; }
+.remove-image-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 9px 6px; border-radius: 8px; color: #a5433c; background: #f9e9e7; font-size: 12px; font-weight: 600; }
+.remove-image-button:hover { background: #f3d7d3; }
+.remove-image-button svg { width: 17px; height: 17px; flex: none; }
