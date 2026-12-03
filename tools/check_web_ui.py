@@ -252,7 +252,7 @@ def main():
         assert js("!document.querySelector('[data-action=extend],.extend-button')")
         screenshot('menu-actions.png')
         QTest.keyClick(view.focusProxy(), Qt.Key_Escape)
-        assert js("!document.querySelector('.action-card')")
+        wait_for(lambda: js("!document.querySelector('.action-card')"), "Escape closes question menu")
         sidebar_before=js("document.querySelector('.sidebar').getBoundingClientRect().width")
         page_before=js("document.querySelector('.paper-page').getBoundingClientRect().width")
         pos=point("#sidebarResize")
@@ -394,7 +394,7 @@ def main():
         open_question_menu(qid)
         assert js("!!document.querySelector('.remove-image-button')")
         QTest.keyClick(view.focusProxy(), Qt.Key_Escape)
-        assert js("!document.querySelector('.action-card')")
+        wait_for(lambda: js("!document.querySelector('.action-card')"), "Escape closes question menu")
         assert js("document.querySelectorAll('.question-row').length") == 10
         width=js("document.querySelector('.paper-page').clientWidth")
         zoom_top=js("document.querySelector('.zoom-controls').getBoundingClientRect().top")

@@ -119,3 +119,12 @@ node --test tests/web_editor.test.mjs
 浏览器验收脚本使用 PySide6 自带的 Chromium，在独立临时浏览器中操作页面，并将截图和下载文件写入 `build/web-smoke/`。无需访问个人浏览器配置。
 
 注意：网页版按连续题型分段；包含“填空→计算→填空”这类重复题型段的项目文件，当前桌面版还不能正确排版。启用桌面版时须先完成[待同步清单](desktop_sync_backlog.md)中的模型迁移。
+
+## 印刷字体（预览与 PDF 共用）
+
+- 中文正文、抬头使用宋体 `SimSun`，大题题头使用黑体 `SimHei`，数字与英文使用 `Times New Roman`，包含常规和粗体。
+- Windows 启动渲染进程时显式注册 `%WINDIR%\Fonts` 和当前用户字体目录中的 `simsun.ttc`、`simhei.ttf`、`times.ttf`、`timesbd.ttf`、`timesi.ttf`、`timesbi.ttf`。不能仅依赖 Qt 的系统字体自动发现：本机 offscreen 渲染曾因此使用替代字体。
+- 服务器可用环境变量 `JYPAPER_FONT_DIR` 指定另外准备的字体目录，支持 `.ttf`、`.ttc`、`.otf`。例如 PowerShell 中先执行 `$env:JYPAPER_FONT_DIR='D:\PrintFonts'` 再启动服务；Linux 服务设置 `JYPAPER_FONT_DIR=/opt/jypaper-fonts`。容器需同时挂载该目录并设置容器内路径；字体文件由部署方另行准备，不把 Windows 系统字体复制进代码仓库或发布包。
+- 找不到标准字体或文件加载失败时，服务日志会明确警告，仍使用随包字体维持可用；替代字体不能当作已满足宋体、黑体要求。更改字体配置后需重启服务，让所有渲染子进程重新加载。仅刷新浏览器不够。
+- 验收应检查**实际导出 PDF 的嵌入字体**，而不是只检查系统安装列表。字体齐全时，普通中文样例应包含 `SimSun`、`SimHei`、`TimesNewRomanPSMT` 和 `TimesNewRomanPS-BoldMT`。预览由同一份 PDF 的字形路径生成，不依赖教师电脑安装字体。字体未覆盖的生僻字仍可能使用缺字回退字体。
+- 自动回归：`python -m pytest tests/test_print_fonts.py -q`，其中真实字体测试在独立 offscreen 进程中检查 PDF 字体、中文文本提取及预览字形一致性；未配备标准字体的机器跳过该项，跳过不能视为标准字体验收通过。
