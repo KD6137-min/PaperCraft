@@ -1,0 +1,26 @@
+[Unit]
+Description=JYPaper intranet paper designer
+After=network.target
+
+[Service]
+Type=simple
+User=jypaper
+Group=jypaper
+WorkingDirectory=/opt/jypaper-web
+Environment=QT_QPA_PLATFORM=offscreen
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=XDG_CACHE_HOME=/tmp/jypaper-cache
+ExecStart=/opt/jypaper-web/.venv/bin/python -m web.server --host 0.0.0.0 --port 8080 --workers 2
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

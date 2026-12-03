@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtWidgets import QPushButton
 
 from app.layout import build_layout
 from app.model.project import Project
 from app.ui.main_window import MainWindow
-from app.ui.paper_view import PageItem
+from app.ui.paper_view import BASE_SCALE, PageItem
 from app.render.draw_page import U
 
 
@@ -42,8 +43,33 @@ def test_window_builds_with_panel_and_preview(window) -> None:
     assert window.view.layout is window.layout
     assert "共 2 页" in window.status_pages.text()
     assert "100" in window.status_score.text()
+    assert window.view.zoom_percent == 100
+    assert abs(window.view.transform().m11() - BASE_SCALE) < 1e-9
     window.view.fit_page()
     assert 25 <= window.view.zoom_percent <= 200
+
+
+def test_question_context_menu_moves_clicked_subjective_question(window, qapp) -> None:
+    from PySide6.QtTest import QTest
+
+    window.view.fit_page()
+    block = window.layout.pages[0].subjective_blocks[0]
+    pos = window.view.mapFromScene((block.rect.x + block.rect.w / 2) * U,
+                                   (block.rect.y + block.rect.h / 2) * U)
+    QTest.mouseClick(window.view.viewport(), Qt.LeftButton, pos=pos)
+    menu = window._question_menu
+    assert menu.isVisible()
+    assert window.selected_qid == block.question_id
+    assert menu.findChildren(QPushButton)
+
+    next_page_button = next(b for b in menu.findChildren(QPushButton)
+                            if "下一页" in b.text())
+    next_page_button.click()
+    qapp.processEvents()
+    question = next(q for q in window.project.subjective_questions
+                    if q.id == block.question_id)
+    assert question.slot_page == 2
+    menu.hide()
 
 
 def test_zoom_selection_and_debug_do_not_change_geometry(window) -> None:
@@ -230,13 +256,16 @@ def test_page_break_and_blank_page_controls(window) -> None:
 
 
 def test_stem_image_upload_drag_and_clear(window) -> None:
-    import base64
-    import io
-    from PIL import Image
+    from PySide6.QtCore import QByteArray, QBuffer, QIODevice
+    from PySide6.QtGui import QImage
 
-    buf = io.BytesIO()
-    Image.new("RGB", (400, 200), (255, 255, 255)).save(buf, "PNG")
-    data = buf.getvalue()
+    image_bytes = QByteArray()
+    buf = QBuffer(image_bytes)
+    buf.open(QIODevice.WriteOnly)
+    image = QImage(400, 200, QImage.Format_RGB32)
+    image.fill(0xffffffff)
+    assert image.save(buf, "PNG")
+    data = bytes(image_bytes)
     q = window.project.subjective_questions[0]
     window._apply_stem_image(q.id, data, "image/png")
     assert q.has_stem_image and q.stem_image_data
@@ -254,6 +283,133 @@ def test_stem_image_upload_drag_and_clear(window) -> None:
     window._clear_stem(q.id)
     q3 = next(x for x in window.project.subjective_questions if x.id == q.id)
     assert not q3.has_stem_image
+
+
+@pytest.fixture()
+def image_window(window, qapp):
+    from PySide6.QtCore import QByteArray, QBuffer, QIODevice
+    from PySide6.QtGui import QImage
+    from app.model.question import SubjectiveQuestion
+
+    q = SubjectiveQuestion("interactive-image", "calculation", 10, 50,
+                           start_new_page=True)
+    window.project = Project(target_total_score=10.0, subjective_questions=[q])
+    window.history.reset(window.project.to_dict())
+    window._relayout()
+    raw = QByteArray()
+    buffer = QBuffer(raw)
+    buffer.open(QIODevice.WriteOnly)
+    image = QImage(400, 200, QImage.Format_RGB32)
+    image.fill(0xffffffff)
+    assert image.save(buffer, "PNG")
+    window._apply_stem_image(q.id, bytes(raw))
+    q.stem_rect = [35.0, 65.0, 40.0, 20.0]
+    window._relayout()
+    window.resize(1440, 899)
+    qapp.processEvents()
+    window.history.reset(window.project.to_dict())
+    return window, q.id
+
+
+def _image_point(window, qid, point="center"):
+    block = window.layout.question_layout(qid)
+    item = window.view._items[block.page_index - 1]
+    image = block.stem_image_rect
+    x, y = (image.cx, image.cy) if point == "center" else (image.right, image.bottom)
+    scene = item.mapToScene(QPointF(x * U, y * U))
+    window.view.centerOn(scene)
+    return window.view.mapFromScene(scene)
+
+
+@pytest.mark.parametrize("zoom", [50, 100, 200])
+def test_real_image_drag_moves_both_axes_without_scrolling(image_window, qapp, zoom):
+    from PySide6.QtTest import QTest
+
+    window, qid = image_window
+    view = window.view
+    view.set_zoom_percent(zoom)
+    pos = _image_point(window, qid)
+    qapp.processEvents()
+    scroll = view.verticalScrollBar().value()
+    start = list(window.project.subjective_questions[0].stem_rect)
+    pixels_per_mm = view.transform().m11() * U
+    delta = QPoint(round(18 * pixels_per_mm), round(24 * pixels_per_mm))
+    history = window.history.index
+    QTest.mousePress(view.viewport(), Qt.LeftButton, pos=pos)
+    assert window.stem_session is not None
+    for step in range(1, 21):
+        QTest.mouseMove(view.viewport(), pos + QPoint(round(delta.x() * step / 20),
+                                                     round(delta.y() * step / 20)))
+        qapp.processEvents()
+        assert view.verticalScrollBar().value() == scroll
+    QTest.mouseRelease(view.viewport(), Qt.LeftButton, pos=pos + delta)
+    qapp.processEvents()
+    q = window.project.subjective_questions[0]
+    assert q.stem_rect[:2] == pytest.approx(
+        [start[0] + delta.x() / pixels_per_mm, start[1] + delta.y() / pixels_per_mm], abs=0.01)
+    block = window.layout.question_layout(qid)
+    assert block.stem_image_rect.y - block.rect.y == pytest.approx(q.stem_rect[1])
+    assert view.verticalScrollBar().value() == scroll
+    assert window.history.index == history + 1
+    window.undo()
+    assert window.project.subjective_questions[0].stem_rect == start
+
+
+@pytest.mark.parametrize("zoom", [50, 100, 200])
+def test_real_image_corner_resizes_and_undoes(image_window, qapp, zoom):
+    from PySide6.QtTest import QTest
+
+    window, qid = image_window
+    view = window.view
+    view.set_zoom_percent(zoom)
+    pos = _image_point(window, qid, "se")
+    qapp.processEvents()
+    scroll = view.verticalScrollBar().value()
+    original = list(window.project.subjective_questions[0].stem_rect)
+    pixels_per_mm = view.transform().m11() * U
+    delta = QPoint(round(16 * pixels_per_mm), round(8 * pixels_per_mm))
+    history = window.history.index
+    QTest.mousePress(view.viewport(), Qt.LeftButton, pos=pos)
+    assert window.stem_session.resize_handle == "se"
+    QTest.mouseMove(view.viewport(), pos + delta)
+    QTest.mouseRelease(view.viewport(), Qt.LeftButton, pos=pos + delta)
+    qapp.processEvents()
+    changed = list(window.project.subjective_questions[0].stem_rect)
+    assert changed[:2] == pytest.approx(original[:2])
+    assert changed[2] > original[2] + 10
+    assert changed[2] / changed[3] == pytest.approx(2, abs=0.001)
+    assert view.verticalScrollBar().value() == scroll
+    assert window.history.index == history + 1
+    window.undo()
+    assert window.project.subjective_questions[0].stem_rect == original
+    window.redo()
+    assert window.project.subjective_questions[0].stem_rect == changed
+
+
+def test_image_resize_escape_and_width_input(image_window, qapp):
+    from PySide6.QtTest import QTest
+
+    window, qid = image_window
+    pos = _image_point(window, qid, "se")
+    original_hash = window.layout.layout_hash
+    original = list(window.project.subjective_questions[0].stem_rect)
+    scroll = window.view.verticalScrollBar().value()
+    history = window.history.index
+    QTest.mousePress(window.view.viewport(), Qt.LeftButton, pos=pos)
+    QTest.mouseMove(window.view.viewport(), pos + QPoint(50, 25))
+    QTest.keyClick(window.view, Qt.Key_Escape)
+    QTest.mouseRelease(window.view.viewport(), Qt.LeftButton, pos=pos + QPoint(50, 25))
+    assert window.layout.layout_hash == original_hash
+    assert window.project.subjective_questions[0].stem_rect == original
+    assert window.view.verticalScrollBar().value() == scroll
+    assert window.history.index == history
+    assert window.panel.stem_width_spin.isEnabled()
+    window.panel.stem_width_spin.setValue(60)
+    window.panel.stem_apply_button.click()
+    qapp.processEvents()
+    assert window.layout.question_layout(qid).stem_image_rect.w == pytest.approx(60)
+    assert window.layout.question_layout(qid).stem_image_rect.h == pytest.approx(30)
+    assert window.view.verticalScrollBar().value() == scroll
 
 
 def test_preview_has_no_horizontal_panning(window) -> None:
@@ -332,7 +488,8 @@ def test_manual_layout_moves_selected_question_between_pages_and_columns(window)
     assert block.page_index == 1
     window._move_selected_slot(0, "L")
     block = window.layout.question_layout(q.id)
-    assert block.column_id == "p1-L"
+    assert block.column_id == "p1-R"  # 左栏会排在前一道题之前，移动被拒绝
+    assert "题号顺序" in window.statusBar().currentMessage()
     window._move_selected_slot(0, "R")
     block = window.layout.question_layout(q.id)
     assert block.column_id == "p1-R"
@@ -340,6 +497,32 @@ def test_manual_layout_moves_selected_question_between_pages_and_columns(window)
     assert window.project.has_manual_slots()
     window._reset_manual_layout()
     assert not window.project.has_manual_slots()
+
+
+def test_manual_move_keeps_major_header_and_question_order(window) -> None:
+    calc = [q for q in window.project.subjective_questions
+            if q.kind == "calculation"]
+    for q in calc:
+        q.height_mm = 50.0
+        q.slot_page = 2
+        q.slot_column = "L"
+    window.project.touch()
+    window._relayout()
+
+    window._select_from_panel(calc[3].id)
+    window._move_selected_slot(0, "R")
+    assert window.layout.question_layout(calc[3].id).column_id == "p2-R"
+    headers = [h for p in window.layout.pages for h in p.section_headers
+               if h.name == "计算题"]
+    assert len(headers) == 1
+
+    window._select_from_panel(calc[1].id)
+    window._move_selected_slot(1, None)
+    assert [window.layout.question_layout(q.id).column_id for q in calc] == [
+        "p2-L", "p3-L", "p3-L", "p3-R"]
+    assert not any(i.code == "numbering_order_manual" for i in window.layout.warnings)
+    reopened = build_layout(Project.from_dict(window.project.to_dict()))
+    assert reopened.layout_hash == window.layout.layout_hash
 
 
 def test_last_block_fills_column_and_can_be_disabled(window) -> None:

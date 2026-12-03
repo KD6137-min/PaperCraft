@@ -176,8 +176,10 @@ class SubjectiveQuestion:
     def stem_rect_or_default(self, block_w: float, block_h: float) -> list[float]:
         if self.stem_rect and len(self.stem_rect) == 4:
             x, y, w, h = (float(v) for v in self.stem_rect)
-            w = max(5.0, min(w, max(5.0, block_w - 4.0)))
-            h = max(5.0, min(h, max(5.0, block_h - 4.0)))
+            w, h = max(0.1, w), max(0.1, h)
+            scale = min(1.0, max(0.1, block_w - 4.0) / w,
+                        max(0.1, block_h - 4.0) / h)
+            w, h = w * scale, h * scale
             x = max(2.0, min(x, max(2.0, block_w - w - 2.0)))
             y = max(2.0, min(y, max(2.0, block_h - h - 2.0)))
             return [x, y, w, h]

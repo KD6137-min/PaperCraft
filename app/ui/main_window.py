@@ -7,7 +7,7 @@ import os
 import re
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QTimer, Qt, QUrl
+from PySide6.QtCore import QSettings, Qt, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QImage, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
@@ -27,6 +27,7 @@ from .drag_handles import DragSession, StemDragSession
 from .history import History
 from .paper_view import PaperView
 from .property_panel import PropertyPanel
+from .question_actions import QuestionActionCard
 
 ORGANIZATION = "JianYue"
 APP_KEY = "paper-designer"
@@ -49,7 +50,6 @@ class MainWindow(QMainWindow):
         self.stem_session: StemDragSession | None = None
         self.current_page = 1
         self._syncing = False
-        self._initial_fit_done = False
         self._settings_disabled = bool(os.environ.get("JYPAPER_DISABLE_SETTINGS"))
         self.settings = QSettings(ORGANIZATION, APP_KEY)
         self.setWindowTitle(f"{APP_NAME}[*]")
@@ -61,7 +61,7 @@ class MainWindow(QMainWindow):
         self._connect()
         self._restore_settings()
         self._relayout(refresh_panel=True)
-        self.view.fit_page()
+        self.view.set_zoom_percent(100)
 
     # ---------------------------------------------------------------- UI
     def _build_ui(self) -> None:
@@ -218,12 +218,14 @@ class MainWindow(QMainWindow):
         self.panel.edit.connect(self._on_panel_edit)
         self.panel.selectSubjective.connect(self._select_from_panel)
         self.view.questionSelected.connect(self._select_from_view)
+        self.view.questionContextRequested.connect(self._show_question_context_menu)
         self.view.selectionCleared.connect(self.clear_selection)
         self.view.zoomChanged.connect(lambda p: self.zoom_label.setText(f"{p}%"))
         self.view.on_drag_start = self._drag_start
         self.view.on_drag_move = self._drag_move
         self.view.on_drag_end = self._drag_end
         self.view.on_stem_start = self._stem_start
+        self.view.on_stem_resize_start = self._stem_start
         self.view.on_stem_move = self._stem_move
         self.view.on_stem_end = self._stem_end
         self.view.hoverChanged.connect(self._on_hover_changed)
@@ -620,6 +622,8 @@ class MainWindow(QMainWindow):
         self._relayout(refresh_panel=True)
         self._focus_question(qid)
 
+        self.statusBar().showMessage("拖动图片可移动位置；拖动四角蓝色控制点可等比缩放。", 6000)
+
     def _clear_stem(self, qid: str | None) -> None:
         q = next((x for x in self.project.subjective_questions if x.id == qid), None)
         if q is None or not q.has_stem_image:
@@ -642,22 +646,29 @@ class MainWindow(QMainWindow):
         if block is None:
             return
         ratio = image.height() / max(1, image.width())
-        width = max(8.0, min(width_mm, block.rect.w - 4.0))
+        width = max(2.0, min(width_mm, block.rect.w - 4.0))
         height = width * ratio
         if height > block.rect.h - 4.0:
             height = block.rect.h - 4.0
             width = height / max(1e-6, ratio)
-        old = q.stem_rect_or_default(block.rect.w, block.rect.h)
+        sr = block.stem_image_rect
+        old = [sr.x - block.rect.x, sr.y - block.rect.y, sr.w, sr.h]
         x = max(2.0, min(old[0], block.rect.w - width - 2.0))
         y = max(2.0, min(old[1], block.rect.h - height - 2.0))
-        q.stem_rect = [round(v, 3) for v in (x, y, width, height)]
+        rect = [round(v, 3) for v in (x, y, width, height)]
+        if all(abs(a - b) < 1e-3 for a, b in zip(old, rect)):
+            self._update_actions()
+            return
+        q.stem_rect = rect
         self.project.touch()
         self.history.push(self.project.to_dict(), "调整题干图片宽度")
         self._relayout(refresh_panel=True)
 
-    def _stem_start(self, qid: str) -> bool:
+    def _stem_start(self, qid: str, resize_handle: str | None = None) -> bool:
         try:
-            self.stem_session = StemDragSession(self.project, self.layout, qid)
+            self.stem_session = StemDragSession(self.project, self.layout, qid, resize_handle)
+            if getattr(self, "_question_menu", None) is not None:
+                self._question_menu.hide()
             self.act_undo.setEnabled(False)
             self.act_redo.setEnabled(False)
             return True
@@ -678,8 +689,10 @@ class MainWindow(QMainWindow):
         self.view.set_selected({session.question_id})
         rect = session.final_rect()
         if rect:
-            self.statusBar().showMessage(
-                f"题干图片位置：({rect[0]:.1f}, {rect[1]:.1f}) mm", 1000)
+            message = (f"题干图片大小：{rect[2]:.1f} × {rect[3]:.1f} mm"
+                       if session.resize_handle else
+                       f"题干图片位置：({rect[0]:.1f}, {rect[1]:.1f}) mm")
+            self.statusBar().showMessage(message + "　Esc 取消", 1000)
 
     def _stem_end(self, commit: bool) -> None:
         session = getattr(self, "stem_session", None)
@@ -695,7 +708,8 @@ class MainWindow(QMainWindow):
                 if q is not None:
                     q.stem_rect = [round(v, 3) for v in rect]
                     self.project.touch()
-                    self.history.push(self.project.to_dict(), "拖动题干图片")
+                    label = "缩放题干图片" if session.resize_handle else "拖动题干图片"
+                    self.history.push(self.project.to_dict(), label)
                     self._relayout(refresh_panel=True)
                     self._update_actions()
                     return
@@ -758,23 +772,79 @@ class MainWindow(QMainWindow):
         if block is None:
             self.statusBar().showMessage("该题当前没有可移动的版面位置。", 5000)
             return
+        ordered = [q for _number, q in self.project.numbered_subjective()]
+        index = next(i for i, q in enumerate(ordered) if q.id == qid)
+        page = max(1, block.page_index + int(delta_page))
+        side = column or ("L" if delta_page else
+                          ("R" if block.column_id.endswith("-R") else "L"))
+        current_side = "R" if block.column_id.endswith("-R") else "L"
+        previous = self.layout.question_layout(ordered[index - 1].id) if index else None
+        if previous is not None:
+            previous_key = (previous.page_index,
+                            1 if previous.column_id.endswith("-R") else 0)
+            target_key = (page, 1 if side == "R" else 0)
+            if target_key < previous_key and column is None and delta_page < 0 \
+                    and page == previous.page_index:
+                side = "R"
+                target_key = (page, 1)
+            if target_key < previous_key:
+                self.statusBar().showMessage(
+                    "目标栏位在前一道题之前，会打乱题号顺序；请先移动前一道题。", 6000)
+                return
+        if page == block.page_index and side == current_side:
+            self.statusBar().showMessage("题目位置没有变化。", 3000)
+            return
         before = self.project.to_dict()
         self.project.materialize_slots_from_layout(self.layout)
-        q = next(x for x in self.project.subjective_questions if x.id == qid)
-        page = max(1, block.page_index + int(delta_page))
-        side = column or ("R" if block.column_id.endswith("-R") else "L")
+        q = ordered[index]
         self.project.touch()
         q.slot_page = page
         q.slot_column = side
         q.start_new_page = False
+        target_key = (page, 1 if side == "R" else 0)
+        for later in ordered[index + 1:]:
+            later_key = (later.slot_page or 1, 1 if later.slot_column == "R" else 0)
+            if later_key < target_key:
+                later.slot_page = target_key[0]
+                if later_key[0] == target_key[0] or target_key[1] == 1:
+                    later.slot_column = "R" if target_key[1] else "L"
+                later_key = (later.slot_page, 1 if later.slot_column == "R" else 0)
+            target_key = later_key
         if self.project.to_dict() == before:
             self.statusBar().showMessage("题目位置没有变化。", 3000)
             return
         self.history.push(self.project.to_dict(), "移动题目位置")
         self._relayout(refresh_panel=True)
         self._update_actions()
+        placed = self.layout.question_layout(qid)
+        if placed is not None:
+            page = placed.page_index
+            side = "R" if placed.column_id.endswith("-R") else "L"
         side_name = "左栏" if side == "L" else "右栏"
         self.statusBar().showMessage(f"已将题目移到第 {page} 页{side_name}。", 5000)
+
+    def _show_question_context_menu(self, qid: str, global_pos) -> None:
+        if not any(q.id == qid for q in self.project.subjective_questions):
+            return
+        if self.selected_qid != qid:
+            self._select_from_view(qid)
+        if getattr(self, "_question_menu", None) is not None:
+            self._question_menu.hide()
+        block = self.layout.question_layout(qid)
+        if block is None:
+            return
+        side = "右栏" if block.column_id.endswith("-R") else "左栏"
+        actions = [
+            ("↑  上一页", self.act_q_prev_page),
+            ("↓  下一页", self.act_q_next_page),
+            ("←  移到左栏", self.act_q_left),
+            ("→  移到右栏", self.act_q_right),
+            ("上传题干图片", self.act_upload_stem),
+        ]
+        card = QuestionActionCard(f"{self.project.display_number(qid)} · 移动题目",
+                                  f"当前在第 {block.page_index} 页{side}", actions, self)
+        self._question_menu = card
+        card.show_at(global_pos)
 
     def _upload_selected_stem(self) -> None:
         qid = self.selected_qid
@@ -856,8 +926,11 @@ class MainWindow(QMainWindow):
                        self.act_q_left, self.act_q_right):
             action.setEnabled(subjective_selected)
         hint = "" if subjective_selected else "请先在左侧主观题列表选中一道题"
-        self.act_move_next_page.setToolTip(hint or "把所选题移到下一页的同一栏")
+        self.act_move_next_page.setToolTip(hint or "把所选题移到下一页左栏，后续题目按顺序接续")
         self.act_upload_stem.setToolTip(hint or "为所选题上传题干图片，可在预览中拖动")
+        block = self.layout.question_layout(self.selected_qid) if subjective_selected else None
+        rect = getattr(block, "stem_image_rect", None)
+        self.panel.set_stem_image_state(self.selected_qid if rect is not None else None, rect)
 
     def _update_title(self) -> None:
         name = self.current_path.name if self.current_path else "未命名项目"
@@ -883,7 +956,7 @@ class MainWindow(QMainWindow):
         self.history.reset(self.project.to_dict())
         self.selected_qid = None
         self._relayout(refresh_panel=True)
-        self.view.fit_page()
+        self.view.set_zoom_percent(100)
         self.current_page = 1
 
     def open_project(self) -> None:
@@ -906,7 +979,7 @@ class MainWindow(QMainWindow):
         self.selected_qid = None
         self.current_page = 1
         self._relayout(refresh_panel=True)
-        self.view.fit_page()
+        self.view.set_zoom_percent(100)
         self.statusBar().showMessage(f"已打开 {self.current_path.name}", 4000)
 
     def save_project(self) -> bool:
@@ -1069,12 +1142,6 @@ class MainWindow(QMainWindow):
             return
         self.project = Project.from_dict(state)
         self._relayout(refresh_panel=True)
-
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
-        if not self._initial_fit_done:
-            self._initial_fit_done = True
-            QTimer.singleShot(0, self.view.fit_page)
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key_Escape and self.stem_session is not None:

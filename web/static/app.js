@@ -1,0 +1,959 @@
+"use strict";
+import {MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
+
+const $ = (selector) => document.querySelector(selector);
+const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",other:"其他"};
+const objectiveNames = {single:"单选题",multi:"多选题",judge:"判断题"};
+const defaults = {fill:[2,14],short:[10,45],calculation:[10,58],drawing:[10,58],essay:[15,65],other:[10,45]};
+const minHeights = MIN_QUESTION_HEIGHTS;
+let project = null;
+let selectedId = null;
+let listDrag = null;
+let suppressListClickUntil = 0;
+let selectionVisible = false;
+let lastResult = null;
+let zoom = 100;
+let dirty = false;
+let renderTimer = null;
+let renderSerial = 0;
+let toastTimer = null;
+let renderedRevision = null;
+let cancelDrag = null;
+let menuState = null;
+let pendingRevealId = null;
+let revealLastPage = false;
+let cancelSidebarDrag = null;
+let preferredSidebarWidth = 360;
+let zoomDock = {edge:"right", ratio:0};
+let cancelZoomDrag = null;
+let suppressZoomClickUntil = 0;
+
+function zoomDockBounds() {
+  const workspace=$(".workspace"), canvas=$("#canvasScroll");
+  return {width:workspace.clientWidth, height:workspace.clientHeight, inset:12,
+    right:12+Math.max(0,canvas.offsetWidth-canvas.clientWidth),
+    bottom:12+Math.max(0,canvas.offsetHeight-canvas.clientHeight)};
+}
+
+function positionZoomControls() {
+  const bar=$(".zoom-controls"), bounds=zoomDockBounds();
+  bar.dataset.dock=zoomDock.edge;
+  const maxX=Math.max(bounds.inset,bounds.width-bounds.right-bar.offsetWidth);
+  const maxY=Math.max(bounds.inset,bounds.height-bounds.bottom-bar.offsetHeight);
+  bar.style.left=`${zoomDock.edge==="right" ? maxX : bounds.inset+zoomDock.ratio*(maxX-bounds.inset)}px`;
+  bar.style.top=`${zoomDock.edge==="bottom" ? maxY : bounds.inset+zoomDock.ratio*(maxY-bounds.inset)}px`;
+}
+
+function saveZoomDock() {
+  try { localStorage.setItem("jypaper.zoom-dock",JSON.stringify(zoomDock)); } catch { /* Optional preference. */ }
+}
+
+function bindZoomDock() {
+  const bar=$(".zoom-controls"), grip=bar.querySelector(".zoom-grip");
+  try {
+    const saved=JSON.parse(localStorage.getItem("jypaper.zoom-dock"));
+    if(saved && ["right","bottom"].includes(saved.edge) && Number.isFinite(saved.ratio))
+      zoomDock={edge:saved.edge,ratio:Math.max(0,Math.min(1,saved.ratio))};
+  } catch { /* The control also works without browser storage. */ }
+  positionZoomControls();
+  bar.addEventListener("click",event=>{
+    if(Date.now()<suppressZoomClickUntil) { event.preventDefault(); event.stopImmediatePropagation(); }
+  },true);
+  bar.addEventListener("pointerdown",event=>{
+    if(event.button!==0 || cancelDrag || cancelSidebarDrag || cancelZoomDrag) return;
+    const original={...zoomDock}, startX=event.clientX, startY=event.clientY;
+    const rect=bar.getBoundingClientRect(), grabX=(startX-rect.left)/rect.width, grabY=(startY-rect.top)/rect.height;
+    let dragged=false;
+    const move=e=>{
+      if(e.pointerId!==event.pointerId) return;
+      if(!dragged && Math.hypot(e.clientX-startX,e.clientY-startY)<6) return;
+      if(!dragged) { dragged=true; bar.setPointerCapture(event.pointerId); closeActionCard(); bar.classList.add("dragging"); }
+      e.preventDefault();
+      const area=$(".workspace").getBoundingClientRect(), bounds=zoomDockBounds();
+      const x=e.clientX-area.left, y=e.clientY-area.top;
+      const rightDistance=Math.abs(bounds.width-x), bottomDistance=Math.abs(bounds.height-y);
+      // Keep the group on an edge throughout the drag, with a small corner
+      // dead zone to avoid rapid orientation changes at equal distances.
+      if(rightDistance+10<bottomDistance) zoomDock.edge="right";
+      else if(bottomDistance+10<rightDistance) zoomDock.edge="bottom";
+      bar.dataset.dock=zoomDock.edge;
+      const vertical=zoomDock.edge==="right";
+      const length=vertical ? bounds.height-bounds.bottom-bar.offsetHeight-bounds.inset : bounds.width-bounds.right-bar.offsetWidth-bounds.inset;
+      const offset=vertical ? y-grabY*bar.offsetHeight : x-grabX*bar.offsetWidth;
+      zoomDock.ratio=Math.max(0,Math.min(1,(offset-bounds.inset)/Math.max(1,length)));
+      positionZoomControls();
+    };
+    const cleanup=()=>{
+      window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",finish); window.removeEventListener("pointercancel",cancel);
+      if(bar.hasPointerCapture(event.pointerId)) bar.releasePointerCapture(event.pointerId);
+      bar.classList.remove("dragging"); cancelZoomDrag=null;
+      if(dragged) suppressZoomClickUntil=Date.now()+250;
+    };
+    const finish=e=>{ if(e.pointerId!==event.pointerId) return; move(e); cleanup(); if(dragged) saveZoomDock(); };
+    const cancel=()=>{ zoomDock=original; cleanup(); positionZoomControls(); };
+    cancelZoomDrag=cancel;
+    window.addEventListener("pointermove",move,{passive:false}); window.addEventListener("pointerup",finish); window.addEventListener("pointercancel",cancel);
+  });
+  grip.addEventListener("dblclick",()=>{ zoomDock={edge:"right",ratio:0}; positionZoomControls(); saveZoomDock(); });
+  grip.addEventListener("keydown",event=>{
+    if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home"].includes(event.key)) return;
+    event.preventDefault();
+    if(event.key==="Home") zoomDock={edge:"right",ratio:0};
+    else {
+      const edge=["ArrowLeft","ArrowRight"].includes(event.key)?"bottom":"right";
+      if(zoomDock.edge!==edge) zoomDock={edge,ratio:1};
+      zoomDock.ratio=Math.max(0,Math.min(1,zoomDock.ratio+(["ArrowLeft","ArrowUp"].includes(event.key)?-.05:.05)));
+    }
+    positionZoomControls(); saveZoomDock();
+  });
+}
+
+function sidebarLimits() { return {min:240, max:Math.max(240,Math.min(640,window.innerWidth-328))}; }
+function applySidebarWidth(value) {
+  const limits=sidebarLimits();
+  const width=Math.round(Math.max(limits.min,Math.min(limits.max,value)));
+  document.documentElement.style.setProperty("--sidebar-width",`${width}px`);
+  const handle=$("#sidebarResize");
+  handle.setAttribute("aria-valuenow",width);
+  handle.setAttribute("aria-valuemin",limits.min);
+  handle.setAttribute("aria-valuemax",limits.max);
+  return width;
+}
+function saveSidebarWidth() {
+  try { localStorage.setItem("jypaper.sidebar-width",String(preferredSidebarWidth)); } catch { /* Optional UI preference. */ }
+}
+function bindSidebarResize() {
+  try {
+    const stored=Number(localStorage.getItem("jypaper.sidebar-width"));
+    if(Number.isFinite(stored) && stored>=240 && stored<=640) preferredSidebarWidth=stored;
+  } catch { /* The editor also works with browser storage disabled. */ }
+  applySidebarWidth(preferredSidebarWidth);
+  const handle=$("#sidebarResize");
+  handle.addEventListener("pointerdown",event => {
+    if(event.button!==0 || cancelDrag) return;
+    event.preventDefault(); closeActionCard();
+    const startX=event.clientX, originalWidth=$(".sidebar").getBoundingClientRect().width;
+    const originalPreference=preferredSidebarWidth;
+    handle.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing-sidebar");
+    const move=e => { preferredSidebarWidth=applySidebarWidth(originalWidth+e.clientX-startX); };
+    const finish=e => { move(e); cleanup(); saveSidebarWidth(); };
+    const cancel=() => { preferredSidebarWidth=originalPreference; applySidebarWidth(originalWidth); cleanup(); };
+    const cleanup=() => {
+      handle.removeEventListener("pointermove",move); handle.removeEventListener("pointerup",finish); handle.removeEventListener("pointercancel",cancel);
+      if(handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+      document.body.classList.remove("resizing-sidebar"); cancelSidebarDrag=null;
+    };
+    cancelSidebarDrag=cancel;
+    handle.addEventListener("pointermove",move); handle.addEventListener("pointerup",finish); handle.addEventListener("pointercancel",cancel);
+  });
+  handle.addEventListener("dblclick",() => { preferredSidebarWidth=applySidebarWidth(360); saveSidebarWidth(); });
+  handle.addEventListener("keydown",event => {
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+    event.preventDefault(); closeActionCard();
+    const limits=sidebarLimits(), current=$(".sidebar").getBoundingClientRect().width;
+    const value=event.key==="Home"?limits.min:event.key==="End"?limits.max:current+(event.key==="ArrowRight"?16:-16);
+    preferredSidebarWidth=applySidebarWidth(value); saveSidebarWidth();
+  });
+  window.addEventListener("resize",() => applySidebarWidth(preferredSidebarWidth));
+}
+
+const iconPaths = {
+  new: '<path d="M14 3H5v18h14V8zM14 3v5h5M8 14h8M12 10v8"/>',
+  folder: '<path d="M3 8V5h6l2 3h10v12H3zM3 11h18"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V3h14l4 4v12a2 2 0 0 1-2 2ZM7 3v6h10M7 21v-8h10v8"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+  'zoom-in': '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/>',
+  'zoom-out': '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/>',
+  up: '<path d="M12 20V4m-6 6 6-6 6 6"/>',
+  down: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
+  left: '<path d="M20 12H4m6-6-6 6 6 6"/>',
+  right: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  'swap-up': '<path d="M8 20V5m-4 4 4-4 4 4M8 20h4a7 7 0 0 0 7-7V5m-3 3 3-3 3 3"/>',
+  'swap-down': '<path d="M16 4v15m-4-4 4 4 4-4M16 4h-4a7 7 0 0 0-7 7v8m-3-3 3 3 3-3"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><path d="m3 17 5-5 4 4 4-7 5 8"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
+  settings: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--surface,white)"/><circle cx="15" cy="17" r="3" fill="var(--surface,white)"/>',
+};
+function icon(name) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`; }
+
+function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]); }
+function selectedQuestion() { return project?.subjective_questions.find(q => q.id === selectedId); }
+function section(kind) { return project.objective_sections.find(s => s.kind === kind); }
+function notify(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800); }
+function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; updateMenuButtons(); scheduleRender(); }
+function scheduleRender(delay = 330) { clearTimeout(renderTimer); renderTimer = setTimeout(render, delay); }
+function setStatus(value) { $("#status").textContent = value; }
+function fileName(ext) { return (project.course_name || "未命名试卷").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
+function download(blob, name) { const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+async function api(path, payload, headers = {}) { const response = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(payload)}); if (!response.ok) { const data = await response.json().catch(() => ({})); const error = new Error(data.error || `请求失败 (${response.status})`); error.status = response.status; error.issues = data.issues || []; throw error; } return response; }
+function setBusy(busy) { $(".shell").inert = busy; if(busy) closeActionCard(); }
+function geometryReady() { if (renderedRevision === project?.revision) return true; notify("正在更新布局，请稍候再调整位置。"); return false; }
+
+function fillFields() {
+  document.querySelectorAll("[data-field]").forEach(el => { const value = project[el.dataset.field]; if (el.type === "checkbox") el.checked = !!value; else el.value = value ?? ""; });
+  document.querySelectorAll("[data-nested]").forEach(el => { const [key, sub] = el.dataset.nested.split("."); const value = project[key]?.[sub]; if (el.type === "checkbox") el.checked = !!value; else el.value = value ?? ""; });
+  renderObjectiveFields(); renderQuestionList(); renderQuestionEditor();
+}
+
+function renderObjectiveFields() {
+  const active = project.objective_sections.filter(s => s.question_ids.length);
+  $("#objectiveFields").innerHTML = active.map(s => `<div class="objective-item ${s.kind==="multi"?"has-options":""}"><span class="objective-title">${objectiveNames[s.kind]}</span><label><span class="objective-field-name">数量</span><input type="number" min="1" max="500" data-objective="${s.kind}" data-property="count" value="${s.question_ids.length}"></label><label><span class="objective-field-name">分值</span><input type="number" min="0" max="1000" step="0.5" data-objective="${s.kind}" data-property="score" value="${s.score_per_question}"></label>${s.kind==="multi"?`<label><span class="objective-field-name">选项</span><input type="number" min="2" max="8" step="1" aria-label="多选题选项数" data-objective="multi" data-property="options" value="${s.option_labels.length}"></label>`:""}<button class="remove-type" data-remove-objective="${s.kind}" title="删除${objectiveNames[s.kind]}" aria-label="删除${objectiveNames[s.kind]}">${icon("trash")}</button></div>`).join("") || '<div class="empty-state">可通过右上角添加题型</div>';
+  $("#addObjectiveKind").innerHTML = '<option value="" selected disabled hidden>添加题型</option>' + project.objective_sections.map(s => `<option value="${s.kind}" ${s.question_ids.length ? "disabled" : ""}>${objectiveNames[s.kind]}${s.question_ids.length ? "（已添加）" : ""}</option>`).join("");
+
+}
+
+function displayNumbers() { return projectNumbers(project); }
+
+function renderQuestionList() {
+  const numbers = displayNumbers(), groups = questionGroups(project);
+  $("#questionCount").textContent = `${project.subjective_questions.length} 题`;
+  $("#questionList").innerHTML = groups.map(group => {
+    const firstId = escapeHtml(group.questions[0].id);
+    return `<div class="major-row" data-group="${firstId}"><span class="major-number" draggable="true" data-major-start="${firstId}" title="第${group.label}大题；拖动调整整组顺序">${group.label}、${kinds[group.kind].replace(/题$/, "")}</span><div class="major-questions">${group.questions.map((q,index) => {
+      const label = `${numbers[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${q.score}分`;
+      return `<button class="question-row ${selectionVisible && selectedId === q.id ? "active" : ""}" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><b><span class="chip-number">${index+1}</span><span class="chip-score">（${q.score}分）</span></b></button>`;
+    }).join("")}</div></div>`;
+  }).join("") || `<div class="empty-state">选择题型添加第一道主观题</div>`;
+}
+
+function bindQuestionSorting() {
+  const list = $("#questionList");
+  const clearIndicators = () => list.querySelectorAll(".drop-before,.drop-after").forEach(el => el.classList.remove("drop-before","drop-after"));
+  const cleanup = () => { clearIndicators(); list.querySelectorAll(".dragging").forEach(el => el.classList.remove("dragging")); listDrag = null; };
+  const dropTarget = event => {
+    const row = event.target.closest(".major-row");
+    if (!row || !listDrag) return null;
+    const group = questionGroups(project).find(g => g.questions[0].id === row.dataset.group);
+    if (!group) return null;
+    if (listDrag.type === "group") {
+      const after = event.clientY > row.getBoundingClientRect().top + row.offsetHeight / 2;
+      return {element:row, id:(after ? group.questions.at(-1) : group.questions[0]).id, after};
+    }
+    const chip = event.target.closest("[data-select]");
+    if (chip) return {element:chip, id:chip.dataset.select, after:event.clientX > chip.getBoundingClientRect().left + chip.offsetWidth / 2};
+    const atStart = !!event.target.closest("[data-major-start]");
+    return {element:row, id:(atStart ? group.questions[0] : group.questions.at(-1)).id, after:!atStart};
+  };
+  list.addEventListener("dragstart", event => {
+    const source = event.target.closest("[data-select],[data-major-start]");
+    if (!source || !geometryReady()) { event.preventDefault(); return; }
+    const group = questionGroups(project).find(g => g.questions[0].id === source.dataset.majorStart);
+    listDrag = group ? {type:"group",ids:group.questions.map(q => q.id)} : {type:"question",ids:[source.dataset.select]};
+    event.dataTransfer.setData("text/plain", listDrag.ids[0]); event.dataTransfer.effectAllowed = "move";
+    source.classList.add("dragging"); closeActionCard();
+  });
+  list.addEventListener("dragover", event => {
+    const target = dropTarget(event); if (!target) return;
+    event.preventDefault(); event.dataTransfer.dropEffect = "move";
+    clearIndicators(); target.element.classList.add(target.after ? "drop-after" : "drop-before");
+    const scroll=$(".sidebar-scroll"), bounds=scroll.getBoundingClientRect();
+    if(event.clientY<bounds.top+32) scroll.scrollTop-=18; else if(event.clientY>bounds.bottom-32) scroll.scrollTop+=18;
+  });
+  list.addEventListener("drop", event => {
+    const target=dropTarget(event); if(!target) return;
+    event.preventDefault(); const ids=listDrag.ids; cleanup(); suppressListClickUntil=Date.now()+250;
+    try {
+      if(reorderQuestions(project,allBlocks(),ids,target.id,target.after)) {
+        selectedId=ids[0]; selectionVisible=true;
+        renderQuestionList(); drawSelection(); markChanged(); notify("题序已更新，题号随之重排。");
+      }
+    } catch(error) { notify(error.message); }
+  });
+  list.addEventListener("dragend", () => { cleanup(); suppressListClickUntil=Date.now()+250; });
+}
+
+function renderQuestionEditor() {
+  const q = selectedQuestion(); const el = $("#questionEditor");
+  if (!q || !el) return;
+  el.className = "question-editor";
+  const block=currentBlock();
+  const height=block?.continuation
+    ? `<label>本栏题高 · mm<input type="number" min="${minHeights[q.kind]}" max="230" step="0.5" data-qfield="primary_height_mm" value="${block.question_rect.h}"></label><label>续答区题高 · mm<input type="number" min="0" max="230" step="0.5" data-qfield="continuation_height_mm" value="${block.continuation.question_rect.h}"></label>`
+    : `<label>题高 · mm<input type="number" min="${minHeights[q.kind]}" max="230" step="0.5" data-qfield="height_mm" value="${block?.question_rect.h ?? q.height_mm}"></label>`;
+  el.innerHTML = `<div class="field-grid"><label>分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" value="${q.score}"></label>${height}</div><label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label><button class="mini" data-action="remove-image">移除图片</button>` : ""}`;
+}
+
+function selectQuestion(id, showCard = false, point = null) {
+  const toggleOff = showCard && menuState?.id === id;
+  selectedId = id; selectionVisible = true;
+  renderQuestionList();
+  drawSelection();
+  if (showCard && !toggleOff) showActionCard(id, point);
+  else closeActionCard();
+}
+
+function drawSelection() {
+  document.querySelectorAll(".hit-block").forEach(el => el.classList.toggle("selected", selectionVisible && el.dataset.id === selectedId));
+  document.querySelectorAll(".image-hit").forEach(el => el.classList.toggle("selected", selectionVisible && el.dataset.id === selectedId));
+}
+
+function closeActionCard() {
+  document.querySelectorAll(".action-card").forEach(el => el.remove());
+  menuState = null;
+}
+
+function showActionCard(id, point = null) {
+  closeActionCard();
+  const block = document.querySelector(`.hit-block[data-id="${CSS.escape(id)}"]`);
+  if (!block) return;
+  const bounds = block.getBoundingClientRect();
+  menuState = {id, point:point || {x:bounds.right, y:bounds.top}};
+  const card = document.createElement("div"); card.className = "action-card";
+  card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "题目布局调整");
+  const button = (action, symbol, label, title, extra="") => `<button class="remote-button ${extra}" data-action="${action}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${label}</span></button>`;
+  card.innerHTML = `<div class="card-heading"><div><strong data-card-label></strong></div><button class="close-card" data-action="close" title="收起菜单" aria-label="收起菜单">${icon("close")}</button></div>
+    <div class="remote-pad" aria-label="题目位置">
+      ${button("up","swap-up","交换上一题","与本大题上一题交换位置","swap swap-up")}
+      ${button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
+      ${button("image","image","上传题干照片","上传题干照片","nav-upload upload-button")}
+      ${button("down","swap-down","交换下一题","与本大题下一题交换位置","swap swap-down")}
+      ${button("left","left","左栏","移到左栏","nav-left")}
+      <div class="remote-center"><strong data-card-number></strong></div>
+      ${button("right","right","右栏","移到右栏","nav-right")}
+      ${button("next","down","下一页","移到下一页左栏","nav-next")}
+      ${button("delete","trash","删除本题","删除本题","nav-delete delete-button")}
+      <div class="delete-confirm" role="alertdialog" aria-label="确认删除本题" hidden><p></p><div><button data-action="delete-cancel">取消</button><button data-action="delete-confirm">确定删除</button></div></div>
+    </div>
+    <details class="question-settings"><summary>${icon("settings")}题目设置<span class="disclosure">⌄</span></summary><div id="questionEditor"></div></details>`;
+  document.body.append(card);
+  renderQuestionEditor(); updateMenuButtons(); positionActionCard();
+  card.querySelector("details").addEventListener("toggle", positionActionCard);
+}
+
+function positionActionCard() {
+  const card = $(".action-card");
+  if (!card || !menuState) return;
+  const workspace = $(".workspace").getBoundingClientRect();
+  const minX = Math.min(workspace.left + 8, window.innerWidth - card.offsetWidth - 8);
+  card.style.left = `${Math.max(8, minX, Math.min(window.innerWidth-card.offsetWidth-8, menuState.point.x+12))}px`;
+  card.style.top = `${Math.max(8, Math.min(window.innerHeight-card.offsetHeight-8, menuState.point.y+12))}px`;
+}
+
+function updateMenuButtons() {
+  const card = $(".action-card"), q = selectedQuestion();
+  if (!card) return;
+  if (!q || menuState?.id !== q.id) { closeActionCard(); return; }
+  const number = displayNumbers()[q.id];
+  card.querySelector("[data-card-label]").textContent = `${number} · ${kinds[q.kind]}`;
+  card.querySelector("[data-card-number]").textContent = number;
+  const block = currentBlock(), ready = renderedRevision === project.revision && !!block;
+  for (const action of ["up","down","prev","next","left","right","image"]) {
+    const button = card.querySelector(`[data-action="${action}"]`);
+    let disabled = !ready;
+    if(action==="up" || action==="down") disabled ||= !adjacentQuestion(project,q.id,action==="up"?-1:1);
+    if(action==="prev") disabled ||= block?.page_index === 1;
+    if(action==="next") disabled ||= block?.page_index >= 30;
+    if(action==="left") disabled ||= block?.column_id.endsWith("-L");
+    if(action==="right") disabled ||= block?.column_id.endsWith("-R");
+    button.disabled = disabled;
+  }
+}
+
+function sizePages() {
+  if (cancelDrag) return;
+  const host = $("#pages"), style = getComputedStyle(host);
+  const available = $("#canvasScroll").clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  for (const page of host.children) {
+    const size = previewSize(available,Number(page.dataset.width),Number(page.dataset.height),zoom);
+    page.style.width = `${size.width}px`; page.style.height = `${size.height}px`;
+  }
+}
+
+function rectStyle(rect, width, height) { return `left:${rect.x / width * 100}%;top:${rect.y / height * 100}%;width:${rect.w / width * 100}%;height:${rect.h / height * 100}%`; }
+function drawPages(result) {
+  const scroll = $("#canvasScroll"), oldX = scroll.scrollLeft, oldY = scroll.scrollTop;
+  const host = $("#pages"); host.replaceChildren();
+  for (const {layout, image} of result.pages) {
+    const page = document.createElement("div"); page.className = "paper-page"; page.dataset.width = layout.width_mm; page.dataset.height = layout.height_mm;
+    const img = document.createElement("img"); img.className = "paper-background"; img.src = image; img.alt = `第 ${layout.page_index} 页预览`; page.append(img);
+    const label = document.createElement("div"); label.className = "page-label"; label.textContent = `第 ${layout.page_index} 页`; page.append(label);
+    for (const block of layout.subjective_blocks) {
+      const hit = document.createElement("div"); hit.className = "hit-block"; hit.dataset.id = block.question_id; hit.dataset.page = layout.page_index; hit.style.cssText = rectStyle(block.question_rect, layout.width_mm, layout.height_mm);
+      hit.addEventListener("click", event => { event.stopPropagation(); selectQuestion(block.question_id, true, {x:event.clientX,y:event.clientY}); }); page.append(hit);
+      if (block.stem_image_rect) {
+        const q = result.project.subjective_questions.find(q => q.id === block.question_id);
+        const visual = document.createElement("div"); visual.className = "stem-visual"; visual.style.cssText = rectStyle(block.stem_image_rect, layout.width_mm, layout.height_mm);
+        const stemImage = document.createElement("img"); stemImage.src = `data:${q.stem_image.mime};base64,${q.stem_image.data}`; stemImage.alt = "题干图片"; visual.append(stemImage); page.append(visual);
+        const imageHit = document.createElement("div"); imageHit.className = "image-hit"; imageHit.dataset.id = block.question_id; imageHit.style.cssText = rectStyle(block.stem_image_rect, layout.width_mm, layout.height_mm);
+        for (const corner of ["nw","ne","sw","se"]) { const handle = document.createElement("div"); handle.className = `image-handle ${corner}`; handle.dataset.corner = corner; imageHit.append(handle); }
+        imageHit.addEventListener("pointerdown", event => startImageDrag(event, imageHit, visual, page, block, layout));
+        page.append(imageHit);
+      }
+    }
+    for(const block of result.pages.flatMap(item=>item.layout.subjective_blocks)) {
+      if(block.continuation?.page_index!==layout.page_index) continue;
+      const continuation=document.createElement("div"); continuation.className="hit-block";
+      continuation.dataset.id=block.question_id; continuation.dataset.page=layout.page_index;
+      continuation.dataset.continuation="true";
+      continuation.style.cssText=rectStyle(block.continuation.question_rect,layout.width_mm,layout.height_mm);
+      continuation.addEventListener("click",event=>{event.stopPropagation(); selectQuestion(block.question_id,true,{x:event.clientX,y:event.clientY});});
+      page.append(continuation);
+      const end=block.continuation.question_rect;
+      const continuationColumn=layout.columns.find(col=>col.column_id===block.continuation.column_id);
+      const handle=document.createElement("div"); handle.className="boundary-hit continuation-end-hit";
+      handle.dataset.continuationId=block.question_id;
+      const hitY=Math.min(end.y+end.h,continuationColumn.rect.y+continuationColumn.rect.h-2);
+      handle.style.cssText=`left:${(end.x+7)/layout.width_mm*100}%;width:${(end.w-14)/layout.width_mm*100}%;top:${hitY/layout.height_mm*100}%`;
+      handle.title="上下拖动调整续答区下沿";
+      handle.addEventListener("pointerdown",event=>startContinuationDrag(event,handle,page,layout,block));
+      handle.addEventListener("click",event=>event.stopPropagation());
+      page.append(handle);
+    }
+    addBoundaryHandles(page, layout);
+    host.append(page);
+  }
+  sizePages(); scroll.scrollLeft = oldX; scroll.scrollTop = oldY; drawSelection();
+}
+
+function startContinuationDrag(event,handle,page,layout,block) {
+  if(event.button!==0 || cancelDrag || !geometryReady()) return;
+  event.preventDefault(); event.stopPropagation(); selectQuestion(block.question_id);
+  const rect=block.continuation.question_rect, startY=event.clientY;
+  const column=layout.columns.find(col=>col.column_id===block.continuation.column_id);
+  // The next question yields its spare area first, then flows to the next
+  // column. Its current top edge must not cap this question's lower edge.
+  const maxHeight=Math.max(rect.h,column.rect.y+column.rect.h-rect.y);
+  const scroll=$("#canvasScroll"), scrollX=scroll.scrollLeft, scrollY=scroll.scrollTop;
+  const guide=document.createElement("div"); guide.className="boundary-guide"; guide.style.cssText=handle.style.cssText;
+  const label=document.createElement("span"); guide.append(label); page.append(guide);
+  let height=rect.h;
+  handle.setPointerCapture(event.pointerId); handle.classList.add("dragging");
+  document.body.classList.add("resizing-question");
+  const update=move=>{
+    move.preventDefault();
+    const delta=(move.clientY-startY)*layout.height_mm/page.clientHeight;
+    const raw=rect.h+delta;
+    height=raw<=EDGE_SNAP_MM?0:Math.abs(raw-maxHeight)<=EDGE_SNAP_MM?maxHeight:
+      Math.round(Math.max(16,Math.min(maxHeight,raw))*2)/2;
+    guide.style.top=`${(rect.y+height)/layout.height_mm*100}%`;
+    label.textContent=height===0?"已吸附栏首 · 收回续答区":`续答区 ${height.toFixed(1)} mm`;
+    scroll.scrollLeft=scrollX; scroll.scrollTop=scrollY;
+  };
+  const cleanup=()=>{
+    handle.removeEventListener("pointermove",update); handle.removeEventListener("pointerup",finish);
+    handle.removeEventListener("pointercancel",cancel);
+    if(handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    handle.classList.remove("dragging"); document.body.classList.remove("resizing-question");
+    guide.remove(); cancelDrag=null;
+  };
+  const finish=move=>{
+    update(move); cleanup();
+    if(Math.abs(height-rect.h)<0.01) return;
+    applyContinuationResize(project,allBlocks(),block.question_id,height);
+    markChanged();
+  };
+  const cancel=()=>cleanup();
+  cancelDrag=cancel; update(event);
+  handle.addEventListener("pointermove",update); handle.addEventListener("pointerup",finish);
+  handle.addEventListener("pointercancel",cancel);
+}
+
+function addBoundaryHandles(page, layout) {
+  for (const column of layout.columns) {
+    const blocks=layout.subjective_blocks.filter(b=>b.column_id===column.column_id).sort((a,b)=>a.question_rect.y-b.question_rect.y);
+    const columnBottom=column.rect.y+column.rect.h;
+    const add = (y, above, below) => {
+      if(y<=column.rect.y+0.5 || y>column.rect.y+column.rect.h+0.5) return;
+      const handle=document.createElement("div"); handle.className="boundary-hit";
+      handle.dataset.above=above.question_id; handle.dataset.below=below?.question_id || "";
+      const hitY=Math.min(y,column.rect.y+column.rect.h-2);
+      handle.style.cssText=`left:${(column.rect.x+7)/layout.width_mm*100}%;width:${(column.rect.w-14)/layout.width_mm*100}%;top:${hitY/layout.height_mm*100}%`;
+      handle.title="上下拖动调整题目高度";
+      handle.addEventListener("pointerdown",event=>startBoundaryDrag(event,handle,page,layout,y,above.question_id,below?.question_id,columnBottom));
+      handle.addEventListener("click",event=>event.stopPropagation());
+      page.append(handle);
+    };
+    blocks.forEach((block,index)=>{
+      const next=blocks[index+1], bottom=block.question_rect.y+block.question_rect.h;
+      if(index===0 && previousExtensionTarget(block)) {
+        const topHandle=document.createElement("div");
+        topHandle.className="boundary-hit start-edge-hit";
+        topHandle.dataset.start=block.question_id;
+        topHandle.style.cssText=`left:${(column.rect.x+7)/layout.width_mm*100}%;width:${(column.rect.w-14)/layout.width_mm*100}%;top:${block.question_rect.y/layout.height_mm*100}%`;
+        topHandle.title="上下拖动调整题目上沿";
+        topHandle.addEventListener("pointerdown",event=>startTopDrag(event,topHandle,page,layout,block));
+        topHandle.addEventListener("click",event=>event.stopPropagation());
+        page.append(topHandle);
+      }
+      add(bottom,block,next);
+      // A major-section heading may separate the two blocks: both inner edges
+      // control the same division, with the heading moving with the lower block.
+      if(next && next.question_rect.y-bottom>0.01) add(next.question_rect.y,block,next);
+    });
+  }
+}
+
+function previousExtensionTarget(block) {
+  const index=project.subjective_questions.findIndex(item=>item.id===block.question_id);
+  if(index<=0) return null;
+  const previous=project.subjective_questions[index-1];
+  const previousBlock=allBlocks().get(previous.id);
+  if(!previousBlock) return null;
+  const order=(pageIndex,columnId)=>(pageIndex-1)*2+(columnId.endsWith("-R")?1:0);
+  const currentOrder=order(block.page_index,block.column_id);
+  const previousOrder=previousBlock.continuation
+    ?order(previousBlock.continuation.page_index,previousBlock.continuation.column_id)
+    :order(previousBlock.page_index,previousBlock.column_id);
+  if(previousBlock.continuation && previousOrder!==currentOrder) return null;
+  if(previousOrder!==currentOrder && previousOrder+1!==currentOrder) return null;
+  return {previous,previousBlock};
+}
+
+function startTopDrag(event,handle,page,layout,block) {
+  if(event.button!==0 || cancelDrag || !geometryReady()) return;
+  const target=previousExtensionTarget(block);
+  if(!target) return;
+  event.preventDefault(); event.stopPropagation(); selectQuestion(block.question_id);
+  const {previous,previousBlock}=target;
+  const initial=Number(previousBlock.continuation?.question_rect.h || 0), startY=event.clientY;
+  const column=layout.columns.find(item=>item.column_id===block.column_id);
+  const scroll=$("#canvasScroll"), scrollX=scroll.scrollLeft, scrollY=scroll.scrollTop;
+  const guide=document.createElement("div"); guide.className="boundary-guide"; guide.style.cssText=handle.style.cssText;
+  const label=document.createElement("span"); guide.append(label); page.append(guide);
+  let gap=initial;
+  handle.setPointerCapture(event.pointerId); handle.classList.add("dragging");
+  document.body.classList.add("resizing-question");
+  const update=move=>{
+    move.preventDefault();
+    const delta=(move.clientY-startY)*layout.height_mm/page.clientHeight;
+    gap=Math.round(Math.max(0,Math.min(200,initial+delta))*2)/2;
+    const targetTop=block.question_rect.y+delta;
+    if(targetTop<=column.rect.y+2+EDGE_SNAP_MM) gap=0;
+    else if(gap<16) gap=16;
+    guide.style.top=`${(block.question_rect.y+gap-initial)/layout.height_mm*100}%`;
+    label.textContent=gap?`上方作为前题续答 ${gap.toFixed(1)} mm`:"已吸附栏首 · 前题回到上一栏";
+    scroll.scrollLeft=scrollX; scroll.scrollTop=scrollY;
+  };
+  const cleanup=()=>{
+    handle.removeEventListener("pointermove",update); handle.removeEventListener("pointerup",finish);
+    handle.removeEventListener("pointercancel",cancel);
+    if(handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    handle.classList.remove("dragging"); document.body.classList.remove("resizing-question");
+    guide.remove(); cancelDrag=null;
+  };
+  const finish=move=>{
+    update(move); cleanup();
+    if(Math.abs(gap-initial)<0.01) return;
+    applyContinuationResize(project,allBlocks(),previous.id,gap);
+    markChanged();
+  };
+  const cancel=()=>cleanup();
+  cancelDrag=cancel; update(event);
+  handle.addEventListener("pointermove",update); handle.addEventListener("pointerup",finish);
+  handle.addEventListener("pointercancel",cancel);
+}
+
+function startBoundaryDrag(event, handle, page, layout, y, aboveId, belowId, columnBottom) {
+  if(event.button!==0 || cancelDrag || !geometryReady()) return;
+  event.preventDefault(); event.stopPropagation();
+  selectQuestion(aboveId);
+  const blocks=allBlocks(), startY=event.clientY;
+  const aboveBlock=blocks.get(aboveId);
+  const column=layout.columns.find(item=>item.column_id===aboveBlock.column_id);
+  const firstInColumn=layout.subjective_blocks
+    .filter(item=>item.column_id===aboveBlock.column_id)
+    .sort((a,b)=>a.question_rect.y-b.question_rect.y)[0]?.question_id===aboveId;
+  const ghostBefore=lastResult.pages.some(item=>item.layout.subjective_blocks.some(candidate=>
+    candidate.continuation?.column_id===aboveBlock.column_id &&
+    candidate.continuation?.page_index===aboveBlock.page_index &&
+    candidate.continuation.question_rect.y<aboveBlock.question_rect.y));
+  const snapBackAction=column.column_id.endsWith("-R")?"left":
+    aboveBlock.page_index>1?"prev":null;
+  const canSnapBack=!!belowId && firstInColumn && !ghostBefore && !!snapBackAction;
+  const scroll=$("#canvasScroll"), scrollX=scroll.scrollLeft, scrollY=scroll.scrollTop;
+  const guide=document.createElement("div"); guide.className="boundary-guide";
+  guide.style.cssText=handle.style.cssText;
+  const label=document.createElement("span"); guide.append(label); page.append(guide);
+  let change=boundaryResize(project,blocks,aboveId,belowId,0,columnBottom);
+  let snapBack=false;
+  handle.setPointerCapture(event.pointerId); handle.classList.add("dragging");
+  document.body.classList.add("resizing-question");
+  const update=move=>{
+    move.preventDefault();
+    const delta=(move.clientY-startY)*layout.height_mm/page.clientHeight;
+    snapBack=canSnapBack && y+delta<=column.rect.y+2+EDGE_SNAP_MM;
+    change=boundaryResize(project,blocks,aboveId,belowId,delta,columnBottom);
+    guide.style.top=`${(snapBack?column.rect.y+2:y+change.delta)/layout.height_mm*100}%`;
+    label.textContent=snapBack?"已吸附栏首 · 上题回到上一栏":change.snapEnd?"已吸附栏底 · 后题顺延":change.continuation
+      ? `本栏 ${change.continuation.primary_height_mm.toFixed(1)} / 续答 ${change.continuation.continuation_height_mm.toFixed(1)} mm`
+      : `题高 ${Object.values(change.displayHeights || change.heights)[0].toFixed(1)} mm`;
+    scroll.scrollLeft=scrollX; scroll.scrollTop=scrollY;
+  };
+  const cleanup=()=>{
+    handle.removeEventListener("pointermove",update); handle.removeEventListener("pointerup",finish); handle.removeEventListener("pointercancel",cancel);
+    if(handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    handle.classList.remove("dragging"); document.body.classList.remove("resizing-question"); guide.remove(); cancelDrag=null;
+  };
+  const finish=move=>{
+    update(move); cleanup();
+    if(snapBack) { moveSlot(snapBackAction,{whole:true,showMenu:false}); return; }
+    if(applyBoundaryResize(project,blocks,change)) { renderQuestionList(); markChanged(); }
+  };
+  const cancel=()=>cleanup();
+  cancelDrag=cancel; update(event);
+  handle.addEventListener("pointermove",update); handle.addEventListener("pointerup",finish); handle.addEventListener("pointercancel",cancel);
+}
+
+function startImageDrag(event, element, visual, page, block, layout) {
+  if (event.button !== 0 || !geometryReady()) return;
+  event.preventDefault(); event.stopPropagation();
+  const wasOpen = menuState?.id === block.question_id;
+  selectQuestion(block.question_id);
+  const q = selectedQuestion(), source = block.stem_image_rect, original = [source.x-block.question_rect.x, source.y-block.question_rect.y, source.w, source.h];
+  const corner = event.target.dataset.corner;
+  const startX = event.clientX, startY = event.clientY;
+  const pageRect = block.question_rect;
+  const savedRect = q.stem_image.rect;
+  const scroll = $("#canvasScroll"), scrollX = scroll.scrollLeft, scrollY = scroll.scrollTop;
+  let changed = false;
+  element.classList.add("dragging"); element.setPointerCapture(event.pointerId);
+  const paint = rect => { const style = rectStyle({x:pageRect.x+rect[0],y:pageRect.y+rect[1],w:rect[2],h:rect[3]},layout.width_mm,layout.height_mm); element.style.cssText = style; visual.style.cssText = style; };
+  const update = move => {
+    move.preventDefault();
+    const dx = (move.clientX - startX) * layout.width_mm / page.clientWidth;
+    const dy = (move.clientY - startY) * layout.height_mm / page.clientHeight;
+    const rect = corner ? resizeImageRect(original,dx,dy,corner,pageRect) : fitImageRect([original[0]+dx,original[1]+dy,original[2],original[3]],pageRect);
+    changed = rect.some((v,i) => Math.abs(v-original[i]) > 0.05);
+    paint(rect); q.stem_image.rect = rect;
+    scroll.scrollLeft = scrollX; scroll.scrollTop = scrollY;
+  };
+  const finish = move => { update(move); cleanup(); if (changed) markChanged(); else if (!wasOpen) showActionCard(q.id,{x:move.clientX,y:move.clientY}); };
+  const cancel = () => { q.stem_image.rect = savedRect; paint(original); cleanup(); };
+  const cleanup = () => { element.classList.remove("dragging"); element.removeEventListener("pointermove",update); element.removeEventListener("pointerup",finish); element.removeEventListener("pointercancel",cancel); if(element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId); cancelDrag = null; };
+  cancelDrag = cancel;
+  element.addEventListener("pointermove", update);
+  element.addEventListener("pointerup", finish);
+  element.addEventListener("pointercancel", cancel);
+}
+
+async function render() {
+  if (!project) return;
+  const serial = ++renderSerial; const snapshot = structuredClone(project);
+  setStatus("正在更新预览…");
+  try {
+    const response = await api("/api/render", snapshot); const result = await response.json();
+    if (serial !== renderSerial) return;
+    acceptResult(result);
+  } catch (error) { if (serial === renderSerial) { setStatus("预览更新失败"); notify(error.message); } }
+}
+
+function acceptResult(result) {
+  project = result.project; renderedRevision = project.revision;
+  lastResult = result;
+  // Automatic layout is applied once. Later edits use the resulting anchors.
+  if(!project.subjective_questions.some(q=>q.slot_page!=null && q.slot_column!=null)) freezeSlots();
+  settlePinnedStarts(project,allBlocks());
+  drawPages(result); renderQuestionList();
+  const summary = result.summary;
+  setStatus(`${summary.page_count} 页 · ${summary.counts.objective_questions} 道客观题 · ${summary.counts.subjective_questions} 道主观题`);
+  const total=summary.counts.total_score, target=project.target_total_score;
+  const scoreState=Math.abs(total-target)<1e-6?"equal":total<target?"under":"over";
+  const scoreHint=scoreState==="equal"?"总分已达标":scoreState==="under"?`还差 ${Number((target-total).toFixed(6))} 分`:`超出 ${Number((total-target).toFixed(6))} 分`;
+  $("#scoreSummary").innerHTML=`总分 <span class="score-number score-${scoreState}" title="${scoreHint}">${total}</span> / 目标 <span class="score-number score-target">${target}</span>`;
+  const issues = [...summary.errors,...summary.warnings.filter(issue=>issue.code!=="score_mismatch")], issueEl = $("#issues");
+  issueEl.hidden = issues.length === 0; issueEl.classList.toggle("error", summary.errors.length > 0);
+  issueEl.textContent = issues.map(i => i.message).join("；");
+  $("#addPage").disabled=summary.page_count>=30 || project.blank_pages>=10;
+  if(revealLastPage) { revealLastPage=false; $("#pages").lastElementChild?.scrollIntoView({block:"start",inline:"nearest"}); }
+  if (pendingRevealId && pendingRevealId === selectedId) {
+    const id = pendingRevealId; pendingRevealId = null;
+    document.querySelector(`.hit-block[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center", inline:"nearest"});
+  } else if (menuState) {
+    updateMenuButtons();
+    if (!$("#questionEditor")?.contains(document.activeElement)) renderQuestionEditor();
+    positionActionCard();
+  }
+}
+
+async function replaceProject(data) {
+  setBusy(true); clearTimeout(renderTimer); renderSerial++;
+  try {
+    const response = await api("/api/render", data);
+    const result = await response.json();
+    selectedId = null; selectionVisible = false; pendingRevealId = null; revealLastPage=false; dirty = false;
+    acceptResult(result); fillFields();
+    $("#canvasScroll").scrollTo(0,0);
+  } finally { setBusy(false); }
+}
+
+function currentBlock() {
+  if (!lastResult || !selectedId) return null;
+  for (const page of lastResult.pages) { const block = page.layout.subjective_blocks.find(b => b.question_id === selectedId); if (block) return block; }
+  return null;
+}
+function allBlocks() { const out = new Map(); for (const page of lastResult?.pages || []) for (const block of page.layout.subjective_blocks) out.set(block.question_id, block); return out; }
+function freezeSlots() {
+  freezeQuestionSlots(project,allBlocks());
+}
+function clearSlots(target) { for (const q of target.subjective_questions) { q.slot_page = null; q.slot_column = null; q.start_new_page = false; if(q.web_placement_base_height_mm!=null) q.height_mm=q.web_placement_base_height_mm; delete q.web_placement_base_height_mm; delete q.web_continuation; delete q.web_fixed_height; delete q.web_end_at_primary; delete q.web_start_gap_mm; delete q.web_no_auto_extend; } }
+async function autoLayout() {
+  if(!geometryReady()) return;
+  const candidate=structuredClone(project);
+  clearSlots(candidate); candidate.revision=(candidate.revision || 1)+1;
+  clearTimeout(renderTimer); renderSerial++; setBusy(true);
+  try {
+    const result=await (await api("/api/render",candidate)).json();
+    acceptResult(result); dirty=true;
+    notify("已完成自动排版，可以继续手动调整。");
+  } catch(error) { notify(error.message); }
+  finally { setBusy(false); }
+}
+async function moveSlot(action,{whole=false,showMenu=true}={}) {
+  if (!geometryReady()) return;
+  const id=selectedId, original=lastResult, point=menuState?.point;
+  const candidate=structuredClone(project);
+  let started=false, moved=false;
+  try {
+    if (!moveQuestion(candidate,allBlocks(),id,action)) { notify("题目位置没有变化。"); return; }
+    const moving=candidate.subjective_questions.find(q=>q.id===id);
+    if(whole) delete moving.web_continuation;
+    if(action==="prev" && !whole && moving.height_mm>50) {
+      const first=Math.max(minHeights[moving.kind],50);
+      if(moving.height_mm>first+16) moving.web_continuation={primary_height_mm:first,
+        continuation_height_mm:Math.max(16,moving.height_mm-first),pin_to_bottom:true};
+    }
+    started=true; clearTimeout(renderTimer); renderSerial++;
+    candidate.revision=(candidate.revision || 1)+1;
+    setBusy(true); setStatus("正在检查目标页的可用空间…");
+    let result=await (await api("/api/render",candidate)).json();
+    const requested=candidate.subjective_questions.find(q => q.id===id);
+    const actual=result.pages.flatMap(page => page.layout.subjective_blocks).find(block => block.question_id===id);
+    const landed=actual?.page_index===requested.slot_page &&
+      (["prev","next"].includes(action) || actual.column_id.endsWith(`-${requested.slot_column}`));
+    if (!landed) throw new Error(`第 ${requested.slot_page} 页${["left","right"].includes(action) ? (requested.slot_column==="L"?"左栏":"右栏") : ""}剩余空间不足，已保留原位置。可减小本题或前题的题高，再尝试移动。`);
+    const contentPages=result.summary.page_count-(candidate.blank_pages || 0);
+    const remainingBlanks=Math.min(candidate.blank_pages || 0,Math.max(0,original.summary.page_count-contentPages));
+    if(remainingBlanks!==candidate.blank_pages) {
+      candidate.blank_pages=remainingBlanks;
+      result=await (await api("/api/render",candidate)).json();
+    }
+    dirty=true; acceptResult(result); moved=true;
+    notify(whole?"上一题已移到上一栏。":
+      action==="prev" && moving.web_continuation?"题目已从上一页末尾开始，续答区下沿可拖动调整。":"题目已移动。");
+  } catch(error) {
+    if (started) { const summary=original.summary; setStatus(`${summary.page_count} 页 · ${summary.counts.objective_questions} 道客观题 · ${summary.counts.subjective_questions} 道主观题`); }
+    notify(error.message);
+  } finally {
+    if(started) {
+      setBusy(false);
+      if(moved) document.querySelector(`.hit-block[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center",inline:"nearest"});
+      if(showMenu && selectedId===id) showActionCard(id,moved?null:point);
+    }
+  }
+}
+
+function performAction(action) {
+  if (action === "close") { closeActionCard(); return; }
+  const q = selectedQuestion();
+  const confirmation=$(".delete-confirm");
+  if (action === "delete-cancel") {
+    if(confirmation) confirmation.hidden=true;
+    $(".delete-button")?.setAttribute("aria-expanded","false");
+    $(".delete-button")?.focus(); return;
+  }
+  if(!["delete","delete-confirm"].includes(action) && confirmation) { confirmation.hidden=true; $(".delete-button")?.setAttribute("aria-expanded","false"); }
+  if (["prev","next","left","right"].includes(action)) { moveSlot(action); return; }
+  if (action === "image") { if (q && geometryReady()) { $("#imageFile").dataset.questionId=q.id; $("#imageFile").click(); } return; }
+  if (action === "auto") { autoLayout(); return; }
+  if (!q) return;
+  const index = project.subjective_questions.indexOf(q);
+  if (action === "delete") {
+    if(!confirmation) return;
+    confirmation.dataset.id=q.id;
+    confirmation.querySelector("p").textContent=`确定删除 ${displayNumbers()[q.id]} · ${kinds[q.kind]}？`;
+    confirmation.hidden=false; $(".delete-button").setAttribute("aria-expanded","true");
+    confirmation.querySelector('[data-action="delete-cancel"]').focus();
+    return;
+  }
+  if (action === "delete-confirm") {
+    if(!confirmation || confirmation.hidden || confirmation.dataset.id!==q.id) return;
+    project.subjective_questions.splice(index,1);
+    selectedId = null; selectionVisible = false; pendingRevealId = null;
+    closeActionCard(); renderQuestionList(); drawSelection(); markChanged();
+    notify("本题已删除。");
+    return;
+  }
+  if (action === "remove-image") { q.stem_image = null; renderQuestionEditor(); markChanged(); return; }
+  if (action === "up" || action === "down") {
+    if (!geometryReady()) return;
+    try {
+      if (swapQuestion(project,allBlocks(),q.id,action==="up"?-1:1)) {
+        renderQuestionList(); markChanged(); notify(action==="up"?"已与上一题交换位置。":"已与下一题交换位置。");
+      }
+    } catch(error) { notify(error.message); }
+  }
+}
+
+async function exportPdf(allowWarnings = false, snapshot = structuredClone(project)) {
+  $("#exportPdf").disabled = true;
+  setStatus("正在生成 PDF…");
+  const name = fileName(".pdf");
+  try { const response = await api("/api/pdf",snapshot,{"X-Allow-Warnings":allowWarnings ? "1" : "0"}); const blob = await response.blob(); download(blob,name); notify("PDF 已下载。"); }
+  catch (error) {
+    const visibleIssues=(error.issues || []).filter(issue=>issue.code!=="score_mismatch");
+    if(error.status===409 && !allowWarnings && (!visibleIssues.length || confirm(`${visibleIssues.map(i=>i.message).join("\n")}\n\n继续导出 PDF？`))) return await exportPdf(true,snapshot);
+    notify([error.message,...visibleIssues.map(i=>i.message)].join("；"));
+  }
+  finally { $("#exportPdf").disabled = false; scheduleRender(0); }
+}
+
+function bindEvents() {
+  bindSidebarResize();
+  bindQuestionSorting();
+  bindZoomDock();
+  document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+  document.addEventListener("click", event => {
+    if (event.target.closest("#questionList") && Date.now() < suppressListClickUntil) return;
+    if (event.target.closest("[data-major-start],.add-row")) return;
+    const removeType = event.target.closest("[data-remove-objective]");
+    if (removeType) {
+      const kind = removeType.dataset.removeObjective;
+      if (confirm(`删除${objectiveNames[kind]}及其中的 ${section(kind).question_ids.length} 道题？`)) {
+        section(kind).question_ids = []; renderObjectiveFields(); renderQuestionList(); markChanged();
+      }
+      return;
+    }
+    const action = event.target.closest("[data-action]");
+    if (action) { event.stopPropagation(); performAction(action.dataset.action); return; }
+    const row = event.target.closest("[data-select]");
+    if (row) {
+      const id = row.dataset.select;
+      document.querySelector(`.hit-block[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center", inline:"nearest"});
+      selectQuestion(id);
+      return;
+    }
+    if (!event.target.closest(".action-card,.hit-block,.image-hit,.boundary-hit")) { closeActionCard(); selectionVisible = false; renderQuestionList(); drawSelection(); }
+  });
+  document.addEventListener("input", event => { const el = event.target; if (el.matches("[data-field],[data-nested]") && el.type === "text") { if (el.dataset.field) project[el.dataset.field] = el.value; else { const [parent,key] = el.dataset.nested.split("."); project[parent][key] = el.value; } markChanged(); } if (el.matches("[data-qfield=hint]")) { const q=selectedQuestion(); if(q) { q.hint=el.value; markChanged(); } } });
+  document.addEventListener("change", event => {
+    const el = event.target;
+    if (el.matches("[data-field],[data-nested]")) { let value = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value; if (el.type === "number") value = Math.max(Number(el.min || 0),Math.min(Number(el.max || 9999),value)); if (el.dataset.field) project[el.dataset.field] = value; else { const [parent,key] = el.dataset.nested.split("."); project[parent][key] = value; } markChanged(); }
+    if (el.matches("[data-objective]")) { const s=section(el.dataset.objective); if (el.dataset.property === "score") s.score_per_question = Math.max(0,Math.min(1000,Number(el.value))); else if(el.dataset.property === "options") { const count=Math.max(2,Math.min(8,Math.trunc(Number(el.value)))); s.option_labels=Array.from({length:count},(_,i)=>s.option_labels[i] || String.fromCharCode(65+i)); el.value=count; } else { const count=Math.max(1,Math.min(500,Math.trunc(Number(el.value)))); while(s.question_ids.length<count) s.question_ids.push(newQuestionId()); s.question_ids.length=count; el.value=count; } renderQuestionList(); markChanged(); }
+    if (el.matches("[data-qfield]")) {
+      const q=selectedQuestion(); if (!q) return;
+      const field=el.dataset.qfield;
+      if(field==="hint") q.hint=el.value;
+      else if(["primary_height_mm","continuation_height_mm","height_mm"].includes(field)) {
+        if(!geometryReady()) return;
+        const blocks=allBlocks(), block=blocks.get(q.id);
+        if(field==="continuation_height_mm") {
+          const height=Number(el.value)<=0?0:Math.max(16,Math.min(230,Number(el.value)));
+          applyContinuationResize(project,blocks,q.id,height);
+        } else {
+          const height=Math.max(minHeights[q.kind],Math.min(230,Number(el.value)));
+          const previous=project.subjective_questions[project.subjective_questions.indexOf(q)-1];
+          const prior=previous && blocks.get(previous.id);
+          const column=lastResult.pages.find(p=>p.layout.page_index===block.page_index).layout.columns.find(c=>c.column_id===block.column_id);
+          const bottom=column.rect.y+column.rect.h;
+          if(field==="primary_height_mm" && prior?.column_id===block.column_id) {
+            applyBoundaryResize(project,blocks,boundaryResize(project,blocks,previous.id,q.id,block.question_rect.h-height,bottom));
+          } else if(field==="primary_height_mm" && prior?.continuation?.column_id===block.column_id) {
+            const remaining=prior.continuation.question_rect.h+block.question_rect.h-height;
+            applyContinuationResize(project,blocks,previous.id,remaining<=EDGE_SNAP_MM?0:Math.max(16,remaining));
+          } else {
+            applyBoundaryResize(project,blocks,boundaryResize(project,blocks,q.id,null,height-block.question_rect.h,bottom));
+          }
+        }
+      } else {
+        q[field]=Math.max(0,Number(el.value));
+        el.value=q[field];
+      }
+      renderQuestionList(); markChanged();
+    }
+    if (el.matches("[data-image-width]")) { const q=selectedQuestion(), block=currentBlock(); if(!q?.stem_image?.data || !block || !geometryReady()) return; const sr=block.stem_image_rect, br=block.question_rect; const width=Math.max(2,Math.min(br.w-4,Number(el.value))); q.stem_image.rect=fitImageRect([sr.x-br.x,sr.y-br.y,width,width*sr.h/sr.w],br); el.value=q.stem_image.rect[2].toFixed(1); markChanged(); }
+  });
+  $("#addObjectiveKind").addEventListener("change", event => {
+    const kind=event.target.value; if(!kind || section(kind).question_ids.length) return;
+    const remaining=500-project.objective_sections.reduce((sum,s)=>sum+s.question_ids.length,0);
+    if(remaining<=0) { notify("客观题最多支持 500 道。"); event.target.value=""; return; }
+    section(kind).question_ids=Array.from({length:Math.min(10,remaining)},()=>newQuestionId());
+    renderObjectiveFields(); renderQuestionList(); markChanged();
+  });
+  document.querySelectorAll("[data-insert-position]").forEach(button=>button.addEventListener("click",()=>{
+    const switcher=button.closest(".position-switch");
+    switcher.dataset.position=button.dataset.insertPosition;
+    switcher.querySelectorAll("button").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+  }));
+  $("#newQuestionKind").addEventListener("change", () => { $("#addQuestion").disabled=!$("#newQuestionKind").value; });
+  $("#addQuestion").addEventListener("click", () => {
+    const kind=$("#newQuestionKind").value; if(!kind) return;
+    if(project.subjective_questions.length>=200) return notify("主观题最多支持 200 道。");
+    const [score,height]=defaults[kind];
+    const q={id:newQuestionId(),kind,score,height_mm:height,hint:"",start_new_page:false,slot_page:null,slot_column:null,stem_image:null};
+    insertQuestion(project,selectedId,q,$(".position-switch").dataset.position==="before"?selectedId:null); closeActionCard(); selectedId=q.id; selectionVisible = true; pendingRevealId=q.id; renderQuestionList(); markChanged();
+  });
+  $("#addPage").addEventListener("click",()=>{
+    if(!geometryReady()) return;
+    if(lastResult.summary.page_count>=30 || project.blank_pages>=10) return;
+    project.blank_pages=(project.blank_pages || 0)+1;
+    selectedId=null; selectionVisible=false; pendingRevealId=null;
+    revealLastPage=true; closeActionCard(); markChanged();
+  });
+  $("#autoLayout").addEventListener("click",() => performAction("auto"));
+  $("#saveProject").addEventListener("click",() => { download(new Blob([JSON.stringify(project,null,2)+"\n"],{type:"application/json"}),fileName(".jypaper")); dirty=false; notify("项目文件已下载。"); });
+  $("#exportPdf").addEventListener("click",() => exportPdf());
+  $("#openProject").addEventListener("click",() => $("#projectFile").click());
+  $("#projectFile").addEventListener("change",async event => {
+    const file=event.target.files[0]; event.target.value="";
+    if(!file || (dirty && !confirm("当前项目尚未下载保存，确定打开其他项目？"))) return;
+    if(file.size>16*1024*1024) return notify("项目文件不能超过 16 MB。");
+    try { await replaceProject(JSON.parse((await file.text()).replace(/^\uFEFF/,""))); notify("项目已打开。"); }
+    catch(error) { notify(`打开失败：${error.message}`); }
+  });
+  $("#newProject").addEventListener("click",async () => {
+    if(dirty && !confirm("当前项目尚未下载保存，确定新建？")) return;
+    setBusy(true);
+    try { const response=await fetch("/api/default"); await replaceProject((await response.json()).project); }
+    catch(error) { notify(error.message); }
+    finally { setBusy(false); }
+  });
+  $("#imageFile").addEventListener("change",uploadImage);
+  $("#zoomOut").addEventListener("click",() => setZoom(zoom-25)); $("#zoomIn").addEventListener("click",() => setZoom(zoom+25));
+  $("#canvasScroll").addEventListener("wheel",event => { if(cancelDrag) { event.preventDefault(); return; } if(event.ctrlKey) { event.preventDefault(); setZoom(zoom + (event.deltaY < 0 ? 10 : -10)); } },{passive:false});
+  let resizeFrame = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => { sizePages(); positionActionCard(); positionZoomControls(); });
+  }).observe($("#canvasScroll"));
+  window.addEventListener("beforeunload",event => { if(dirty) { event.preventDefault(); event.returnValue=""; } });
+  window.addEventListener("keydown", event => { if(event.key==="Escape") { cancelDrag?.(); cancelSidebarDrag?.(); cancelZoomDrag?.(); closeActionCard(); } if((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="s" && project) { event.preventDefault(); $("#saveProject").click(); } });
+}
+
+async function uploadImage(event) {
+  const file = event.target.files[0], id = event.target.dataset.questionId;
+  event.target.value = "";
+  if (!file || !geometryReady()) return;
+  const q = project.subjective_questions.find(q => q.id === id), block = allBlocks().get(id);
+  if (!q || !block) return;
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type)) return notify("请选择 PNG、JPEG 或 WebP 图片。");
+  if (file.size > 6*1024*1024) return notify("单张图片不能超过 6 MB。");
+  const image = new Image(), url = URL.createObjectURL(file);
+  setBusy(true); clearTimeout(renderTimer); renderSerial++;
+  try {
+    await new Promise((resolve,reject) => { image.onload=resolve; image.onerror=() => reject(new Error("无法解码图片")); image.src=url; });
+    if(image.naturalWidth*image.naturalHeight>16_000_000) throw new Error("图片不能超过 1600 万像素。");
+    // Flatten EXIF orientation so browser and PDF use identical image pixels.
+    const canvas=document.createElement("canvas"); canvas.width=image.naturalWidth; canvas.height=image.naturalHeight;
+    canvas.getContext("2d").drawImage(image,0,0);
+    const blob=await new Promise(resolve => canvas.toBlob(resolve,file.type,0.95));
+    if(!blob || blob.size>6*1024*1024) throw new Error("处理后图片超过 6 MB，请压缩图片后再上传。");
+    const binary=new Uint8Array(await blob.arrayBuffer()); let text="";
+    for(let i=0;i<binary.length;i+=32768) text+=String.fromCharCode(...binary.subarray(i,i+32768));
+    q.stem_image={data:btoa(text),mime:blob.type,rect:initialImageRect(image.naturalWidth,image.naturalHeight,block.question_rect)};
+    selectedId=id; renderQuestionEditor(); markChanged(); notify("图片已添加，可拖动图片或四角控制点。");
+  } catch(error) { notify(`图片读取失败：${error.message}`); }
+  finally { URL.revokeObjectURL(url); setBusy(false); }
+}
+
+function setZoom(value) {
+  if(cancelDrag) return;
+  closeActionCard(); zoom=Math.max(25,Math.min(400,value)); sizePages(); positionZoomControls();
+  $("#zoomIn").disabled=zoom>=400; $("#zoomOut").disabled=zoom<=25;
+  $("#zoomIn").title=`放大试卷（当前为适合宽度的 ${zoom}%）`;
+  $("#zoomOut").title=`缩小试卷（当前为适合宽度的 ${zoom}%）`;
+}
+
+async function init() { bindEvents(); try { const response=await fetch("/api/default"); await replaceProject((await response.json()).project); } catch(error) { setStatus("无法连接服务器，请刷新重试"); notify(error.message); } }
+init();

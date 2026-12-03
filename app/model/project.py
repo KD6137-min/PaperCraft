@@ -434,14 +434,15 @@ class Project:
         self.touch()
 
     def materialize_slots_from_layout(self, layout) -> bool:
-        """把当前自动布局的页/栏冻结为每个主观题的手动锚点。"""
+        """把当前可见的页/栏冻结为每个主观题的手动锚点。"""
         changed = False
         for q in self.subjective_questions:
-            if q.slot_page is None:
-                block = layout.question_layout(q.id)
-                if block is not None:
+            block = layout.question_layout(q.id)
+            if block is not None:
+                side = "R" if block.column_id.endswith("-R") else "L"
+                if q.slot_page != block.page_index or q.slot_column != side:
                     q.slot_page = block.page_index
-                    q.slot_column = "R" if block.column_id.endswith("-R") else "L"
+                    q.slot_column = side
                     changed = True
             q.start_new_page = False
         if changed:

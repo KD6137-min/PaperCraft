@@ -97,11 +97,43 @@ class PropertyPanel(QScrollArea):
         grid.addWidget(add_page, 3, 0)
         grid.addWidget(auto, 3, 1)
         layout.addLayout(grid)
-        tip = QLabel("先选中主观题；上下左右按“页/栏”移动，第一次移动会冻结当前布局，"
-                     "之后只移动所选题目。")
+        tip = QLabel("点击主观题可直接打开移动操作卡；移动后，后续题目按题号顺序接续。")
         tip.setWordWrap(True)
         tip.setStyleSheet("color:#667085; font-size:11px;")
         layout.addWidget(tip)
+        self._stem_image_qid: str | None = None
+        image_row = QHBoxLayout()
+        image_row.addWidget(QLabel("图片宽度"))
+        self.stem_width_spin = NoWheelDoubleSpinBox()
+        self.stem_width_spin.setRange(2.0, 1200.0)
+        self.stem_width_spin.setDecimals(1)
+        self.stem_width_spin.setSuffix(" mm")
+        self.stem_width_spin.setKeyboardTracking(False)
+        image_row.addWidget(self.stem_width_spin)
+        self.stem_apply_button = QPushButton("应用")
+        self.stem_apply_button.clicked.connect(
+            lambda: self._emit("stem_width", (self._stem_image_qid,
+                                              self.stem_width_spin.value())))
+        image_row.addWidget(self.stem_apply_button)
+        layout.addLayout(image_row)
+        self.stem_clear_button = QPushButton("清除所选题图片")
+        self.stem_clear_button.clicked.connect(
+            lambda: self._emit("stem_clear", self._stem_image_qid))
+        layout.addWidget(self.stem_clear_button)
+        image_tip = QLabel("拖动图片移动；拖动四角蓝色控制点等比缩放。")
+        image_tip.setWordWrap(True)
+        image_tip.setStyleSheet("color:#667085; font-size:11px;")
+        layout.addWidget(image_tip)
+        self.set_stem_image_state(None, None)
+
+    def set_stem_image_state(self, qid: str | None, rect) -> None:
+        self._stem_image_qid = qid
+        enabled = qid is not None and rect is not None
+        self.stem_width_spin.setEnabled(enabled)
+        self.stem_apply_button.setEnabled(enabled)
+        self.stem_clear_button.setEnabled(enabled)
+        if enabled:
+            self.stem_width_spin.setValue(rect.w)
 
     def _build_basic(self) -> None:
         box, layout = self._group("试卷基本信息")

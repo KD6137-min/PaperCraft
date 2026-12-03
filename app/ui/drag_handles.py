@@ -107,32 +107,59 @@ class DragSession:
 
 
 class StemDragSession:
-    """题干图片在题块内的拖动会话（不改变分页，只改变图片位置）。"""
+    """在最终题块范围内移动或等比缩放图片，释放时提交一次历史记录。"""
 
-    def __init__(self, project: Project, layout: LayoutResult, question_id: str):
+    def __init__(self, project: Project, layout: LayoutResult, question_id: str,
+                 resize_handle: str | None = None):
         self.question_id = question_id
+        if resize_handle not in (None, "nw", "ne", "sw", "se"):
+            raise ValueError("未知的图片缩放手柄。")
+        self.resize_handle = resize_handle
         self.original_layout = layout
         block = layout.question_layout(question_id)
         q = next((x for x in project.subjective_questions if x.id == question_id), None)
-        if block is None or q is None or not q.has_stem_image:
+        if block is None or q is None or not q.has_stem_image \
+                or block.stem_image_rect is None:
             raise ValueError("该题没有可拖动的题干图片。")
         self.block = block.rect
         self.original = project.clone()
         self.project = project.clone()
-        self.start_rel = q.stem_rect_or_default(self.block.w, self.block.h)
-        self._last: tuple[float, float] = (0.0, 0.0)
+        image_rect = block.stem_image_rect
+        self.start_rel = [image_rect.x - self.block.x, image_rect.y - self.block.y,
+                          image_rect.w, image_rect.h]
+        self._last_rect = list(self.start_rel)
+        edited = next(v for v in self.project.subjective_questions if v.id == question_id)
+        edited.stem_rect = list(self.start_rel)
         self._layout = layout
 
     def preview(self, dx: float, dy: float) -> LayoutResult | None:
         rel = self.start_rel
         w, h = rel[2], rel[3]
-        x = max(2.0, min(rel[0] + dx, max(2.0, self.block.w - w - 2.0)))
-        y = max(2.0, min(rel[1] + dy, max(2.0, self.block.h - h - 2.0)))
-        if abs(x - rel[0]) < 1e-9 and abs(y - rel[1]) < 1e-9 and self._layout is not self.original_layout:
+        if self.resize_handle:
+            right = self.resize_handle.endswith("e")
+            bottom = self.resize_handle.startswith("s")
+            anchor_x = rel[0] if right else rel[0] + w
+            anchor_y = rel[1] if bottom else rel[1] + h
+            proposed_w = w + (dx if right else -dx)
+            proposed_h = h + (dy if bottom else -dy)
+            scale = (w * proposed_w + h * proposed_h) / (w * w + h * h)
+            max_w = self.block.w - 2.0 - anchor_x if right else anchor_x - 2.0
+            max_h = self.block.h - 2.0 - anchor_y if bottom else anchor_y - 2.0
+            max_scale = min(max_w / w, max_h / h)
+            min_scale = min(max_scale, max(2.0 / w, 2.0 / h))
+            scale = max(min_scale, min(max_scale, scale))
+            w, h = w * scale, h * scale
+            x = anchor_x if right else anchor_x - w
+            y = anchor_y if bottom else anchor_y - h
+        else:
+            x = max(2.0, min(rel[0] + dx, max(2.0, self.block.w - w - 2.0)))
+            y = max(2.0, min(rel[1] + dy, max(2.0, self.block.h - h - 2.0)))
+        rect = [round(value, 6) for value in (x, y, w, h)]
+        if all(abs(a - b) < 1e-9 for a, b in zip(rect, self._last_rect)):
             return None
-        self._last = (x, y)
+        self._last_rect = rect
         q = next((v for v in self.project.subjective_questions if v.id == self.question_id), None)
-        q.stem_rect = [x, y, w, h]
+        q.stem_rect = list(rect)
         self.project.touch()
         self._layout = build_layout(self.project)
         return self._layout

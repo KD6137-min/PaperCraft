@@ -5,3 +5,4 @@ numpy==1.26.4
 pillow==10.4.0
 jsonschema==4.23.0
 pyinstaller==6.10.0
+zxing-cpp==2.3.0

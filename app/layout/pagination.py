@@ -350,7 +350,7 @@ class _Engine:
         minor_of = {qid: item[1] for qid, item in project.major_index_map().items()}
         base = self._manual_base_y(header)
         slot_y: dict[tuple[int, str], float] = {}
-        used_headers: set[tuple[str, int, str]] = set()
+        used_headers: set[str] = set()
         last_key: tuple[int, str] | None = None
         ordered = [(n, q) for n, q in project.numbered_subjective()]
         for _number, q in ordered:
@@ -358,34 +358,36 @@ class _Engine:
                 key = last_key or (1, "R")
             else:
                 key = (max(1, int(q.slot_page)), q.slot_column)
-            page_index, side = key
-            page = self._get_page(page_index)
-            col = page.frame.column(side)
+            if last_key is not None and (key[0], key[1] == "R") < \
+                    (last_key[0], last_key[1] == "R"):
+                key = last_key
             major = major_of[q.id]
             minor = minor_of[q.id]
-            y = slot_y.get(key, base.get(key, col.content_top))
-            hkey = (major.kind, page_index, side)
-            if hkey not in used_headers:
-                if y + 9.0 + q.height_mm > col.rect.bottom + 1e-6:
+            needs_header = major.kind not in used_headers
+            while True:
+                page_index, side = key
+                page = self._get_page(page_index)
+                col = page.frame.column(side)
+                y = slot_y.get(key, base.get(key, col.content_top))
+                header_h = 9.0 if needs_header else 0.0
+                if y + header_h + q.height_mm <= col.content_bottom + 1e-6:
+                    break
+                if q.height_mm + header_h > col.content_bottom - col.content_top + 1e-6:
                     self.issues.append(ValidationIssue(
-                        "error", "layout_slot_overflow",
-                        f"手动布局：{major.major_label}、{major.name} 在"
-                        f"第 {page_index} 页{('左' if side == 'L' else '右')}栏空间不足。",
+                        "error", "subjective_block_too_tall",
+                        f"第{major.major_label}{minor}题高度 {q.height_mm:.1f} mm，"
+                        "超过整栏可用高度；请降低题高。",
                         page_index=page_index, question_id=q.id,
                     ))
+                    break
+                next_flow = self._advance(_Flow(page_index, side, col, y))
+                key = (next_flow.page_index, next_flow.side)
+            if needs_header:
                 flow = _Flow(page_index, side, col, y)
                 self._add_section_header(flow, Rect(col.rect.x + 2.0, round(y, 6),
                                                     round(col.rect.w - 4.0, 6), 7.0), major)
                 y += 9.0
-                used_headers.add(hkey)
-            if y + q.height_mm > col.rect.bottom + 1e-6:
-                self.issues.append(ValidationIssue(
-                    "error", "layout_slot_overflow",
-                    f"手动布局：第{major.major_label}{minor}题在"
-                    f"第 {page_index} 页{('左' if side == 'L' else '右')}栏空间不足，"
-                    "请移到其他栏/页或降低题高。",
-                    page_index=page_index, question_id=q.id,
-                ))
+                used_headers.add(major.kind)
             block = self._add_block_at(page_index, side, q, major, minor, y, column_blocks)
             slot_y[key] = block.rect.bottom
             last_key = key
@@ -409,6 +411,13 @@ class _Engine:
                 last.answer_roi = Rect(last.answer_roi.x, last.answer_roi.y,
                                        last.answer_roi.w,
                                        max(4.0, new_h - self.spec.subjective_header_height_mm - 4.0))
+                question = next(q for q in self.project.subjective_questions
+                                if q.id == last.question_id)
+                if question.has_stem_image:
+                    x, y, w, h = question.stem_rect_or_default(last.rect.w, new_h)
+                    last.stem_image_rect = Rect(round(last.rect.x + x, 6),
+                                                round(last.rect.y + y, 6),
+                                                round(w, 6), round(h, 6))
 
     def _advance(self, flow: _Flow) -> _Flow:
         if flow.side == "L":

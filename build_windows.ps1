@@ -74,6 +74,7 @@ $mode = if ($OneFile) { "--onefile" } else { "--onedir" }
 $pyinstallerArgs = @(
     "--noconfirm", "--clean", "--windowed", $mode,
     "--name", "JianYuePaperDesigner",
+    "--icon", "app/resources/app_icon.ico",
     "--version-file", $versionFile,
     "--collect-all", "pymupdf",
     "--add-data", "app/resources;app/resources",
