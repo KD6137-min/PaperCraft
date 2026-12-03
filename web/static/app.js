@@ -175,7 +175,6 @@ const iconPaths = {
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><path d="m3 17 5-5 4 4 4-7 5 8"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
-  settings: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--surface,white)"/><circle cx="15" cy="17" r="3" fill="var(--surface,white)"/>',
 };
 function icon(name) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`; }
 
@@ -268,12 +267,10 @@ function bindQuestionSorting() {
 function renderQuestionEditor() {
   const q = selectedQuestion(); const el = $("#questionEditor");
   if (!q || !el) return;
+  const score = $(".card-heading [data-qfield=score]");
+  if (score && score !== document.activeElement) score.value = q.score;
   el.className = "question-editor";
-  const block=currentBlock();
-  const height=block?.continuation
-    ? `<label>本栏题高 · mm<input type="number" min="${minHeights[q.kind]}" max="230" step="0.5" data-qfield="primary_height_mm" value="${block.question_rect.h}"></label><label>续答区题高 · mm<input type="number" min="0" max="230" step="0.5" data-qfield="continuation_height_mm" value="${block.continuation.question_rect.h}"></label>`
-    : `<label>题高 · mm<input type="number" min="${minHeights[q.kind]}" max="230" step="0.5" data-qfield="height_mm" value="${block?.question_rect.h ?? q.height_mm}"></label>`;
-  el.innerHTML = `<div class="field-grid"><label>分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" value="${q.score}"></label>${height}</div><label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label><button class="mini" data-action="remove-image">移除图片</button>` : ""}`;
+  el.innerHTML = `<label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label><button class="mini" data-action="remove-image">移除图片</button>` : ""}`;
 }
 
 function selectQuestion(id, showCard = false, point = null) {
@@ -304,11 +301,11 @@ function showActionCard(id, point = null) {
   const card = document.createElement("div"); card.className = "action-card";
   card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "题目布局调整");
   const button = (action, symbol, label, title, extra="") => `<button class="remote-button ${extra}" data-action="${action}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${label}</span></button>`;
-  card.innerHTML = `<div class="card-heading"><div><strong data-card-label></strong></div><button class="close-card" data-action="close" title="收起菜单" aria-label="收起菜单">${icon("close")}</button></div>
+  card.innerHTML = `<div class="card-heading"><div><strong data-card-label></strong></div><label class="card-score">分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" aria-label="本题分值"></label><button class="close-card" data-action="close" title="收起菜单" aria-label="收起菜单">${icon("close")}</button></div>
     <div class="remote-pad" aria-label="题目位置">
       ${button("up","swap-up","交换上一题","与本大题上一题交换位置","swap swap-up")}
       ${button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
-      ${button("image","image","上传题干照片","上传题干照片","nav-upload upload-button")}
+      ${button("image","image","上传题图","上传题图","nav-upload upload-button")}
       ${button("down","swap-down","交换下一题","与本大题下一题交换位置","swap swap-down")}
       ${button("left","left","左栏","移到左栏","nav-left")}
       <div class="remote-center"><strong data-card-number></strong></div>
@@ -317,10 +314,9 @@ function showActionCard(id, point = null) {
       ${button("delete","trash","删除本题","删除本题","nav-delete delete-button")}
       <div class="delete-confirm" role="alertdialog" aria-label="确认删除本题" hidden><p></p><div><button data-action="delete-cancel">取消</button><button data-action="delete-confirm">确定删除</button></div></div>
     </div>
-    <details class="question-settings"><summary>${icon("settings")}题目设置<span class="disclosure">⌄</span></summary><div id="questionEditor"></div></details>`;
+    <div id="questionEditor"></div>`;
   document.body.append(card);
   renderQuestionEditor(); updateMenuButtons(); positionActionCard();
-  card.querySelector("details").addEventListener("toggle", positionActionCard);
 }
 
 function positionActionCard() {
@@ -836,31 +832,10 @@ function bindEvents() {
       const q=selectedQuestion(); if (!q) return;
       const field=el.dataset.qfield;
       if(field==="hint") q.hint=el.value;
-      else if(["primary_height_mm","continuation_height_mm","height_mm"].includes(field)) {
-        if(!geometryReady()) return;
-        const blocks=allBlocks(), block=blocks.get(q.id);
-        if(field==="continuation_height_mm") {
-          const height=Number(el.value)<=0?0:Math.max(16,Math.min(230,Number(el.value)));
-          applyContinuationResize(project,blocks,q.id,height);
-        } else {
-          const height=Math.max(minHeights[q.kind],Math.min(230,Number(el.value)));
-          const previous=project.subjective_questions[project.subjective_questions.indexOf(q)-1];
-          const prior=previous && blocks.get(previous.id);
-          const column=lastResult.pages.find(p=>p.layout.page_index===block.page_index).layout.columns.find(c=>c.column_id===block.column_id);
-          const bottom=column.rect.y+column.rect.h;
-          if(field==="primary_height_mm" && prior?.column_id===block.column_id) {
-            applyBoundaryResize(project,blocks,boundaryResize(project,blocks,previous.id,q.id,block.question_rect.h-height,bottom));
-          } else if(field==="primary_height_mm" && prior?.continuation?.column_id===block.column_id) {
-            const remaining=prior.continuation.question_rect.h+block.question_rect.h-height;
-            applyContinuationResize(project,blocks,previous.id,remaining<=EDGE_SNAP_MM?0:Math.max(16,remaining));
-          } else {
-            applyBoundaryResize(project,blocks,boundaryResize(project,blocks,q.id,null,height-block.question_rect.h,bottom));
-          }
-        }
-      } else {
-        q[field]=Math.max(0,Number(el.value));
-        el.value=q[field];
-      }
+      else if(field==="score") {
+        q.score=Math.max(0,Math.min(1000,Number(el.value) || 0));
+        el.value=q.score;
+      } else return;
       renderQuestionList(); markChanged();
     }
     if (el.matches("[data-image-width]")) { const q=selectedQuestion(), block=currentBlock(); if(!q?.stem_image?.data || !block || !geometryReady()) return; const sr=block.stem_image_rect, br=block.question_rect; const width=Math.max(2,Math.min(br.w-4,Number(el.value))); q.stem_image.rect=fitImageRect([sr.x-br.x,sr.y-br.y,width,width*sr.h/sr.w],br); el.value=q.stem_image.rect[2].toFixed(1); markChanged(); }

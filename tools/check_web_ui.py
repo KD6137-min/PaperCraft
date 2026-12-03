@@ -106,11 +106,23 @@ def main():
         QTest.qWait(450)
         wait_for(ready, "updated preview")
 
+    def assert_question_card():
+        assert js("!document.querySelector('.action-card details,.action-card summary,.question-settings')")
+        assert js("Array.from(document.querySelectorAll('.action-card [data-qfield]')).map(e=>e.dataset.qfield).join(',')") == "score,hint"
+        assert js("!document.querySelector('.action-card').textContent.includes('题高')")
+        assert js("document.querySelector('[data-qfield=hint]').getBoundingClientRect().height > 0")
+        assert js("(() => {const score=document.querySelector('.card-heading [data-qfield=score]').getBoundingClientRect(),close=document.querySelector('.close-card').getBoundingClientRect();return score.right <= close.left && Math.abs((score.top+score.bottom-close.top-close.bottom)/2)<1})()")
+        assert js("document.querySelector('.upload-button span').textContent") == "上传题图"
+        assert js("document.querySelector('.upload-button').title") == "上传题图"
+        assert js("document.querySelector('.upload-button').getAttribute('aria-label')") == "上传题图"
+        assert js("getComputedStyle(document.querySelector('.upload-button')).backgroundColor !== getComputedStyle(document.querySelector('.nav-prev')).backgroundColor")
+
     def open_question_menu(qid):
         click(f'.question-row[data-select="{qid}"]')
         assert js("!document.querySelector('.action-card')")
         click(f'.hit-block[data-id="{qid}"]', 5, 8)
         assert js("!!document.querySelector('.action-card')")
+        assert_question_card()
 
     def screenshot(name):
         QTest.qWait(300)  # Wait for Chromium's compositor after DOM updates.
@@ -166,6 +178,7 @@ def main():
         click('.hit-block[data-continuation]', 10, 10)
         assert js("document.querySelectorAll('.hit-block.selected').length") == 2
         assert js("document.querySelector('[data-card-label]').textContent.startsWith('三.4')")
+        assert_question_card()
         assert js("(() => {const a=document.querySelector('[data-action=prev]').getBoundingClientRect(),b=document.querySelector('[data-action=image]').getBoundingClientRect(),c=document.querySelector('[data-action=next]').getBoundingClientRect(),d=document.querySelector('[data-action=delete]').getBoundingClientRect();return b.left>a.left && Math.abs(b.top-a.top)<1 && d.left>c.left && Math.abs(d.top-c.top)<1})()")
         assert js("!document.querySelector('[data-action=extend],.extend-button')")
         screenshot('menu-actions.png')
@@ -207,6 +220,12 @@ def main():
         qid = next(row["id"] for row in rows if row["text"].startswith("三.4"))
         open_question_menu(qid)
         assert js("document.querySelectorAll('.remote-pad button svg').length") == 8
+        choose('[data-qfield=score]', '21.5')
+        js("(() => {const input=document.querySelector('[data-qfield=hint]');input.focus();input.value='请写出解题思路';input.dispatchEvent(new Event('input',{bubbles:true}));})()")
+        wait_render()
+        assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
+        assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
+        screenshot('question-popup.png')
         click('.action-card [data-action="up"]')
         wait_render()
         assert js(f"document.querySelector('.question-row[data-select=\"{qid}\"]').getAttribute('aria-label').startsWith('三.3')")
@@ -259,6 +278,8 @@ def main():
         saved_question = next(q for q in saved["subjective_questions"] if q["id"] == qid)
         assert saved_question["stem_image"]["rect"][2] > 70
         assert saved_question["slot_column"] == "R"
+        assert saved_question['score'] == 21.5
+        assert saved_question['hint'] == '请写出解题思路'
         click("#exportPdf")
         wait_for(lambda: len(downloads) == 2 and downloads[1][0].isFinished(), "PDF download")
         assert downloads[1][1].read_bytes().startswith(b"%PDF")
@@ -272,6 +293,10 @@ def main():
         click("#openProject")
         wait_render()
         assert js("document.querySelector('[data-field=course_name]').value") == "浏览器验收课程"
+        open_question_menu(qid)
+        assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
+        assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
+        click('.close-card')
         assert js("document.querySelectorAll('.question-row').length") == 10
         width=js("document.querySelector('.paper-page').clientWidth")
         zoom_top=js("document.querySelector('.zoom-controls').getBoundingClientRect().top")
@@ -285,7 +310,7 @@ def main():
         screenshot("editor.png")
         first_id=js("document.querySelector('.question-row').dataset.select")
         open_question_menu(first_id)
-        assert js("!document.querySelector('.question-settings').open")
+        assert_question_card()
         assert js("document.querySelector('.delete-button').getBoundingClientRect().height > 0")
         page.confirm_result=False
         click('.delete-button')
