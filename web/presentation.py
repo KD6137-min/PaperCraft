@@ -187,7 +187,7 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page) -> None:
                 painter.setClipRect(QRectF(continuation.x * U, continuation.y * U,
                                           continuation.w * U, continuation.h * U))
                 _text(painter, continuation.x + 4,
-                      continuation.y + min(4, continuation.h / 2), "（续答区）",
+                      continuation.y + min(4, continuation.h / 2), f"（续第{block.minor_number}题）",
                       min(8, continuation.h * 2), color=DARK,
                       max_width_mm=max(1, continuation.w - 8))
             finally:

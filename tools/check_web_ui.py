@@ -157,7 +157,7 @@ def main():
         wait_for(ready, "initial preview")
         assert js("!document.querySelector('#exportWord')")
         assert js("document.querySelector('[data-field=school_name]').closest('label').textContent") == '答题卡抬头'
-        assert js("document.querySelector('[data-field=school_name]').value") == '中国民航飞行学院答题卡'
+        assert js("document.querySelector('[data-field=school_name]').value") == '中国民用航空飞行学院答题卡'
         assert js("!document.body.textContent.includes('试卷')")
         assert js("document.querySelector('[data-field=course_name]').value") == ""
         assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
@@ -593,8 +593,8 @@ def main():
         assert saved_tall['height_mm']==116 and saved_tall['slot_page']==1
         assert saved_tall['web_continuation']['primary_height_mm']==50
         continuation=f'.hit-block[data-id="{tall["id"]}"][data-continuation]'
-        assert js(f"document.querySelector({json.dumps(continuation)}).title") == '（续答区）'
-        assert js(f"document.querySelector({json.dumps(continuation)}).getAttribute('aria-label').endsWith('（续答区）')")
+        assert js(f"document.querySelector({json.dumps(continuation)}).title") == '（续第2题）'
+        assert js(f"document.querySelector({json.dumps(continuation)}).getAttribute('aria-label').endsWith('（续第2题）')")
         continuation_handle=f'.continuation-end-hit[data-continuation-id="{tall["id"]}"]'
         before_continuation=js(f"document.querySelector({json.dumps(continuation)}).getBoundingClientRect().height")
         pos=point(continuation_handle)

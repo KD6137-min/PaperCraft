@@ -404,8 +404,8 @@ function drawPages(result) {
       const continuation=document.createElement("div"); continuation.className="hit-block";
       continuation.dataset.id=block.question_id; continuation.dataset.page=layout.page_index;
       continuation.dataset.continuation="true";
-      continuation.title="（续答区）";
-      continuation.setAttribute("aria-label",`${displayNumbers()[block.question_id]}（续答区）`);
+      continuation.title=`（续第${block.minor_number}题）`;
+      continuation.setAttribute("aria-label",`${displayNumbers()[block.question_id]}${continuation.title}`);
       continuation.style.cssText=rectStyle(block.continuation.question_rect,layout.width_mm,layout.height_mm);
       continuation.addEventListener("click",event=>{event.stopPropagation(); selectQuestion(block.question_id,true,{x:event.clientX,y:event.clientY});});
       page.append(continuation);

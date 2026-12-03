@@ -5,7 +5,7 @@ from app.model.project import Project
 from web.spec import web_paper_spec
 
 
-DEFAULT_SCHOOL_NAME = "中国民航飞行学院答题卡"
+DEFAULT_SCHOOL_NAME = "中国民用航空飞行学院答题卡"
 
 
 class WebProject(Project):
