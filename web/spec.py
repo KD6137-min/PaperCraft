@@ -11,6 +11,7 @@ WEB_SPEC_OVERRIDES = {
     "bottom_margin_mm": 15.0,
     "header_top_mm": 22.0,
     "header_band_height_mm": 49.0,
+    "score_table_height_mm": 22.0,  # Taller heading row for objective question ranges.
     "objective_group_gap_mm": 3.6,
     "objective_slot_width_mm": 6.2,
 }

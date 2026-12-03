@@ -298,41 +298,50 @@ def _draw_score_table(painter: QPainter, result: LayoutResult, page: PageLayout)
     project = result.project
     r = h.score_table_rect
     majors = project.major_sections()
-    columns: list[str] = []
+    columns: list[tuple[str, str]] = []
     for major in majors:
         if major.score_mode == "per_question":
             for qid in major.question_ids:
-                columns.append(f"{major.major_label}{major.minor_numbers[qid]}")
+                columns.append((f"{major.major_label}{major.minor_numbers[qid]}", ""))
         else:
-            columns.append(major.major_label)
+            numbers = list(major.minor_numbers.values())
+            question_range = f"{min(numbers)}-{max(numbers)}" if major.category == "objective" and numbers else ""
+            columns.append((major.major_label, question_range))
     while len(columns) < 6:
-        columns.append("")
+        columns.append(("", ""))
     label_w = 15.0
     total_w = 15.0
     n = max(1, len(columns))
     col_w = (r.w - label_w - total_w) / n
-    row_h = r.h / 3.0
+    # Two centered lines share the objective header cell, with no divider between them.
+    header_h = r.h * 9 / 22 if any(question_range for _, question_range in columns) else r.h / 3
+    row_h = (r.h - header_h) / 2
+    scores_y = r.y + header_h
+    signature_y = scores_y + row_h
     _rect(painter, r.x, r.y, r.w, r.h, 0.35, BLACK)
-    _line(painter, r.x, r.y + row_h, r.right, r.y + row_h, 0.35, BLACK)
-    _line(painter, r.x, r.y + 2 * row_h, r.right, r.y + 2 * row_h, 0.35, BLACK)
+    _line(painter, r.x, scores_y, r.right, scores_y, 0.35, BLACK)
+    _line(painter, r.x, signature_y, r.right, signature_y, 0.35, BLACK)
     _line(painter, r.x + label_w, r.y, r.x + label_w, r.bottom, 0.35, BLACK)
     x_total = r.right - total_w
     _line(painter, x_total, r.y, x_total, r.bottom, 0.35, BLACK)
     # 竖线只贯穿题号/分数两行；签名行合并
     for i in range(1, n):
         x = r.x + label_w + col_w * i
-        _line(painter, x, r.y, x, r.y + 2 * row_h, 0.3, BLACK)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 0.5, "题号", 7.5,
+        _line(painter, x, r.y, x, signature_y, 0.3, BLACK)
+    _text(painter, r.x + label_w / 2.0, r.y + header_h * 0.5, "题号", 7.5,
           align="center", bold=True, max_width_mm=label_w - 1, template=True)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 1.5, "分数", 7.5,
+    _text(painter, r.x + label_w / 2.0, scores_y + row_h * 0.5, "分数", 7.5,
           align="center", bold=True, max_width_mm=label_w - 1, template=True)
-    _text(painter, r.x + label_w / 2.0, r.y + row_h * 2.5, "阅卷教师签名", 6.6,
+    _text(painter, r.x + label_w / 2.0, signature_y + row_h * 0.5, "阅卷教师签名", 6.6,
           align="center", bold=False, max_width_mm=label_w - 1, template=True)
-    for i, header in enumerate(columns):
+    for i, (header, question_range) in enumerate(columns):
         cx = r.x + label_w + col_w * (i + 0.5)
-        _text(painter, cx, r.y + row_h * 0.5, header, 7.2, align="center",
+        _text(painter, cx, r.y + header_h * (0.28 if question_range else 0.5), header, 7.2, align="center",
               max_width_mm=col_w - 0.6, template=True)
-    _text(painter, x_total + total_w / 2.0, r.y + row_h * 0.5, "总分", 7.5,
+        if question_range:
+            _text(painter, cx, r.y + header_h * 0.72, question_range, 6.6, align="center",
+                  max_width_mm=col_w - 0.6, template=True)
+    _text(painter, x_total + total_w / 2.0, r.y + header_h * 0.5, "总分", 7.5,
           align="center", bold=True, max_width_mm=total_w - 1, template=True)
     # 分数/总分单元格留空，由阅卷教师填写；签名行跨所有题号列合并
     _ = project.total_score
