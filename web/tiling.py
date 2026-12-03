@@ -6,6 +6,7 @@ may remove space.  Continuations are derived rectangles, never saved tails.
 from copy import deepcopy
 from dataclasses import replace
 import math
+from functools import lru_cache
 
 from app.layout.pagination import _Engine, _Flow
 from app.model.template_spec import page_frame
@@ -31,6 +32,9 @@ class TiledEngine(WebEngine):
         self.starts = {}
         self.minimums = {}
         self.base = {}
+        if self.tile.get("reset"):
+            for q in project.subjective_questions:
+                q.fill_height_mm = None
         if not self.tile.get('starts'):
             seed = project.clone()
             seed.web_tiling = None
@@ -40,11 +44,12 @@ class TiledEngine(WebEngine):
                 for q in seed.subjective_questions:
                     q.slot_page = q.slot_column = None
                     q.start_new_page = False
+                    q.fill_height_mm = None
                 seed.continuation_settings = {}
                 seed.fixed_height_ids = set()
                 seed.primary_end_ids = set()
             for q in seed.subjective_questions:
-                q.height_mm = max(q.height_mm, self._minimum(q))
+                q.height_mm = max(q.height_mm, self._minimum(q), q.fill_height_mm or 0)
             layout = WebEngine(seed).build()
             starts = {}
             for page in layout.pages:
@@ -97,6 +102,9 @@ class TiledEngine(WebEngine):
 
     def _minimum(self, question):
         height = question.min_height_mm
+        if question.kind == "fill" and question.fill_blanks is not None:
+            from web.fill import minimum_height
+            height = max(height, minimum_height(question, self._column(0).rect.w))
         if question.hint:
             # A conservative line estimate; avoid clipping the prompt on shrink.
             height = max(height, 16 + math.ceil(len(question.hint) / 38) * 4.5)
@@ -143,6 +151,22 @@ class TiledEngine(WebEngine):
             major = major_map[unit[0].id][0]
             needs_header = major.major_index not in used_headers
             pieces = self._pieces(start, end)
+            if unit[0].kind == 'fill' and unit_index + 1 < len(units):
+                needed = sum(max(self.minimums[q.id], q.fill_height_mm or 0) for q in unit)
+                available = sum(bottom-top for _, top, bottom in pieces) - (9 if needs_header else 0)
+                deficit = max(0, needed - available)
+                if deficit > .001:
+                    # Borrow only from the following question; failure is transactional.
+                    next_q = units[unit_index+1][0]
+                    next_end = saved[units[unit_index+2][0].id] if unit_index+2 < len(units) else self.tile['end']
+                    index = column_index(end)
+                    limit = next_end['y'] if column_index(next_end) == index else self._column(index).rect.bottom
+                    reserve = self.minimums[next_q.id] + 9
+                    if end['y'] + deficit > limit - reserve + .001:
+                        raise ValueError('填空题新增行所需空间不足，请先增加本题空间或移动后续题目。')
+                    end = {**end, 'y': end['y'] + deficit}
+                    saved[next_q.id] = end
+                    pieces = self._pieces(start, end)
             if needs_header:
                 index, top, bottom = pieces[0]
                 col = self._column(index)
@@ -194,16 +218,43 @@ class TiledEngine(WebEngine):
         for _ in range(len(unit) - len(pieces)):
             best = max(range(len(pieces)), key=lambda i: (pieces[i][2] - pieces[i][1]) / counts[i])
             counts[best] += 1
+        # Prefer the existing even distribution, but respect multi-line/manual minima.
+        required = [max(self.minimums[q.id], q.fill_height_mm or 0) for q in unit]
+        prefix = [0]
+        for height in required:
+            prefix.append(prefix[-1] + height)
+        @lru_cache(None)
+        def partition(piece, start):
+            if piece == len(pieces):
+                return () if start == len(unit) else None
+            capacity = pieces[piece][2] - pieces[piece][1]
+            maximum = len(unit) - start - (len(pieces) - piece - 1)
+            for count in sorted(range(1, maximum+1), key=lambda n: (abs(n-counts[piece]), n)):
+                if prefix[start+count] - prefix[start] > capacity + .001:
+                    continue
+                tail = partition(piece+1, start+count)
+                if tail is not None:
+                    return (count, *tail)
+            return None
+        fitted = partition(0, 0)
+        if fitted is None:
+            raise ValueError('填空题组空间不足以容纳完整题目，请调整相邻题目或使用自动排版。')
+        counts = fitted
         cursor = 0
         for (index, top, bottom), count in zip(pieces, counts):
             group = unit[cursor:cursor + count]
             minima = [self.minimums[q.id] for q in group]
             if sum(minima) > bottom - top + .001:
                 raise ValueError('填空题组空间不足，无法容纳题图或最小答题区域。')
-            # Water filling: equal heights unless a content minimum is larger.
-            heights = minima[:]
-            remaining = bottom - top
-            pending = set(range(count))
+            # Explicit heights stay with their question. Unedited questions share the remainder.
+            heights = [max(minimum, q.fill_height_mm or 0) for q, minimum in zip(group, minima)]
+            if sum(heights) > bottom-top + .001:
+                raise ValueError('空间不足以保留填空题手动高度，请调整相邻题目或使用自动排版。')
+            pending = {i for i, q in enumerate(group) if q.fill_height_mm is None}
+            remaining = bottom-top - sum(heights[i] for i in range(count) if i not in pending)
+            if not pending:
+                extra = (bottom-top-sum(heights))/count
+                heights = [height+extra for height in heights]
             while pending:
                 equal = remaining / len(pending)
                 fixed = {i for i in pending if minima[i] > equal}

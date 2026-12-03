@@ -411,8 +411,9 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
         if b.kind == "fill":
             _text(painter, rect.x + 10.0, rect.y + 5.0, f"{b.minor_number}、", 9.5,
                   bold=True, template=True)
-            _line(painter, rect.x + 24.0, rect.y + 5.8, rect.right - 12.0,
-                  rect.y + 5.8, 0.35, BLACK)
+            if getattr(b, "fill_slots", None) is None:
+                _line(painter, rect.x + 24.0, rect.y + 5.8, rect.right - 12.0,
+                      rect.y + 5.8, 0.35, BLACK)
             continue
         text = f"第{b.minor_number}题（{b.score:g}分）"
         w = _text(painter, rect.x + 10.0, rect.y + 4.0, text, 9.5, bold=True,

@@ -15,6 +15,7 @@ from web.spec import WEB_SEAL_LINE_INSET_MM
 
 @dataclass
 class WebSubjectiveBlock(SubjectiveBlockLayout):
+    fill_slots: list[dict] | None = None
     continuations: list[dict] = field(default_factory=list)
     continuation_rect: Rect | None = None
     continuation_page_index: int = 0
@@ -24,6 +25,8 @@ class WebSubjectiveBlock(SubjectiveBlockLayout):
 
     def to_dict(self):
         data = super().to_dict()
+        if self.fill_slots is not None:
+            data["fill_slots"] = self.fill_slots
         if self.continuation_rect:
             data["continuation"] = {
                 "question_id": self.question_id,
@@ -344,6 +347,12 @@ def build_layout(project, *, validate=True):
         result = TiledEngine(project).build()
     else:
         result = WebEngine(project).build()
+    from web.fill import blank_geometry
+    questions = {q.id: q for q in project.subjective_questions}
+    for page in result.pages:
+        for block in page.subjective_blocks:
+            if block.kind == "fill" and questions[block.question_id].fill_blanks is not None:
+                block.fill_slots = blank_geometry(questions[block.question_id], block.rect)
     if validate:
         validate_layout(result)
         continuation_only = {block.continuation_page_index

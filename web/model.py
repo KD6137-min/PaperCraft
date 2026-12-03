@@ -55,6 +55,9 @@ class WebProject(Project):
             if isinstance(item, dict) and "web_placement_base_height_mm" in item
             and item.get("id") in {q.id for q in project.subjective_questions}
         }
+        from web.fill import validate_blanks
+        for question in project.subjective_questions:
+            validate_blanks(question)
         project.web_tiling = deepcopy(data.get("web_tiling"))
         return project
 
