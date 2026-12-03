@@ -511,12 +511,36 @@ def post(url, payload, **headers):
     return urlopen(Request(url, data=json.dumps(payload).encode(), headers={"Content-Type":"application/json", **headers}), timeout=30)
 
 
+def test_web_defaults_and_existing_projects(qapp):
+    from web.model import WebProject
+
+    project = WebProject.default()
+    assert project.course_name == ""
+    assert [(section.kind, len(section.question_ids)) for section in project.objective_sections
+            if section.question_ids] == [("single", 20)]
+    assert [(kind, len(questions)) for kind, questions in project.subjective_groups()] == [
+        ("fill", 5), ("short", 4)]
+    result = render_project(project.to_dict())
+    assert result["summary"]["page_count"] == 3
+    assert result["summary"]["counts"]["total_score"] == 100
+    assert result["summary"]["errors"] == []
+    # Web defaults must not rewrite imported projects or the desktop template.
+    existing = Project.default().to_dict()
+    existing["course_name"] = "已有课程"
+    reopened = WebProject.from_dict(existing)
+    assert reopened.course_name == "已有课程"
+    assert reopened.subjective_questions[-1].kind == "calculation"
+    assert Project.default().subjective_questions[-1].kind == "calculation"
+
+
 def test_real_http_and_independent_editors(http_server):
     with urlopen(http_server + "/") as response:
         assert b'type="module"' in response.read()
         assert response.headers["X-Content-Type-Options"] == "nosniff"
     with urlopen(http_server + "/api/default") as response:
         default = json.load(response)["project"]
+    assert default["course_name"] == ""
+    assert [q["kind"] for q in default["subjective_questions"]] == ["fill"] * 5 + ["short"] * 4
     def render_teacher(name):
         data = json.loads(json.dumps(default))
         data["course_name"] = name
@@ -527,6 +551,10 @@ def test_real_http_and_independent_editors(http_server):
     with post(http_server + "/api/pdf", default, **{"X-Allow-Warnings":"1"}) as response:
         assert response.headers["Content-Type"] == "application/pdf"
         assert response.read().startswith(b"%PDF")
+    # Experimental Word export stays on its own branch, not in the main app.
+    with pytest.raises(HTTPError) as error:
+        post(http_server + "/api/docx", default)
+    assert error.value.code == 404
     with pytest.raises(HTTPError) as error:
         post(http_server + "/api/render", [])
     assert error.value.code == 400

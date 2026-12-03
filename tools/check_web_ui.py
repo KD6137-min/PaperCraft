@@ -91,6 +91,8 @@ def main():
         return js("!document.querySelector('.shell').inert && document.querySelector('#status').textContent.includes('道主观题') && Array.from(document.querySelectorAll('.paper-background')).every(img=>img.complete && img.naturalWidth>0)")
 
     def point(selector, dx=None, dy=None):
+        if selector.startswith('.question-row') and ' ' not in selector:
+            selector += ' .question-select'
         encoded = json.dumps(selector)
         js(f"document.querySelector({encoded}).scrollIntoView({{block:'center',inline:'center'}})")
         QTest.qWait(60)
@@ -105,12 +107,32 @@ def main():
         # Edits are intentionally debounced by the UI.
         QTest.qWait(450)
         wait_for(ready, "updated preview")
+        assert js("""(() => {
+            const objective = Array.from(document.querySelectorAll('.objective-item')).reduce((sum, row) =>
+                sum + Number(row.querySelector('[data-property=count]').value) * Number(row.querySelector('[data-property=score]').value), 0);
+            const subjective = Array.from(document.querySelectorAll('[data-question-score]')).reduce((sum, el) => sum + Number(el.value), 0);
+            return Number(document.querySelector('#objectiveScoreTotal').textContent) === Number(objective.toFixed(6))
+                && Number(document.querySelector('#subjectiveScoreTotal').textContent) === Number(subjective.toFixed(6));
+        })()"""), 'section scores must match the current question lists'
+
+
+    def assert_question_card():
+        assert js("!document.querySelector('.action-card details,.action-card summary,.question-settings')")
+        assert js("Array.from(document.querySelectorAll('.action-card [data-qfield]')).map(e=>e.dataset.qfield).join(',')") == "score,hint"
+        assert js("!document.querySelector('.action-card').textContent.includes('题高')")
+        assert js("document.querySelector('[data-qfield=hint]').getBoundingClientRect().height > 0")
+        assert js("(() => {const score=document.querySelector('.card-heading [data-qfield=score]').getBoundingClientRect(),close=document.querySelector('.close-card').getBoundingClientRect();return score.right <= close.left && Math.abs((score.top+score.bottom-close.top-close.bottom)/2)<1})()")
+        assert js("document.querySelector('.upload-button span').textContent") == "上传题图"
+        assert js("document.querySelector('.upload-button').title") == "上传题图"
+        assert js("document.querySelector('.upload-button').getAttribute('aria-label')") == "上传题图"
+        assert js("getComputedStyle(document.querySelector('.upload-button')).backgroundColor !== getComputedStyle(document.querySelector('.nav-prev')).backgroundColor")
 
     def open_question_menu(qid):
         click(f'.question-row[data-select="{qid}"]')
         assert js("!document.querySelector('.action-card')")
         click(f'.hit-block[data-id="{qid}"]', 5, 8)
         assert js("!!document.querySelector('.action-card')")
+        assert_question_card()
 
     def screenshot(name):
         QTest.qWait(300)  # Wait for Chromium's compositor after DOM updates.
@@ -133,6 +155,64 @@ def main():
         wait_for(lambda: bool(loads), "initial document load")
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
+        assert js("!document.querySelector('#exportWord')")
+        assert js("document.querySelector('[data-field=course_name]').value") == ""
+        assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
+        assert js("document.querySelector('.sidebar').getBoundingClientRect().width") == 380
+        assert js("(() => {const a=document.querySelector('.insertion-position').getBoundingClientRect(),b=document.querySelector('#addQuestion').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<1})()")
+        assert js("document.querySelector('#objectiveScoreTotal').textContent") == '30'
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '70'
+        for panel in ('objectivePanel', 'subjectivePanel'):
+            assert js(f"document.querySelector('#{panel}').lastElementChild.classList.contains('section-score-total')")
+        choose('[data-objective=single][data-property=count]', '21')
+        assert js("document.querySelector('#objectiveScoreTotal').textContent") == '31.5'
+        choose('[data-objective=single][data-property=score]', '2')
+        assert js("document.querySelector('#objectiveScoreTotal').textContent") == '42'
+        choose('[data-objective=single][data-property=count]', '20')
+        choose('[data-objective=single][data-property=score]', '1.5')
+        assert js("document.querySelector('.chip-number').textContent") == '1.'
+        assert js("!document.querySelector('.chip-score').textContent.includes('（') && !document.querySelector('.chip-score').textContent.includes('）')")
+        assert js("parseFloat(getComputedStyle(document.querySelector('.chip-number')).fontSize) > parseFloat(getComputedStyle(document.querySelector('[data-question-score]')).fontSize)")
+        assert js("getComputedStyle(document.querySelector('.chip-number')).fontWeight") == '700'
+        assert js("getComputedStyle(document.querySelector('.chip-score')).backgroundColor") == 'rgba(0, 0, 0, 0)'
+        assert js("getComputedStyle(document.querySelector('[data-question-score]')).backgroundColor") == 'rgb(255, 255, 255)'
+        assert js("document.querySelector('[data-question-score]').nextElementSibling.matches('.chip-score-unit')")
+        assert js("document.querySelector('.chip-score-unit').textContent") == '分'
+        assert js("document.querySelector('.chip-score-unit').getBoundingClientRect().left > document.querySelector('[data-question-score]').getBoundingClientRect().right")
+        first_score = '[data-question-score]'
+        click(first_score)
+        assert js("getComputedStyle(document.querySelector('.chip-score')).backgroundColor") == 'rgba(0, 0, 0, 0)'
+        assert js("getComputedStyle(document.querySelector('[data-question-score]')).backgroundColor") == 'rgb(255, 255, 255)'
+        QTest.keyClick(view.focusProxy(), Qt.Key_A, Qt.ControlModifier)
+        QTest.keyClicks(view.focusProxy(), '3.5')
+        QTest.keyClick(view.focusProxy(), Qt.Key_Return)
+        wait_render()
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '71.5'
+        assert js("!document.querySelector('.action-card')")
+        click(first_score)
+        QTest.keyClick(view.focusProxy(), Qt.Key_A, Qt.ControlModifier)
+        QTest.keyClicks(view.focusProxy(), '99')
+        QTest.keyClick(view.focusProxy(), Qt.Key_Escape)
+        assert js("document.querySelector('[data-question-score]').value") == '3.5'
+        choose(first_score, '')
+        assert js("document.querySelector('[data-question-score]').value") == '3.5'
+        choose(first_score, '0')
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '68'
+        choose(first_score, '2')
+        # Preview completion must preserve a draft that has not been committed.
+        js("(() => {const course=document.querySelector('[data-field=course_name]');course.dispatchEvent(new Event('input',{bubbles:true}));const input=document.querySelector('[data-question-score]');input.focus();input.value='17.5';})()")
+        QTest.qWait(650); wait_for(ready, 'preview while typing a score')
+        assert js("document.activeElement.matches('[data-question-score]') && document.activeElement.value === '17.5'")
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '70'
+        js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))")
+        assert js("document.querySelector('[data-question-score]').value") == '2'
+        for value, expected_total, action in [('4.5', '72.5', "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))"), ('5.5', '73.5', 'document.activeElement.blur()')]:
+            js(f"(() => {{document.querySelector('[data-field=course_name]').dispatchEvent(new Event('input',{{bubbles:true}}));const input=document.querySelector('[data-question-score]');input.focus();input.value='{value}';}})()")
+            QTest.qWait(650); wait_for(ready, 'preview preserves score before commit')
+            js(action); wait_render()
+            assert js("document.querySelector('#subjectiveScoreTotal').textContent") == expected_total
+            choose(first_score, '2')
+        screenshot('initial-defaults.png')
         assert js("window.isSecureContext") is False
         assert js("document.querySelectorAll('.zoom-controls button').length") == 2
         assert js("document.querySelector('.workspace').getBoundingClientRect().top") == 0
@@ -161,6 +241,7 @@ def main():
         click('.hit-block[data-continuation]', 10, 10)
         assert js("document.querySelectorAll('.hit-block.selected').length") == 2
         assert js("document.querySelector('[data-card-label]').textContent.startsWith('三.4')")
+        assert_question_card()
         assert js("(() => {const a=document.querySelector('[data-action=prev]').getBoundingClientRect(),b=document.querySelector('[data-action=image]').getBoundingClientRect(),c=document.querySelector('[data-action=next]').getBoundingClientRect(),d=document.querySelector('[data-action=delete]').getBoundingClientRect();return b.left>a.left && Math.abs(b.top-a.top)<1 && d.left>c.left && Math.abs(d.top-c.top)<1})()")
         assert js("!document.querySelector('[data-action=extend],.extend-button')")
         screenshot('menu-actions.png')
@@ -188,7 +269,7 @@ def main():
         for _ in range(4):
             click("#zoomOut")
         assert abs(js("document.querySelector('.paper-page').getBoundingClientRect().width")-fit_width)<2
-        js("(() => {const e=document.querySelector('#newQuestionKind');e.value='calculation';e.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        js("(() => {const e=document.querySelector('#newQuestionKind');e.value='short';e.dispatchEvent(new Event('change',{bubbles:true}));})()")
         assert js("document.querySelector('.position-switch').dataset.position") == 'after'
         assert js("document.querySelector('[data-insert-position=after]').getAttribute('aria-pressed')") == 'true'
         assert js("document.querySelectorAll('.question-row').length") == 9
@@ -197,11 +278,19 @@ def main():
         assert js("document.querySelectorAll('.question-row').length") == 10
         js("(() => {const course=document.querySelector('[data-field=course_name]');course.value='浏览器验收课程';course.dispatchEvent(new Event('input',{bubbles:true}));})()")
         wait_render()
-        # Select the last calculation question, then upload through the real file dialog.
+        # Select the fourth short-answer question, then upload through the real file dialog.
         rows = json.loads(js("JSON.stringify(Array.from(document.querySelectorAll('.question-row')).map(e => ({id:e.dataset.select,text:e.getAttribute('aria-label')})))"))
         qid = next(row["id"] for row in rows if row["text"].startswith("三.4"))
         open_question_menu(qid)
         assert js("document.querySelectorAll('.remote-pad button svg').length") == 8
+        choose(f'[data-question-score="{qid}"]', '20.5')
+        assert js("document.querySelector('[data-qfield=score]').value") == '20.5'
+        choose('[data-qfield=score]', '21.5')
+        js("(() => {const input=document.querySelector('[data-qfield=hint]');input.focus();input.value='请写出解题思路';input.dispatchEvent(new Event('input',{bubbles:true}));})()")
+        wait_render()
+        assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
+        assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
+        screenshot('question-popup.png')
         click('.action-card [data-action="up"]')
         wait_render()
         assert js(f"document.querySelector('.question-row[data-select=\"{qid}\"]').getAttribute('aria-label').startsWith('三.3')")
@@ -254,17 +343,56 @@ def main():
         saved_question = next(q for q in saved["subjective_questions"] if q["id"] == qid)
         assert saved_question["stem_image"]["rect"][2] > 70
         assert saved_question["slot_column"] == "R"
+        assert saved_question['score'] == 21.5
+        assert saved_question['hint'] == '请写出解题思路'
         click("#exportPdf")
         wait_for(lambda: len(downloads) == 2 and downloads[1][0].isFinished(), "PDF download")
         assert downloads[1][1].read_bytes().startswith(b"%PDF")
         wait_render()
         click("#newProject")
         wait_render()
+        assert js("document.querySelector('[data-field=course_name]').value") == ""
+        assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
         assert js("document.querySelectorAll('.question-row').length") == 9
         page.chosen_file = str(downloads[0][1])
         click("#openProject")
         wait_render()
         assert js("document.querySelector('[data-field=course_name]').value") == "浏览器验收课程"
+        open_question_menu(qid)
+        assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
+        assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
+        # Image deletion is prominent, cancellable and never removes the question.
+        assert js("document.querySelector('.remove-image-button').getBoundingClientRect().bottom <= document.querySelector('.remote-pad').getBoundingClientRect().top")
+        screenshot('remove-image-menu.png')
+        page.confirm_result = False
+        click('.remove-image-button')
+        assert js("!!document.querySelector('.image-hit')")
+        page.confirm_result = True
+        click('.remove-image-button'); wait_render()
+        assert js("!document.querySelector('.image-hit,.stem-visual,.remove-image-button,[data-image-width]')")
+        assert js("document.querySelectorAll('.question-row').length") == 10
+        assert js("document.querySelector('[data-qfield=score]').value") == '21.5'
+        assert js("document.querySelector('[data-qfield=hint]').value") == '请写出解题思路'
+        download_count = len(downloads)
+        click('#saveProject')
+        wait_for(lambda: len(downloads)>download_count and downloads[-1][0].isFinished(), 'image removal saved')
+        cleared_path = downloads[-1][1]
+        cleared = json.loads(cleared_path.read_text(encoding='utf-8'))
+        assert cleared['subjective_questions'] == [
+            {**q, 'stem_image': None} if q['id'] == qid else q for q in saved['subjective_questions']]
+        assert cleared['objective_sections'] == saved['objective_sections']
+        page.chosen_file = str(cleared_path)
+        click('#openProject'); wait_render()
+        assert js("!document.querySelector('.image-hit,.stem-visual')")
+        open_question_menu(qid)
+        assert js("!document.querySelector('.remove-image-button')")
+        # Re-upload remains available after removing an image and reopening the project.
+        page.chosen_file = str(sample)
+        click('[data-action=image]'); wait_render()
+        wait_for(lambda: js("!!document.querySelector('.image-hit')"), 're-upload after removal')
+        open_question_menu(qid)
+        assert js("!!document.querySelector('.remove-image-button')")
+        click('.close-card')
         assert js("document.querySelectorAll('.question-row').length") == 10
         width=js("document.querySelector('.paper-page').clientWidth")
         zoom_top=js("document.querySelector('.zoom-controls').getBoundingClientRect().top")
@@ -278,7 +406,7 @@ def main():
         screenshot("editor.png")
         first_id=js("document.querySelector('.question-row').dataset.select")
         open_question_menu(first_id)
-        assert js("!document.querySelector('.question-settings').open")
+        assert_question_card()
         assert js("document.querySelector('.delete-button').getBoundingClientRect().height > 0")
         page.confirm_result=False
         click('.delete-button')
@@ -388,7 +516,8 @@ def main():
         assert js("document.querySelector('.position-switch').dataset.position") == 'after'
         assert js("document.querySelectorAll('.question-row')[1].dataset.select") == first
         new_first=js("document.querySelector('.question-row').dataset.select")
-        assert js("document.querySelector('.question-row').textContent") == "1（2分）"
+        assert js("document.querySelector('.question-row .chip-number').textContent") == "1."
+        assert js("document.querySelector('.question-row [data-question-score]').value") == "2"
         assert js("document.querySelector('.major-number').textContent") == "二、填空"
         open_question_menu(new_first)
         assert js("!document.querySelector('.remote-center').textContent.includes('当前题目')")
@@ -541,6 +670,8 @@ def main():
         for target, state in ((total+5, 'under'), (total-5, 'over'), (total, 'equal')):
             choose('[data-field=target_total_score]', str(target))
             assert js(f"!!document.querySelector('#scoreSummary .score-{state}')")
+            expected_color = 'rgb(37, 128, 92)' if state == 'equal' else 'rgb(194, 70, 62)'
+            assert js(f"getComputedStyle(document.querySelector('#scoreSummary .score-{state}')).color") == expected_color
             assert js("!document.querySelector('#issues').textContent.includes('目标总分')")
         screenshot('score-and-wrapped-sidebar.png')
         old_pages = js("document.querySelectorAll('.paper-page').length")
@@ -656,7 +787,7 @@ def main():
         assert js("document.querySelectorAll('.paper-page').length") == 3
         screenshot('one-time-auto-layout.png')
         assert not page.errors, page.errors
-        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize, column move, project/PDF roundtrip, objective editing, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
+        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize/removal, column move, project/PDF roundtrip, inline subjective scoring, objective editing and section scores, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
         print(f"Artifacts: {OUTPUT}", flush=True)
     finally:
         view.close()

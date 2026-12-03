@@ -1,5 +1,5 @@
 "use strict";
-import {MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
+import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
 const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",other:"其他"};
@@ -14,6 +14,7 @@ let selectionVisible = false;
 let lastResult = null;
 let zoom = 100;
 let dirty = false;
+let rebuildingQuestionList = false;
 let renderTimer = null;
 let renderSerial = 0;
 let toastTimer = null;
@@ -23,7 +24,8 @@ let menuState = null;
 let pendingRevealId = null;
 let revealLastPage = false;
 let cancelSidebarDrag = null;
-let preferredSidebarWidth = 360;
+const DEFAULT_SIDEBAR_WIDTH = 380;
+let preferredSidebarWidth = DEFAULT_SIDEBAR_WIDTH;
 let zoomDock = {edge:"right", ratio:0};
 let cancelZoomDrag = null;
 let suppressZoomClickUntil = 0;
@@ -147,7 +149,7 @@ function bindSidebarResize() {
     cancelSidebarDrag=cancel;
     handle.addEventListener("pointermove",move); handle.addEventListener("pointerup",finish); handle.addEventListener("pointercancel",cancel);
   });
-  handle.addEventListener("dblclick",() => { preferredSidebarWidth=applySidebarWidth(360); saveSidebarWidth(); });
+  handle.addEventListener("dblclick",() => { preferredSidebarWidth=applySidebarWidth(DEFAULT_SIDEBAR_WIDTH); saveSidebarWidth(); });
   handle.addEventListener("keydown",event => {
     if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
     event.preventDefault(); closeActionCard();
@@ -174,7 +176,6 @@ const iconPaths = {
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><path d="m3 17 5-5 4 4 4-7 5 8"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
-  settings: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--surface,white)"/><circle cx="15" cy="17" r="3" fill="var(--surface,white)"/>',
 };
 function icon(name) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`; }
 
@@ -182,7 +183,7 @@ function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c =>
 function selectedQuestion() { return project?.subjective_questions.find(q => q.id === selectedId); }
 function section(kind) { return project.objective_sections.find(s => s.kind === kind); }
 function notify(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800); }
-function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; updateMenuButtons(); scheduleRender(); }
+function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); scheduleRender(); }
 function scheduleRender(delay = 330) { clearTimeout(renderTimer); renderTimer = setTimeout(render, delay); }
 function setStatus(value) { $("#status").textContent = value; }
 function fileName(ext) { return (project.course_name || "未命名试卷").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
@@ -194,7 +195,13 @@ function geometryReady() { if (renderedRevision === project?.revision) return tr
 function fillFields() {
   document.querySelectorAll("[data-field]").forEach(el => { const value = project[el.dataset.field]; if (el.type === "checkbox") el.checked = !!value; else el.value = value ?? ""; });
   document.querySelectorAll("[data-nested]").forEach(el => { const [key, sub] = el.dataset.nested.split("."); const value = project[key]?.[sub]; if (el.type === "checkbox") el.checked = !!value; else el.value = value ?? ""; });
-  renderObjectiveFields(); renderQuestionList(); renderQuestionEditor();
+  renderObjectiveFields(); renderQuestionList(); renderQuestionEditor(); renderSectionTotals();
+}
+
+function renderSectionTotals() {
+  const totals = sectionScoreTotals(project);
+  $("#objectiveScoreTotal").textContent = totals.objective;
+  $("#subjectiveScoreTotal").textContent = totals.subjective;
 }
 
 function renderObjectiveFields() {
@@ -207,15 +214,24 @@ function renderObjectiveFields() {
 function displayNumbers() { return projectNumbers(project); }
 
 function renderQuestionList() {
+  // A preview response must not discard another score currently being typed.
+  const focused = document.activeElement?.matches("[data-question-score]") ? document.activeElement : null;
+  const draft = focused ? {id:focused.dataset.questionScore, value:focused.value} : null;
   const numbers = displayNumbers(), groups = questionGroups(project);
   $("#questionCount").textContent = `${project.subjective_questions.length} 题`;
+  rebuildingQuestionList = true;
   $("#questionList").innerHTML = groups.map(group => {
     const firstId = escapeHtml(group.questions[0].id);
     return `<div class="major-row" data-group="${firstId}"><span class="major-number" draggable="true" data-major-start="${firstId}" title="第${group.label}大题；拖动调整整组顺序">${group.label}、${kinds[group.kind].replace(/题$/, "")}</span><div class="major-questions">${group.questions.map((q,index) => {
       const label = `${numbers[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${q.score}分`;
-      return `<button class="question-row ${selectionVisible && selectedId === q.id ? "active" : ""}" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><b><span class="chip-number">${index+1}</span><span class="chip-score">（${q.score}分）</span></b></button>`;
+      return `<div class="question-row ${selectionVisible && selectedId === q.id ? "active" : ""}" role="group" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><button type="button" class="question-select" aria-label="选中${label}" title="点击题号选题；拖动小框排序"><span class="chip-number">${index+1}.</span></button><label class="chip-score"><input type="number" min="0" max="1000" step="0.5" data-question-score="${escapeHtml(q.id)}" value="${q.score}" aria-label="${numbers[q.id]} ${kinds[q.kind]}分值" title="直接修改分值；回车确认，Esc 取消"><span class="chip-score-unit">分</span></label></div>`;
     }).join("")}</div></div>`;
   }).join("") || `<div class="empty-state">选择题型添加第一道主观题</div>`;
+  if (draft) {
+    const input = Array.from(document.querySelectorAll("[data-question-score]")).find(el => el.dataset.questionScore === draft.id);
+    if (input) { input.value = draft.value; input.focus({preventScroll:true}); }
+  }
+  rebuildingQuestionList = false;
 }
 
 function bindQuestionSorting() {
@@ -238,7 +254,7 @@ function bindQuestionSorting() {
   };
   list.addEventListener("dragstart", event => {
     const source = event.target.closest("[data-select],[data-major-start]");
-    if (!source || !geometryReady()) { event.preventDefault(); return; }
+    if (!source || event.target.closest("[data-question-score]") || source.contains(document.activeElement) && document.activeElement.matches("[data-question-score]") || !geometryReady()) { event.preventDefault(); return; }
     const group = questionGroups(project).find(g => g.questions[0].id === source.dataset.majorStart);
     listDrag = group ? {type:"group",ids:group.questions.map(q => q.id)} : {type:"question",ids:[source.dataset.select]};
     event.dataTransfer.setData("text/plain", listDrag.ids[0]); event.dataTransfer.effectAllowed = "move";
@@ -267,12 +283,13 @@ function bindQuestionSorting() {
 function renderQuestionEditor() {
   const q = selectedQuestion(); const el = $("#questionEditor");
   if (!q || !el) return;
+  const score = $(".card-heading [data-qfield=score]");
+  if (score && score !== document.activeElement) score.value = q.score;
+  const imageActions = $(".image-actions");
+  if (imageActions) imageActions.innerHTML = q.stem_image?.data
+    ? `<button class="remove-image-button" data-action="remove-image" title="仅删除题图，保留题目、分值和提示">${icon("trash")}<span>删除题图（保留本题）</span></button>` : "";
   el.className = "question-editor";
-  const block=currentBlock();
-  const height=block?.continuation
-    ? `<label>本栏题高 · mm<input type="number" min="${minHeights[q.kind]}" max="230" step="0.5" data-qfield="primary_height_mm" value="${block.question_rect.h}"></label><label>续答区题高 · mm<input type="number" min="0" max="230" step="0.5" data-qfield="continuation_height_mm" value="${block.continuation.question_rect.h}"></label>`
-    : `<label>题高 · mm<input type="number" min="${minHeights[q.kind]}" max="230" step="0.5" data-qfield="height_mm" value="${block?.question_rect.h ?? q.height_mm}"></label>`;
-  el.innerHTML = `<div class="field-grid"><label>分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" value="${q.score}"></label>${height}</div><label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label><button class="mini" data-action="remove-image">移除图片</button>` : ""}`;
+  el.innerHTML = `<label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label>` : ""}`;
 }
 
 function selectQuestion(id, showCard = false, point = null) {
@@ -303,11 +320,12 @@ function showActionCard(id, point = null) {
   const card = document.createElement("div"); card.className = "action-card";
   card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "题目布局调整");
   const button = (action, symbol, label, title, extra="") => `<button class="remote-button ${extra}" data-action="${action}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${label}</span></button>`;
-  card.innerHTML = `<div class="card-heading"><div><strong data-card-label></strong></div><button class="close-card" data-action="close" title="收起菜单" aria-label="收起菜单">${icon("close")}</button></div>
+  card.innerHTML = `<div class="card-heading"><div><strong data-card-label></strong></div><label class="card-score">分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" aria-label="本题分值"></label><button class="close-card" data-action="close" title="收起菜单" aria-label="收起菜单">${icon("close")}</button></div>
+    <div class="image-actions"></div>
     <div class="remote-pad" aria-label="题目位置">
       ${button("up","swap-up","交换上一题","与本大题上一题交换位置","swap swap-up")}
       ${button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
-      ${button("image","image","上传题干照片","上传题干照片","nav-upload upload-button")}
+      ${button("image","image","上传题图","上传题图","nav-upload upload-button")}
       ${button("down","swap-down","交换下一题","与本大题下一题交换位置","swap swap-down")}
       ${button("left","left","左栏","移到左栏","nav-left")}
       <div class="remote-center"><strong data-card-number></strong></div>
@@ -316,10 +334,9 @@ function showActionCard(id, point = null) {
       ${button("delete","trash","删除本题","删除本题","nav-delete delete-button")}
       <div class="delete-confirm" role="alertdialog" aria-label="确认删除本题" hidden><p></p><div><button data-action="delete-cancel">取消</button><button data-action="delete-confirm">确定删除</button></div></div>
     </div>
-    <details class="question-settings"><summary>${icon("settings")}题目设置<span class="disclosure">⌄</span></summary><div id="questionEditor"></div></details>`;
+    <div id="questionEditor"></div>`;
   document.body.append(card);
   renderQuestionEditor(); updateMenuButtons(); positionActionCard();
-  card.querySelector("details").addEventListener("toggle", positionActionCard);
 }
 
 function positionActionCard() {
@@ -645,7 +662,7 @@ function acceptResult(result) {
   // Automatic layout is applied once. Later edits use the resulting anchors.
   if(!project.subjective_questions.some(q=>q.slot_page!=null && q.slot_column!=null)) freezeSlots();
   settlePinnedStarts(project,allBlocks());
-  drawPages(result); renderQuestionList();
+  drawPages(result); renderQuestionList(); renderSectionTotals();
   const summary = result.summary;
   setStatus(`${summary.page_count} 页 · ${summary.counts.objective_questions} 道客观题 · ${summary.counts.subjective_questions} 道主观题`);
   const total=summary.counts.total_score, target=project.target_total_score;
@@ -775,7 +792,13 @@ function performAction(action) {
     notify("本题已删除。");
     return;
   }
-  if (action === "remove-image") { q.stem_image = null; renderQuestionEditor(); markChanged(); return; }
+  if (action === "remove-image") {
+    if (!q.stem_image?.data || !confirm("仅删除本题的题图？题目、分值和提示都会保留。")) return;
+    q.stem_image = null;
+    renderQuestionEditor(); positionActionCard(); markChanged();
+    notify("题图已删除，题目、分值和提示已保留。");
+    return;
+  }
   if (action === "up" || action === "down") {
     if (!geometryReady()) return;
     try {
@@ -803,10 +826,32 @@ function bindEvents() {
   bindSidebarResize();
   bindQuestionSorting();
   bindZoomDock();
+  const questionList = $("#questionList");
+  questionList.addEventListener("focusin", event => {
+    if (event.target.matches("[data-question-score]")) event.target.closest(".question-row").draggable = false;
+  });
+  questionList.addEventListener("focusout", event => {
+    const input = event.target;
+    if (!input.matches("[data-question-score]")) return;
+    input.closest(".question-row").draggable = true;
+    // Restored drafts are programmatic values: browsers may not emit a native
+    // change on blur. Commit explicitly, except during a list rebuild.
+    if (!rebuildingQuestionList) input.dispatchEvent(new Event("change", {bubbles:true}));
+  });
+  questionList.addEventListener("keydown", event => {
+    const input = event.target;
+    if (!input.matches("[data-question-score]")) return;
+    if (event.key === "Enter" || event.key === "Escape") {
+      event.preventDefault(); event.stopPropagation();
+      if (event.key === "Escape") input.value = project.subjective_questions.find(q => q.id === input.dataset.questionScore)?.score ?? "";
+      else input.dispatchEvent(new Event("change", {bubbles:true}));
+      input.blur();
+    }
+  });
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
   document.addEventListener("click", event => {
     if (event.target.closest("#questionList") && Date.now() < suppressListClickUntil) return;
-    if (event.target.closest("[data-major-start],.add-row")) return;
+    if (event.target.closest(".chip-score,[data-question-score],[data-major-start],.add-row")) return;
     const removeType = event.target.closest("[data-remove-objective]");
     if (removeType) {
       const kind = removeType.dataset.removeObjective;
@@ -829,37 +874,36 @@ function bindEvents() {
   document.addEventListener("input", event => { const el = event.target; if (el.matches("[data-field],[data-nested]") && el.type === "text") { if (el.dataset.field) project[el.dataset.field] = el.value; else { const [parent,key] = el.dataset.nested.split("."); project[parent][key] = el.value; } markChanged(); } if (el.matches("[data-qfield=hint]")) { const q=selectedQuestion(); if(q) { q.hint=el.value; markChanged(); } } });
   document.addEventListener("change", event => {
     const el = event.target;
+    if (el.matches("[data-question-score]")) {
+      const q = project.subjective_questions.find(q => q.id === el.dataset.questionScore);
+      if (!q) return;
+      try {
+        const score = normalizeQuestionScore(el.value);
+        el.value = score;
+        if (score === q.score) return;
+        q.score = score;
+        const row = el.closest(".question-row"), label = `${displayNumbers()[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${score}分`;
+        row.setAttribute("aria-label", label); row.title = `${label}；拖动排序`;
+        row.querySelector(".question-select").setAttribute("aria-label", `选中${label}`);
+        if (menuState?.id === q.id) {
+          const popupScore = $(".card-heading [data-qfield=score]");
+          if (popupScore) popupScore.value = score;
+        }
+        markChanged();
+      } catch (error) { el.value = q.score; notify(error.message); }
+      return;
+    }
+
     if (el.matches("[data-field],[data-nested]")) { let value = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value; if (el.type === "number") value = Math.max(Number(el.min || 0),Math.min(Number(el.max || 9999),value)); if (el.dataset.field) project[el.dataset.field] = value; else { const [parent,key] = el.dataset.nested.split("."); project[parent][key] = value; } markChanged(); }
     if (el.matches("[data-objective]")) { const s=section(el.dataset.objective); if (el.dataset.property === "score") s.score_per_question = Math.max(0,Math.min(1000,Number(el.value))); else if(el.dataset.property === "options") { const count=Math.max(2,Math.min(8,Math.trunc(Number(el.value)))); s.option_labels=Array.from({length:count},(_,i)=>s.option_labels[i] || String.fromCharCode(65+i)); el.value=count; } else { const count=Math.max(1,Math.min(500,Math.trunc(Number(el.value)))); while(s.question_ids.length<count) s.question_ids.push(newQuestionId()); s.question_ids.length=count; el.value=count; } renderQuestionList(); markChanged(); }
     if (el.matches("[data-qfield]")) {
       const q=selectedQuestion(); if (!q) return;
       const field=el.dataset.qfield;
       if(field==="hint") q.hint=el.value;
-      else if(["primary_height_mm","continuation_height_mm","height_mm"].includes(field)) {
-        if(!geometryReady()) return;
-        const blocks=allBlocks(), block=blocks.get(q.id);
-        if(field==="continuation_height_mm") {
-          const height=Number(el.value)<=0?0:Math.max(16,Math.min(230,Number(el.value)));
-          applyContinuationResize(project,blocks,q.id,height);
-        } else {
-          const height=Math.max(minHeights[q.kind],Math.min(230,Number(el.value)));
-          const previous=project.subjective_questions[project.subjective_questions.indexOf(q)-1];
-          const prior=previous && blocks.get(previous.id);
-          const column=lastResult.pages.find(p=>p.layout.page_index===block.page_index).layout.columns.find(c=>c.column_id===block.column_id);
-          const bottom=column.rect.y+column.rect.h;
-          if(field==="primary_height_mm" && prior?.column_id===block.column_id) {
-            applyBoundaryResize(project,blocks,boundaryResize(project,blocks,previous.id,q.id,block.question_rect.h-height,bottom));
-          } else if(field==="primary_height_mm" && prior?.continuation?.column_id===block.column_id) {
-            const remaining=prior.continuation.question_rect.h+block.question_rect.h-height;
-            applyContinuationResize(project,blocks,previous.id,remaining<=EDGE_SNAP_MM?0:Math.max(16,remaining));
-          } else {
-            applyBoundaryResize(project,blocks,boundaryResize(project,blocks,q.id,null,height-block.question_rect.h,bottom));
-          }
-        }
-      } else {
-        q[field]=Math.max(0,Number(el.value));
-        el.value=q[field];
-      }
+      else if(field==="score") {
+        q.score=Math.max(0,Math.min(1000,Number(el.value) || 0));
+        el.value=q.score;
+      } else return;
       renderQuestionList(); markChanged();
     }
     if (el.matches("[data-image-width]")) { const q=selectedQuestion(), block=currentBlock(); if(!q?.stem_image?.data || !block || !geometryReady()) return; const sr=block.stem_image_rect, br=block.question_rect; const width=Math.max(2,Math.min(br.w-4,Number(el.value))); q.stem_image.rect=fitImageRect([sr.x-br.x,sr.y-br.y,width,width*sr.h/sr.w],br); el.value=q.stem_image.rect[2].toFixed(1); markChanged(); }
