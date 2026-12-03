@@ -186,7 +186,7 @@ function notify(message) { const el = $("#toast"); el.textContent = message; el.
 function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); scheduleRender(); }
 function scheduleRender(delay = 330) { clearTimeout(renderTimer); renderTimer = setTimeout(render, delay); }
 function setStatus(value) { $("#status").textContent = value; }
-function fileName(ext) { return (project.course_name || "未命名试卷").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
+function fileName(ext) { return (project.course_name || "未命名答题卡").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
 function download(blob, name) { const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
 async function api(path, payload, headers = {}) { const response = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(payload)}); if (!response.ok) { const data = await response.json().catch(() => ({})); const error = new Error(data.error || `请求失败 (${response.status})`); error.status = response.status; error.issues = data.issues || []; throw error; } return response; }
 function setBusy(busy) { $(".shell").inert = busy; if(busy) closeActionCard(); }
@@ -248,7 +248,7 @@ function bindQuestionSorting() {
       return {element:row, id:(after ? group.questions.at(-1) : group.questions[0]).id, after};
     }
     const chip = event.target.closest("[data-select]");
-    if (chip) return {element:chip, id:chip.dataset.select, after:event.clientX > chip.getBoundingClientRect().left + chip.offsetWidth / 2};
+    if (chip) return {element:chip, id:chip.dataset.select, after:event.clientY > chip.getBoundingClientRect().top + chip.offsetHeight / 2};
     const atStart = !!event.target.closest("[data-major-start]");
     return {element:row, id:(atStart ? group.questions[0] : group.questions.at(-1)).id, after:!atStart};
   };
@@ -404,6 +404,8 @@ function drawPages(result) {
       const continuation=document.createElement("div"); continuation.className="hit-block";
       continuation.dataset.id=block.question_id; continuation.dataset.page=layout.page_index;
       continuation.dataset.continuation="true";
+      continuation.title=`（续第${block.minor_number}题）`;
+      continuation.setAttribute("aria-label",`${displayNumbers()[block.question_id]}${continuation.title}`);
       continuation.style.cssText=rectStyle(block.continuation.question_rect,layout.width_mm,layout.height_mm);
       continuation.addEventListener("click",event=>{event.stopPropagation(); selectQuestion(block.question_id,true,{x:event.clientX,y:event.clientY});});
       page.append(continuation);
@@ -995,8 +997,8 @@ function setZoom(value) {
   if(cancelDrag) return;
   closeActionCard(); zoom=Math.max(25,Math.min(400,value)); sizePages(); positionZoomControls();
   $("#zoomIn").disabled=zoom>=400; $("#zoomOut").disabled=zoom<=25;
-  $("#zoomIn").title=`放大试卷（当前为适合宽度的 ${zoom}%）`;
-  $("#zoomOut").title=`缩小试卷（当前为适合宽度的 ${zoom}%）`;
+  $("#zoomIn").title=`放大答题卡（当前为适合宽度的 ${zoom}%）`;
+  $("#zoomOut").title=`缩小答题卡（当前为适合宽度的 ${zoom}%）`;
 }
 
 async function init() { bindEvents(); try { const response=await fetch("/api/default"); await replaceProject((await response.json()).project); } catch(error) { setStatus("无法连接服务器，请刷新重试"); notify(error.message); } }

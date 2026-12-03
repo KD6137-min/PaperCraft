@@ -11,8 +11,8 @@ OUT = ROOT / 'docs/teacher-slides'
 NS = {'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
       'p': 'http://schemas.openxmlformats.org/presentationml/2006/main'}
 REQUIRED = [
-    ('答题卡', '不包含题目', '定位块', '二维码'),
-    ('菜单栏', '可上下滚动', '试卷预览区'),
+    ('供学生作答的空白答题卡生成器', '不生成试题', '不包含题目', '定位块', '二维码'),
+    ('菜单栏', '可上下滚动', '答题卡预览区'),
     ('实时显示', '在菜单栏填写'),
     ('20', '多选', '判断', '垃圾桶'),
     ('5 道填空', '4 道简答', '前 / 后', '选择题型', '自动重排'),

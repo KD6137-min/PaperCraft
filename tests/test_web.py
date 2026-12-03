@@ -535,7 +535,12 @@ def test_web_defaults_and_existing_projects(qapp):
 
 def test_real_http_and_independent_editors(http_server):
     with urlopen(http_server + "/") as response:
-        assert b'type="module"' in response.read()
+        html = response.read().decode('utf-8')
+        assert 'type="module"' in html
+        assert '<title>答题卡生成器</title>' in html
+        assert '供学生作答的空白答题卡生成器' in html
+        assert '答题卡抬头' in html
+        assert '试卷' not in html
         assert response.headers["X-Content-Type-Options"] == "nosniff"
     with urlopen(http_server + "/api/default") as response:
         default = json.load(response)["project"]
@@ -788,3 +793,93 @@ def test_web_omits_subjective_separator_rules_but_keeps_editing_geometry(qapp):
             assert any(path['type']=='s' and path['rect'].width>100*mm
                        and path['rect'].height>100*mm for path in rendered.get_drawings())
     assert [page.boundaries for page in layout.pages] == boundaries_before
+
+
+def test_web_answer_card_wording_in_defaults_pdf_and_ui(qapp):
+    from pathlib import Path
+    from web.model import WebProject, DEFAULT_SCHOOL_NAME
+
+    project = WebProject.default()
+    assert project.school_name == DEFAULT_SCHOOL_NAME == "中国民用航空飞行学院答题卡"
+    with fitz.open(stream=export_project_pdf(project.to_dict(), True), filetype="pdf") as pdf:
+        text = "".join(page.get_text() for page in pdf)
+        assert DEFAULT_SCHOOL_NAME in text
+        assert "答题卡密封线" in text
+        assert "试卷" not in text
+        assert "答题卡生成器" in pdf.metadata["creator"]
+        assert "试卷" not in json.dumps(pdf.metadata, ensure_ascii=False)
+    web_root = Path(__file__).resolve().parents[1] / "web"
+    for path in [*web_root.rglob("*.py"), *web_root.glob("static/*.html"), *web_root.glob("static/*.js")]:
+        assert "试卷" not in path.read_text(encoding="utf-8-sig"), path
+
+
+def test_web_new_default_title_does_not_rewrite_teacher_content():
+    from web.model import WebProject, DEFAULT_SCHOOL_NAME
+
+    data = WebProject.default().to_dict()
+    for title in ("教师自定义试卷抬头", ""):
+        data["school_name"] = title
+        assert WebProject.from_dict(data).school_name == title
+    del data["school_name"]
+    assert WebProject.from_dict(data).school_name == DEFAULT_SCHOOL_NAME
+
+@pytest.mark.parametrize("start_column, crosses_page", [("L", False), ("R", True)])
+def test_web_continuation_labels_are_printed_inside_only_continued_regions(qapp, start_column, crosses_page):
+    from web.model import WebProject
+    from web.layout import build_layout as build_web_layout
+    from web.presentation import web_pdf_bytes
+
+    project = WebProject.default()
+    project.subjective_questions = project.subjective_questions[5:7]
+    first, following = project.subjective_questions
+    first.height_mm, following.height_mm = 100, 50
+    first.slot_page, first.slot_column = 1, start_column
+    following.slot_page, following.slot_column = 2, "L"
+    project.continuation_settings[first.id] = {
+        "primary_height_mm": 50, "continuation_height_mm": 50, "pin_to_bottom": False,
+    }
+    layout = build_web_layout(project)
+    assert not layout.errors
+    first_block = layout.question_layout(first.id)
+    assert first_block.continuation_rect is not None
+    assert (first_block.continuation_page_index != first_block.page_index) is crosses_page
+    before = [page.to_dict() for page in layout.pages]
+    continuations = [block for page in layout.pages for block in page.subjective_blocks
+                     if block.continuation_rect is not None]
+    mm = 72 / 25.4
+    with fitz.open(stream=web_pdf_bytes(layout), filetype="pdf") as pdf:
+        assert sum(page.get_text().count("（续第") for page in pdf) == len(continuations)
+        assert all("（续答区）" not in page.get_text() for page in pdf)
+        for block in continuations:
+            rect = block.continuation_rect
+            allowed = fitz.Rect(rect.x*mm, rect.y*mm, rect.right*mm, rect.bottom*mm)
+            found = pdf[block.continuation_page_index-1].search_for(f"（续第{block.minor_number}题）")
+            assert sum(label in allowed for label in found) == 1
+    assert [page.to_dict() for page in layout.pages] == before
+
+
+def test_web_continuation_label_tracks_displayed_question_number_after_deletion(qapp):
+    from web.model import WebProject
+    from web.layout import build_layout as build_web_layout
+    from web.presentation import web_pdf_bytes
+
+    project = WebProject.default()
+    continued = project.subjective_questions[-1]
+    continued.height_mm = 100
+    continued.slot_page, continued.slot_column = 3, "L"
+    project.continuation_settings[continued.id] = {
+        "primary_height_mm": 50, "continuation_height_mm": 50, "pin_to_bottom": False,
+    }
+    for expected in (4, 3):
+        layout = build_web_layout(project)
+        assert not layout.errors
+        block = layout.question_layout(continued.id)
+        assert block.minor_number == expected
+        assert block.continuation_rect is not None
+        with fitz.open(stream=web_pdf_bytes(layout), filetype="pdf") as pdf:
+            text = pdf[block.continuation_page_index - 1].get_text()
+            assert f"（续第{expected}题）" in text
+            assert "（续答区）" not in text
+            if expected == 3:
+                assert "（续第4题）" not in text
+        project.subjective_questions.remove(next(q for q in project.subjective_questions if q.kind == "short"))

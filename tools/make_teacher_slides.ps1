@@ -61,8 +61,8 @@ $p=$app.Presentations.Add(0)
 try {
  $p.PageSetup.SlideWidth=1280;$p.PageSetup.SlideHeight=720
  # 1: purpose and recognition marks.
- $s=Slide 1 '先分清：这是答题卡，不是试题卷'
- [void](Text $s "供学生填写答案`n不编题，也不包含题目" 55 160 360 110 27 $ink $true)
+ $s=Slide 1 '供学生作答的空白答题卡生成器'
+ [void](Text $s "只生成空白答题卡`n不生成试题，不包含题目" 55 160 360 110 27 $ink $true)
  [void](Text $s "黑框、定位块、二维码`n用于识别，请保留。" 55 293 360 85 23 $muted)
  $im=Picture $s 'answer-card' 440 125 790
  [void](Text $s '定位块' 80 410 190 35 22 $green $true)
@@ -74,7 +74,7 @@ try {
  # 2: overall screen.
  $s=Slide 2 '认识页面：左侧设置，右侧预览'
  [void](Text $s '菜单栏（可上下滚动）' 55 99 440 35 23 $green $true)
- [void](Text $s '试卷预览区' 720 99 400 35 23 $green $true)
+ [void](Text $s '答题卡预览区' 720 99 400 35 23 $green $true)
  $im=Picture $s 'overview' 50 139 1180
  [void](Mark $s $im 'menu' $green);[void](Mark $s $im 'preview' $green)
  # 3: live basic information.

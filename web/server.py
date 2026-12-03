@@ -189,7 +189,7 @@ def parse_project(data: object) -> Project:
 def get_layout(project: Project):
     layout = build_layout(project)
     if layout.page_count > MAX_PAGES:
-        raise RequestError("试卷超过 30 页，请减少题目或题高。")
+        raise RequestError("答题卡超过 30 页，请减少题目或题高。")
     return layout
 
 
@@ -318,7 +318,7 @@ def create_server(host: str, port: int, workers: int = 2) -> ThreadingHTTPServer
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="简阅试卷在线版")
+    parser = argparse.ArgumentParser(description="答题卡生成器在线版")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)

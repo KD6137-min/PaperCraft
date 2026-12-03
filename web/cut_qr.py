@@ -63,7 +63,7 @@ def encode_layout(layout) -> str:
 def decode_manifest(text: str) -> dict:
     """Reference decoder for the grading tool; coordinates are in millimetres."""
     if not isinstance(text, str) or not text.startswith("PD1:") or len(text) > 10000:
-        raise ValueError("不支持的试卷二维码。")
+        raise ValueError("不支持的答题卡二维码。")
     try:
         decoder = zlib.decompressobj()
         raw = decoder.decompress(_unbase45(text[4:]), 8192)

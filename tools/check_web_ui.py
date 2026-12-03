@@ -144,7 +144,7 @@ def main():
 
     def drag(source_selector, target_selector, after=False, group=False):
         # Exercise Chromium's actual HTML drag/drop handlers with a DataTransfer.
-        js(f"(() => {{const source=document.querySelector({json.dumps(source_selector)}), target=document.querySelector({json.dumps(target_selector)}); const data=new DataTransfer(); const r=target.getBoundingClientRect(); const event={{bubbles:true,cancelable:true,dataTransfer:data,clientX:r.left+r.width*{0.8 if after else 0.2},clientY:r.top+r.height*{0.8 if after else 0.2}}};source.dispatchEvent(new DragEvent('dragstart',event));target.dispatchEvent(new DragEvent('dragover',event));target.dispatchEvent(new DragEvent('drop',event));source.dispatchEvent(new DragEvent('dragend',event));}})()")
+        js(f"(() => {{const source=document.querySelector({json.dumps(source_selector)}), target=document.querySelector({json.dumps(target_selector)}); const data=new DataTransfer(); const r=target.getBoundingClientRect(); const event={{bubbles:true,cancelable:true,dataTransfer:data,clientX:r.left+r.width*0.2,clientY:r.top+r.height*{0.8 if after else 0.2}}};source.dispatchEvent(new DragEvent('dragstart',event));target.dispatchEvent(new DragEvent('dragover',event));target.dispatchEvent(new DragEvent('drop',event));source.dispatchEvent(new DragEvent('dragend',event));}})()")
         wait_render()
 
     def image_geometry():
@@ -156,6 +156,9 @@ def main():
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
         assert js("!document.querySelector('#exportWord')")
+        assert js("document.querySelector('[data-field=school_name]').closest('label').textContent") == '答题卡抬头'
+        assert js("document.querySelector('[data-field=school_name]').value") == '中国民用航空飞行学院答题卡'
+        assert js("!document.body.textContent.includes('试卷')")
         assert js("document.querySelector('[data-field=course_name]').value") == ""
         assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
         assert js("document.querySelector('.sidebar').getBoundingClientRect().width") == 380
@@ -230,7 +233,9 @@ def main():
         QTest.qWait(100)
         assert js("Math.abs(document.querySelector('.paper-page').clientWidth - (document.querySelector('#canvasScroll').clientWidth - 24)) < 2")
         assert js("document.querySelectorAll('.paper-page').length") == 3
-        assert js("document.querySelector('.brand strong').textContent") == '在线试卷设计'
+        assert js("document.querySelector('.brand strong').textContent") == '答题卡生成器'
+        assert js('document.title') == '答题卡生成器'
+        assert js("document.querySelector('meta[name=description]').content.includes('供学生作答的空白答题卡生成器')")
         assert js("document.querySelector('[data-field=exam_duration_min]').value") == '120'
         assert js("document.querySelector('[data-field=target_total_score]').value") == '100'
         assert js("(() => {const button=document.querySelector('.remove-type').getBoundingClientRect();const icon=document.querySelector('.remove-type svg').getBoundingClientRect();return Math.abs((button.left+button.right-icon.left-icon.right)/2)<1 && Math.abs((button.top+button.bottom-icon.top-icon.bottom)/2)<1})()")
@@ -492,7 +497,7 @@ def main():
         assert js("!document.querySelector('#questionList').textContent.includes('mm')")
         assert js("Array.from(document.querySelectorAll('.question-row b')).every(e=>e.scrollWidth<=e.clientWidth)")
         assert js("Array.from(document.querySelectorAll('.major-questions')).every(e=>e.scrollWidth<=e.clientWidth)")
-        assert js("Array.from(document.querySelectorAll('.major-row')).some(e=>new Set(Array.from(e.querySelectorAll('.question-row')).map(c=>c.offsetTop)).size>1)")
+        assert js("Array.from(document.querySelectorAll('.major-questions')).every(group=>{const rows=[...group.querySelectorAll('.question-row')].map(e=>e.getBoundingClientRect());return rows.every((r,i)=>Math.abs(r.width-group.clientWidth)<1 && (!i || r.top>=rows[i-1].bottom));})")
         assert js("document.querySelector('#addObjectiveKind option[value=single]').disabled")
         click('[data-remove-objective=single]')
         wait_render()
@@ -524,6 +529,11 @@ def main():
         drag(f'[data-select="{first}"]',f'[data-select="{new_first}"]')
         assert js("document.querySelector('.question-row').dataset.select") == first
         assert js("document.querySelectorAll('.question-row')[1].dataset.select") == new_first
+        # Drop below a row while staying on its left: ordering must use Y, not X.
+        drag(f'[data-select="{first}"]',f'[data-select="{new_first}"]',after=True)
+        assert js("document.querySelector('.question-row').dataset.select") == new_first
+        drag(f'[data-select="{first}"]',f'[data-select="{new_first}"]')
+        assert js("document.querySelector('.question-row').dataset.select") == first
         groups=js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.dataset.majorStart)")
         drag(f'[data-major-start="{groups[1]}"]',f'[data-major-start="{groups[0]}"]',group=True)
         assert js("document.querySelector('.major-number').dataset.majorStart") == groups[1]
@@ -583,6 +593,8 @@ def main():
         assert saved_tall['height_mm']==116 and saved_tall['slot_page']==1
         assert saved_tall['web_continuation']['primary_height_mm']==50
         continuation=f'.hit-block[data-id="{tall["id"]}"][data-continuation]'
+        assert js(f"document.querySelector({json.dumps(continuation)}).title") == '（续第2题）'
+        assert js(f"document.querySelector({json.dumps(continuation)}).getAttribute('aria-label').endsWith('（续第2题）')")
         continuation_handle=f'.continuation-end-hit[data-continuation-id="{tall["id"]}"]'
         before_continuation=js(f"document.querySelector({json.dumps(continuation)}).getBoundingClientRect().height")
         pos=point(continuation_handle)
@@ -673,7 +685,7 @@ def main():
             expected_color = 'rgb(37, 128, 92)' if state == 'equal' else 'rgb(194, 70, 62)'
             assert js(f"getComputedStyle(document.querySelector('#scoreSummary .score-{state}')).color") == expected_color
             assert js("!document.querySelector('#issues').textContent.includes('目标总分')")
-        screenshot('score-and-wrapped-sidebar.png')
+        screenshot('score-and-single-row-sidebar.png')
         old_pages = js("document.querySelectorAll('.paper-page').length")
         click('#addPage'); wait_render()
         assert js("document.querySelectorAll('.paper-page').length") == old_pages + 1
