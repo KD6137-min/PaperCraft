@@ -239,10 +239,9 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 .question-row { display: flex; align-items: center; justify-content: center; gap: 1px; padding: 0 6px; }
 .question-select { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 28px; padding: 0 3px; color: #1e2e28; background: transparent; font-family: "黑体", SimHei, sans-serif; font-size: 13px; font-weight: 700; cursor: grab; }
 .question-select:focus-visible { outline: 2px solid #63ae8c; border-radius: 4px; }
-.panel .question-row .chip-score { display: inline-flex; align-items: center; gap: 0; margin: 0; padding: 0 5px 0 1px; border-radius: 5px; background: #e5eefb; color: #35658d; font-size: 11px; white-space: nowrap; }
+.panel .question-row .chip-score { display: inline-flex; align-items: center; gap: 3px; margin: 0; padding: 0; background: transparent; color: #62776b; font-size: 11px; white-space: nowrap; }
 .question-row .chip-number { font-weight: 700; }
-.panel .question-row .chip-score:focus-within { background: #d9e9fb; box-shadow: inset 0 0 0 1px #96b9dc; }
-.panel .question-row input { width: 28px; height: 24px; margin: 0; padding: 0 1px; border-color: transparent; border-radius: 4px; background: transparent; color: #35658d; font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; }
+.panel .question-row input { width: 34px; height: 24px; margin: 0; padding: 0 2px; border: 1px solid #d6e2db; border-radius: 4px; background: #fff; color: #345344; font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; }
 .panel .question-row input:hover { border-color: #b7cfbf; background: #fff; }
 .panel .question-row input:focus { border-color: #63ae8c; background: #fff; }
 .question-row input::-webkit-inner-spin-button,.question-row input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

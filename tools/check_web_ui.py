@@ -173,9 +173,15 @@ def main():
         assert js("!document.querySelector('.chip-score').textContent.includes('（') && !document.querySelector('.chip-score').textContent.includes('）')")
         assert js("parseFloat(getComputedStyle(document.querySelector('.chip-number')).fontSize) > parseFloat(getComputedStyle(document.querySelector('[data-question-score]')).fontSize)")
         assert js("getComputedStyle(document.querySelector('.chip-number')).fontWeight") == '700'
-        assert js("getComputedStyle(document.querySelector('.chip-score')).backgroundColor !== getComputedStyle(document.querySelector('.question-row')).backgroundColor")
+        assert js("getComputedStyle(document.querySelector('.chip-score')).backgroundColor") == 'rgba(0, 0, 0, 0)'
+        assert js("getComputedStyle(document.querySelector('[data-question-score]')).backgroundColor") == 'rgb(255, 255, 255)'
+        assert js("document.querySelector('[data-question-score]').nextElementSibling.matches('.chip-score-unit')")
+        assert js("document.querySelector('.chip-score-unit').textContent") == '分'
+        assert js("document.querySelector('.chip-score-unit').getBoundingClientRect().left > document.querySelector('[data-question-score]').getBoundingClientRect().right")
         first_score = '[data-question-score]'
         click(first_score)
+        assert js("getComputedStyle(document.querySelector('.chip-score')).backgroundColor") == 'rgba(0, 0, 0, 0)'
+        assert js("getComputedStyle(document.querySelector('[data-question-score]')).backgroundColor") == 'rgb(255, 255, 255)'
         QTest.keyClick(view.focusProxy(), Qt.Key_A, Qt.ControlModifier)
         QTest.keyClicks(view.focusProxy(), '3.5')
         QTest.keyClick(view.focusProxy(), Qt.Key_Return)
