@@ -43,10 +43,47 @@ export function removeBlank(q,id) {
   blanks[0].break_before=false;
   const values=distributeScore(q.score,blanks.map(()=>1));blanks.forEach((b,i)=>b.score=values[i]);
 }
-export function toggleBlankBreak(q,id) {
+// Match the server's row packing; automatic lines reserve their minimum width.
+function blankRows(blanks,available) {
+  const rows=[];let row=[],used=0;
+  for(const b of blanks) {
+    const needed=(b.width_mm??MIN_BLANK_WIDTH)+(b.gap_mm||0);
+    if(row.length && (b.break_before || used+4+needed>available+.001)) {
+      rows.push(row);row=[];used=0;
+    }
+    used+=(row.length?4:0)+needed;row.push(b);
+  }
+  if(row.length)rows.push(row);
+  return rows;
+}
+export function toggleBlankBreak(q,id,blockWidth) {
   const blanks=ensureBlanks(q), i=blanks.findIndex(b=>b.id===id);
   if(i<=0)throw new Error('请选中第二个或后面的空。');
-  blanks[i].break_before=!blanks[i].break_before;
+  if(!blanks[i].break_before){blanks[i].break_before=true;return;}
+  if(!Number.isFinite(blockWidth) || blockWidth<=36)throw new Error('请等待预览更新。');
+  const available=blockWidth-36, candidate=blanks.map(b=>({...b}));
+  const rows=blankRows(candidate,available), rowIndex=rows.findIndex(row=>row.some(b=>b.id===id));
+  const previous=rows[rowIndex-1], current=rows[rowIndex];
+  const capacity=Math.floor((available+4+.001)/(MIN_BLANK_WIDTH+4));
+  if(!previous || previous.length>=capacity)throw new Error('上一行已达到最小填写长度，无法合并；请先调整前面的换行位置。');
+  // Merge both rows when possible. Excess trailing blanks may naturally wrap,
+  // but the selected blank must really rejoin the previous blank.
+  const merged=[...previous,...current].slice(0,capacity);
+  const minimum=merged.length*MIN_BLANK_WIDTH+4*(merged.length-1);
+  const extra=merged.reduce((sum,b)=>sum+(b.width_mm??MIN_BLANK_WIDTH)-MIN_BLANK_WIDTH+(b.gap_mm||0),0);
+  if(minimum+extra>available+.001) {
+    const ratio=Math.max(0,(available-minimum)/extra);
+    for(const b of merged) {
+      if(b.width_mm!=null)b.width_mm=round(MIN_BLANK_WIDTH+(b.width_mm-MIN_BLANK_WIDTH)*ratio);
+      b.gap_mm=round((b.gap_mm||0)*ratio);
+    }
+  }
+  candidate[i].break_before=false;
+  if(!blankRows(candidate,available).some(row=>row.includes(candidate[i-1]) && row.includes(candidate[i]))) {
+    throw new Error('上一行空间不足，无法合并；请先调整前面的填写线或换行位置。');
+  }
+  // Commit only after checking the visible result, never just change the button label.
+  q.fill_blanks=candidate;
 }
 export function resizeBlank(q,slots,id,edge,delta) {
   const slot=slots.find(b=>b.id===id);if(!slot)throw new Error('请等待预览更新。');

@@ -30,7 +30,7 @@ const {project,pages,operation,id,blank,value}=JSON.parse(fs.readFileSync(0,'utf
 const q=project.subjective_questions.find(q=>q.id===id), blocks=new Map(pages.flatMap(p=>p.layout.subjective_blocks).map(b=>[b.question_id,b]));
 if(operation==='add')addBlank(q,blank);
 if(operation==='remove')removeBlank(q,blank);
-if(operation==='break')toggleBlankBreak(q,blank);
+if(operation==='break')toggleBlankBreak(q,blank,blocks.get(id).question_rect.w);
 if(operation==='total')setFillTotal(q,value);
 if(operation==='score')setBlankScore(q,blank,value);
 if(operation==='width')resizeBlank(q,blocks.get(id).fill_slots,blank,'right',value);
@@ -67,6 +67,40 @@ def test_line_break_moves_following_blanks_and_can_be_cancelled(qapp):
     assert slots[2]['y']-slots[0]['y']>=10
     assert slots[0]['rect']['y']+slots[0]['rect']['h']<=slots[2]['rect']['y']
     r=edit(r,'break',id=qid,blank='c');assert {s['row'] for s in blocks(r)[qid]['fill_slots']}=={0}
+
+
+@pytest.mark.parametrize('added,selected', [('b','b'), ('bcd','b'), ('bcd','c')])
+def test_cancel_break_after_manual_resize_rejoins_previous_row(qapp, added, selected):
+    r=sample();qid=r['project']['subjective_questions'][0]['id']
+    for bid in added:r=edit(r,'add',id=qid,blank=bid)
+    r=edit(r,'break',id=qid,blank=selected)
+    r=edit(r,'width',id=qid,blank=selected,value=-2)
+    before=deepcopy(r['project']['subjective_questions'][0])
+    r=edit(r,'break',id=qid,blank=selected)
+    slots=blocks(r)[qid]['fill_slots'];index=next(i for i,s in enumerate(slots) if s['id']==selected)
+    assert slots[index]['row']==slots[index-1]['row']
+    assert {s['row'] for s in slots}=={0}
+    after=r['project']['subjective_questions'][0]
+    assert [(b['id'],b['score']) for b in after['fill_blanks']]==[(b['id'],b['score']) for b in before['fill_blanks']]
+    assert not after['fill_blanks'][index]['break_before']
+    reopened=render_project(json.loads(json.dumps(r['project'])))
+    assert blocks(reopened)[qid]['fill_slots']==slots
+
+
+def test_cross_row_separator_is_rendered_in_pdf(qapp):
+    r=sample();qid=r['project']['subjective_questions'][0]['id']
+    for bid in ('b','c'):r=edit(r,'add',id=qid,blank=bid)
+    for bid in ('b','c'):r=edit(r,'break',id=qid,blank=bid)
+    slots=blocks(r)[qid]['fill_slots']
+    assert [s['row'] for s in slots]==[0,1,2]
+    assert [s['separator'] for s in slots]==[True,True,False]
+    with fitz.open(stream=export_project_pdf(r['project'],True),filetype='pdf') as pdf:
+        page=pdf[blocks(r)[qid]['page_index']-1]
+        mm=72/25.4
+        for slot in slots:
+            area=fitz.Rect((slot['x']+slot['w'])*mm,(slot['y']-6)*mm,
+                           (slot['x']+slot['w']+6)*mm,(slot['y']+4)*mm)
+            assert ('、' in page.get_text(clip=area))==slot['separator']
 
 
 def test_manual_width_roundtrip_and_auto_layout_preserve_blank_settings(qapp):

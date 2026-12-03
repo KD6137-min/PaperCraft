@@ -986,7 +986,7 @@ function performAction(action) {
     commitFillEdit(candidate=>{
       const target=candidate.subjective_questions.find(item=>item.id===q.id);
       if(action==='blank-add')addBlank(target,newQuestionId());
-      else if(action==='blank-break')toggleBlankBreak(target,bid);
+      else if(action==='blank-break')toggleBlankBreak(target,bid,currentBlock().question_rect.w);
       else swapQuestion(candidate,allBlocks(),q.id,action==='fill-up'?-1:1);
     },action==='blank-add'?'已新增一空，各空已重新均分本题总分。':'已更新填空题。');return;
   }

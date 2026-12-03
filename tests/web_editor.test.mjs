@@ -369,7 +369,7 @@ test('blank scores sum and total changes preserve proportional weights',()=>{
 test('delete and line breaks preserve IDs/order and require one remaining blank',()=>{
   const q=fillQuestion();addBlank(q,'b');addBlank(q,'c');
   toggleBlankBreak(q,'b');assert.equal(q.fill_blanks[1].break_before,true);
-  toggleBlankBreak(q,'b');assert.equal(q.fill_blanks[1].break_before,false);
+  toggleBlankBreak(q,'b',150);assert.equal(q.fill_blanks[1].break_before,false);
   assert.throws(()=>toggleBlankBreak(q,q.fill_blanks[0].id),/第二个/);
   removeBlank(q,'b');assert.deepEqual(q.fill_blanks.map(b=>b.score),[3,2]);
   assert.deepEqual(q.fill_blanks.map(b=>b.id),['fill-blank-1','c']);
@@ -389,4 +389,42 @@ test('blank limits reject malformed score and excess blanks',()=>{
   assert.throws(()=>addBlank(q,'too-many'),/30/);
   assert.throws(()=>distributeScore(NaN,[1]),/分值/);
   assert.throws(()=>setBlankScore(q,q.fill_blanks[0].id,-1),/分值/);
+});
+test('cancelling a manual-width break fits both rows without changing scores or later breaks',()=>{
+  const q=fillQuestion();addBlank(q,'b');addBlank(q,'c');
+  q.fill_blanks[0].width_mm=100;
+  Object.assign(q.fill_blanks[1],{width_mm:90,gap_mm:8,break_before:true});
+  Object.assign(q.fill_blanks[2],{width_mm:75,gap_mm:6,break_before:true});
+  const before=structuredClone(q);
+  toggleBlankBreak(q,'b',150);
+  assert.equal(q.fill_blanks[1].break_before,false);
+  assert.ok(q.fill_blanks[0].width_mm+4+q.fill_blanks[1].width_mm+q.fill_blanks[1].gap_mm<=114.001);
+  assert.ok(q.fill_blanks.slice(0,2).every(b=>b.width_mm>=12));
+  assert.deepEqual(q.fill_blanks[2],before.fill_blanks[2]);
+  assert.deepEqual(q.fill_blanks.map(b=>[b.id,b.score]),before.fill_blanks.map(b=>[b.id,b.score]));
+  assert.equal(q.score,before.score);
+});
+test('cancelling a break preserves manual dimensions when they already fit',()=>{
+  const q=fillQuestion();addBlank(q,'b');
+  Object.assign(q.fill_blanks[0],{width_mm:30,gap_mm:2});
+  Object.assign(q.fill_blanks[1],{width_mm:40,gap_mm:3,break_before:true});
+  const expected=structuredClone(q);expected.fill_blanks[1].break_before=false;
+  toggleBlankBreak(q,'b',150);assert.deepEqual(q,expected);
+});
+test('an impossible break cancellation leaves widths and break state untouched',()=>{
+  const q=fillQuestion();for(const id of ['b','c','d','e'])addBlank(q,id);
+  q.fill_blanks[4].break_before=true;
+  const before=structuredClone(q);
+  assert.throws(()=>toggleBlankBreak(q,'e',100),/无法合并/);
+  assert.deepEqual(q,before);
+  assert.throws(()=>toggleBlankBreak(q,'e'),/等待预览/);
+  assert.deepEqual(q,before);
+});
+test('cancelling a break with excess trailing blanks fits the selected blank first',()=>{
+  const q=fillQuestion();for(const id of ['b','c','d','e','f'])addBlank(q,id);
+  q.fill_blanks.forEach(b=>b.width_mm=20);q.fill_blanks[3].break_before=true;
+  toggleBlankBreak(q,'d',120);
+  assert.equal(q.fill_blanks[3].break_before,false);
+  assert.ok(q.fill_blanks.slice(0,5).reduce((sum,b)=>sum+b.width_mm+b.gap_mm,16)<=84.001);
+  assert.equal(q.fill_blanks[5].width_mm,20);
 });

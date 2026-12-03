@@ -86,14 +86,14 @@ def blank_geometry(question, rect):
         x = rect.x + 24
         extra = rect.h - minimum_height(question, rect.w)
         y = rect.y + content_top(question) + 3.8 + row_index * ROW_HEIGHT + (row_index + 1) * extra / len(rows)
-        for j, (index, blank) in enumerate(row):
+        for index, blank in row:
             gap = blank.get('gap_mm', 0)
             x += gap
             width = blank.get('width_mm') or MIN_WIDTH + (remaining / auto_count if auto_count else 0)
             slots.append(dict(id=blank['id'], index=index, row=row_index, score=blank['score'],
                               x=round(x, 6), y=round(y, 6), w=round(width, 6),
                               left_limit=round(x-gap, 6),
-                              separator=j < len(row) - 1,
+                              separator=index < len(question.fill_blanks) - 1,
                               rect=dict(x=round(x, 6), y=round(y-6, 6), w=round(width, 6), h=8)))
             x += width + GAP
     for i, slot in enumerate(slots):

@@ -667,6 +667,22 @@ def main():
         QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(round(5*scale),0))
         wait_render()
         assert js(f"parseFloat(document.querySelector({json.dumps(third_blank)}).style.left)")>old_left+1
+        # Cancel after resizing: the selected blank must actually return, not just relabel.
+        click(third_blank)
+        click('[data-action=blank-break]');wait_render()
+        def blank_tops():
+            return js(f"Array.from(document.querySelectorAll('.blank-hit[data-id=\"{first}\"]')).map(el=>parseFloat(el.style.top))")
+        assert len(set(blank_tops()))==1
+        assert js("document.querySelector('[data-action=blank-break] span').textContent")=='移到下一行'
+        screenshot('fill-cancel-break.png')
+        # Repeat the user's second-blank sequence, keeping all later blanks in order.
+        second_blank=f'.blank-hit[data-id="{first}"][data-blank="{blank_ids[1]}"]'
+        click(second_blank);click('[data-action=blank-break]');wait_render()
+        tops=blank_tops();assert tops[0]<tops[1] and tops[1]==tops[2]
+        assert js("document.querySelector('[data-action=blank-break] span').textContent")=='取消此处换行'
+        click('[data-action=blank-break]');wait_render()
+        assert len(set(blank_tops()))==1
+        click(third_blank);click('[data-action=blank-break]');wait_render()
         choose(f'[data-blank-score="{blank_ids[2]}"]','4')
         assert blank_scores()==[2,2,4]
         assert js(f"document.querySelector('[data-question-score=\"{first}\"]').value")=='8'
