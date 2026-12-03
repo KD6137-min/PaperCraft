@@ -47,7 +47,11 @@ def encode_layout(layout) -> str:
     for page in layout.pages:
         for block in page.subjective_blocks:
             pieces = [(block.page_index, 0, block.rect)]
-            if block.continuation_rect is not None:
+            if getattr(block, "continuations", []):
+                for number, segment in enumerate(block.continuations, 1):
+                    r = segment["question_rect"]
+                    pieces.append((segment["page_index"], number, Rect(r["x"], r["y"], r["w"], r["h"])))
+            elif block.continuation_rect is not None:
                 pieces.append((block.continuation_page_index, 1, block.continuation_rect))
             for page_index, part, rect in pieces:
                 coords = [round(v * 10) for v in (rect.x, rect.y, rect.right, rect.bottom)]
@@ -81,7 +85,7 @@ def decode_manifest(text: str) -> dict:
                       [inset / 10, (height - inset) / 10]], "segments": []}
         for offset in range(HEADER.size, len(raw), SEGMENT.size):
             major, minor, page, part, x1, y1, x2, y2 = SEGMENT.unpack_from(raw, offset)
-            if not (major and minor and 1 <= page <= pages and part <= 1 and
+            if not (major and minor and 1 <= page <= pages and part < pages * 2 and
                     0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height):
                 raise ValueError("二维码题目坐标有误。")
             result["segments"].append({"major": major, "minor": minor,

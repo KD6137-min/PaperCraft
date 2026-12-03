@@ -59,7 +59,7 @@ def _check_tree(value, depth: int = 0) -> None:
     if isinstance(value, (int, float)) and (not math.isfinite(value) or abs(value) > 10_000_000):
         raise RequestError("项目包含无效数值。")
     if isinstance(value, dict):
-        if len(value) > 150:
+        if len(value) > 250:
             raise RequestError("项目字段过多。")
         for child in value.values():
             _check_tree(child, depth + 1)
@@ -164,6 +164,8 @@ def parse_project(data: object) -> Project:
             raise RequestError("单张题干图片不能超过 6 MB。")
         if item.get("slot_page") is not None and not 1 <= int(item["slot_page"]) <= MAX_PAGES:
             raise RequestError("题目所在页须为 1 至 30 页。")
+    from web.tiling import validate_tiling
+    validate_tiling(data.get("web_tiling"))
     project = WebProject.from_dict(data)
     if project.objective_count > 500:
         raise RequestError("客观题数量不能超过 500。")
@@ -188,6 +190,8 @@ def parse_project(data: object) -> Project:
 
 def get_layout(project: Project):
     layout = build_layout(project)
+    if getattr(project, "web_tiling", None) is not None and layout.errors:
+        raise RequestError("；".join(issue.message for issue in layout.errors[:3]))
     if layout.page_count > MAX_PAGES:
         raise RequestError("答题卡超过 30 页，请减少题目或题高。")
     return layout
@@ -273,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/default":
             self._json(200, {"project": WebProject.default().to_dict()})
             return
-        names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/editor-core.js": "editor-core.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
+        names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/editor-core.js": "editor-core.js", "/tiled-editor.js": "tiled-editor.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
         name = names.get(path)
         if name is None:
             self.send_error(404)
@@ -284,6 +288,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
         if path not in ("/api/render", "/api/pdf"):
+            # Drain bounded request bodies before closing: unread bytes can turn
+            # a deliberate 404 into a TCP reset on Windows.
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if 0 < length <= MAX_BODY:
+                    self.rfile.read(length)
+            except (ValueError, TimeoutError):
+                pass
             self.send_error(404)
             return
         if not self.server.render_slots.acquire(blocking=False):

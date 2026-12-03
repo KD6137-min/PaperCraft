@@ -1,4 +1,5 @@
 "use strict";
+import {addTiledPage, removeTiledQuestion, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
 import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -360,6 +361,7 @@ function updateMenuButtons() {
     const button = card.querySelector(`[data-action="${action}"]`);
     let disabled = !ready;
     if(action==="up" || action==="down") disabled ||= !adjacentQuestion(project,q.id,action==="up"?-1:1);
+    if(["prev","next","left","right"].includes(action) && project.web_tiling && q.kind==="fill") disabled=true;
     if(action==="prev") disabled ||= block?.page_index === 1;
     if(action==="next") disabled ||= block?.page_index >= 30;
     if(action==="left") disabled ||= block?.column_id.endsWith("-L");
@@ -399,7 +401,8 @@ function drawPages(result) {
         page.append(imageHit);
       }
     }
-    for(const block of result.pages.flatMap(item=>item.layout.subjective_blocks)) {
+    for(const block of result.pages.flatMap(item=>item.layout.subjective_blocks).flatMap(b=>
+      (b.continuations || (b.continuation?[b.continuation]:[])).map(part=>({...b,continuation:part})))) {
       if(block.continuation?.page_index!==layout.page_index) continue;
       const continuation=document.createElement("div"); continuation.className="hit-block";
       continuation.dataset.id=block.question_id; continuation.dataset.page=layout.page_index;
@@ -409,6 +412,7 @@ function drawPages(result) {
       continuation.style.cssText=rectStyle(block.continuation.question_rect,layout.width_mm,layout.height_mm);
       continuation.addEventListener("click",event=>{event.stopPropagation(); selectQuestion(block.question_id,true,{x:event.clientX,y:event.clientY});});
       page.append(continuation);
+      if(project.web_tiling) continue;
       const end=block.continuation.question_rect;
       const continuationColumn=layout.columns.find(col=>col.column_id===block.continuation.column_id);
       const handle=document.createElement("div"); handle.className="boundary-hit continuation-end-hit";
@@ -420,10 +424,103 @@ function drawPages(result) {
       handle.addEventListener("click",event=>event.stopPropagation());
       page.append(handle);
     }
-    addBoundaryHandles(page, layout);
+    if(project.web_tiling) addTiledHandles(page,layout,result);
+    else addBoundaryHandles(page, layout);
     host.append(page);
   }
   sizePages(); scroll.scrollLeft = oldX; scroll.scrollTop = oldY; drawSelection();
+}
+
+function addTiledHandles(page,layout,result) {
+  const questions=project.subjective_questions;
+  const blocks=result.pages.flatMap(item=>item.layout.subjective_blocks);
+  const seen=new Map();
+  const add=(block,part,nextId,y,kind)=>{
+    const column=(part.page_index-1)*2+(part.column_id.endsWith('-R')?1:0);
+    const key=`${column}:${y.toFixed(4)}:${nextId}`;
+    if(seen.has(key)) {
+      if(kind==='top') {seen.get(key).classList.add('start-edge-hit');seen.get(key).dataset.start=block.question_id;}
+      return;
+    }
+    const rect=part.question_rect;
+    const handle=document.createElement('div');
+    handle.className=`boundary-hit tiled-boundary-hit ${kind==='top'?'start-edge-hit':''} ${kind==='continuation'?'continuation-end-hit':''}`;
+    seen.set(key,handle);
+    handle.dataset.above=block.question_id;
+    handle.dataset.below=nextId || '';
+    if(kind==='top') handle.dataset.start=block.question_id;
+    if(kind==='continuation') handle.dataset.continuationId=block.question_id;
+    const geometry=project.web_tiling.columns[column];
+    const visualY=Math.min(y,geometry.bottom-1.5);
+    handle.style.cssText=`left:${(rect.x+7)/layout.width_mm*100}%;width:${(rect.w-14)/layout.width_mm*100}%;top:${visualY/layout.height_mm*100}%`;
+    handle.title=nextId?'拖动分界线分配相邻题目的空间':'拖动下沿收回末尾续答空间';
+    handle.addEventListener('pointerdown',event=>startTiledDrag(event,handle,page,layout,block.question_id,nextId,column,y));
+    handle.addEventListener('click',event=>event.stopPropagation());
+    page.append(handle);
+  };
+  for(const block of blocks) {
+    const i=questions.findIndex(q=>q.id===block.question_id), next=questions[i+1];
+    const primary={page_index:block.page_index,column_id:block.column_id,question_rect:block.question_rect};
+    if(primary.page_index===layout.page_index) {
+      if(block.kind!=='fill' && i>0) {
+        const start=project.web_tiling.starts[block.question_id];
+        add(block,primary,block.question_id,start.y,'top');
+      }
+      if(block.kind!=='fill' || next?.kind!=='fill')
+        add(block,primary,next?.id || null,block.question_rect.y+block.question_rect.h,'bottom');
+    }
+    for(const part of block.continuations || []) {
+      if(part.page_index===layout.page_index)
+        add(block,part,next?.id || null,part.question_rect.y+part.question_rect.h,'continuation');
+    }
+  }
+}
+
+function startTiledDrag(event,handle,page,layout,id,nextId,column,startY) {
+  if(event.button!==0 || cancelDrag || !geometryReady()) return;
+  event.preventDefault(); event.stopPropagation(); selectQuestion(id);
+  const originalY=event.clientY;
+  const guide=document.createElement('div'); guide.className='boundary-guide';
+  guide.style.cssText=handle.style.cssText;
+  const label=document.createElement('span'); guide.append(label); page.append(guide);
+  let change=null, moved=false, snapped=null;
+  handle.setPointerCapture(event.pointerId);
+  document.body.classList.add('resizing-question');
+  const update=move=>{
+    const delta=(move.clientY-originalY)*layout.height_mm/page.clientHeight;
+    moved ||= Math.abs(delta)>.5;
+    let raw=startY+delta;
+    // Four millimetres of release hysteresis prevents edge flicker.
+    if(snapped!==null && Math.abs(raw-snapped)<16) raw=snapped;
+    try {
+      change=tiledDragPosition(project,nextId,column,raw);
+      const geometry=project.web_tiling.columns[column];
+      snapped=change.y===geometry.top?geometry.top:change.y===geometry.bottom?geometry.bottom:null;
+      guide.style.top=`${change.y/layout.height_mm*100}%`;
+      label.textContent=change.label;
+    } catch(error) {change=null; label.textContent=error.message;}
+  };
+  const cleanup=()=>{
+    handle.removeEventListener('pointermove',update);handle.removeEventListener('pointerup',finish);
+    handle.removeEventListener('pointercancel',cancel);
+    if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
+    guide.remove();document.body.classList.remove('resizing-question');cancelDrag=null;
+  };
+  const finish=async move=>{
+    update(move);cleanup();if(!moved || !change)return;
+    const candidate=structuredClone(project);
+    applyTiledBoundary(candidate,nextId,change.position);
+    candidate.revision=(candidate.revision || 1)+1;
+    clearTimeout(renderTimer);renderSerial++;setBusy(true);
+    try {
+      const result=await (await api('/api/render',candidate)).json();
+      dirty=true;acceptResult(result);
+    } catch(error) {notify(error.message);}
+    finally {setBusy(false);}
+  };
+  const cancel=()=>cleanup();cancelDrag=cancel;
+  handle.addEventListener('pointermove',update);handle.addEventListener('pointerup',finish);
+  handle.addEventListener('pointercancel',cancel);
 }
 
 function startContinuationDrag(event,handle,page,layout,block) {
@@ -655,11 +752,15 @@ async function render() {
     const response = await api("/api/render", snapshot); const result = await response.json();
     if (serial !== renderSerial) return;
     acceptResult(result);
-  } catch (error) { if (serial === renderSerial) { setStatus("预览更新失败"); notify(error.message); } }
+  } catch (error) { if (serial === renderSerial) {
+    if(snapshot.web_tiling && lastResult) {acceptResult(structuredClone(lastResult));fillFields();}
+    else setStatus("预览更新失败");
+    notify(`调整未生效，已保留原布局：${error.message}`);
+  } }
 }
 
 function acceptResult(result) {
-  project = result.project; renderedRevision = project.revision;
+  project = structuredClone(result.project); renderedRevision = project.revision;
   lastResult = result;
   // Automatic layout is applied once. Later edits use the resulting anchors.
   if(!project.subjective_questions.some(q=>q.slot_page!=null && q.slot_column!=null)) freezeSlots();
@@ -687,6 +788,8 @@ function acceptResult(result) {
 }
 
 async function replaceProject(data) {
+  data=structuredClone(data);
+  if(!data.web_tiling) data.web_tiling={version:1};
   setBusy(true); clearTimeout(renderTimer); renderSerial++;
   try {
     const response = await api("/api/render", data);
@@ -710,7 +813,7 @@ function clearSlots(target) { for (const q of target.subjective_questions) { q.s
 async function autoLayout() {
   if(!geometryReady()) return;
   const candidate=structuredClone(project);
-  clearSlots(candidate); candidate.revision=(candidate.revision || 1)+1;
+  clearSlots(candidate); candidate.web_tiling={version:1,reset:true}; candidate.revision=(candidate.revision || 1)+1;
   clearTimeout(renderTimer); renderSerial++; setBusy(true);
   try {
     const result=await (await api("/api/render",candidate)).json();
@@ -728,7 +831,7 @@ async function moveSlot(action,{whole=false,showMenu=true}={}) {
     if (!moveQuestion(candidate,allBlocks(),id,action)) { notify("题目位置没有变化。"); return; }
     const moving=candidate.subjective_questions.find(q=>q.id===id);
     if(whole) delete moving.web_continuation;
-    if(action==="prev" && !whole && moving.height_mm>50) {
+    if(!candidate.web_tiling && action==="prev" && !whole && moving.height_mm>50) {
       const first=Math.max(minHeights[moving.kind],50);
       if(moving.height_mm>first+16) moving.web_continuation={primary_height_mm:first,
         continuation_height_mm:Math.max(16,moving.height_mm-first),pin_to_bottom:true};
@@ -737,7 +840,7 @@ async function moveSlot(action,{whole=false,showMenu=true}={}) {
     candidate.revision=(candidate.revision || 1)+1;
     setBusy(true); setStatus("正在检查目标页的可用空间…");
     let result=await (await api("/api/render",candidate)).json();
-    const requested=candidate.subjective_questions.find(q => q.id===id);
+    const requested=candidate.web_tiling ? {slot_page:candidate.web_tiling.starts[id].page,slot_column:candidate.web_tiling.starts[id].side} : candidate.subjective_questions.find(q => q.id===id);
     const actual=result.pages.flatMap(page => page.layout.subjective_blocks).find(block => block.question_id===id);
     const landed=actual?.page_index===requested.slot_page &&
       (["prev","next"].includes(action) || actual.column_id.endsWith(`-${requested.slot_column}`));
@@ -788,7 +891,8 @@ function performAction(action) {
   }
   if (action === "delete-confirm") {
     if(!confirmation || confirmation.hidden || confirmation.dataset.id!==q.id) return;
-    project.subjective_questions.splice(index,1);
+    if(project.web_tiling) removeTiledQuestion(project,q.id);
+    else project.subjective_questions.splice(index,1);
     selectedId = null; selectionVisible = false; pendingRevealId = null;
     closeActionCard(); renderQuestionList(); drawSelection(); markChanged();
     notify("本题已删除。");
@@ -928,12 +1032,17 @@ function bindEvents() {
     if(project.subjective_questions.length>=200) return notify("主观题最多支持 200 道。");
     const [score,height]=defaults[kind];
     const q={id:newQuestionId(),kind,score,height_mm:height,hint:"",start_new_page:false,slot_page:null,slot_column:null,stem_image:null};
-    insertQuestion(project,selectedId,q,$(".position-switch").dataset.position==="before"?selectedId:null); closeActionCard(); selectedId=q.id; selectionVisible = true; pendingRevealId=q.id; renderQuestionList(); markChanged();
+    const previousProject=structuredClone(project);
+    try {insertQuestion(project,selectedId,q,$(".position-switch").dataset.position==="before"?selectedId:null);}
+    catch(error) {project=previousProject;notify(error.message);return;}
+    closeActionCard(); selectedId=q.id; selectionVisible = true; pendingRevealId=q.id; renderQuestionList(); markChanged();
   });
   $("#addPage").addEventListener("click",()=>{
     if(!geometryReady()) return;
     if(lastResult.summary.page_count>=30 || project.blank_pages>=10) return;
-    project.blank_pages=(project.blank_pages || 0)+1;
+    if(project.web_tiling) {
+      try {addTiledPage(project);} catch(error) {notify(error.message); return;}
+    } else project.blank_pages=(project.blank_pages || 0)+1;
     selectedId=null; selectionVisible=false; pendingRevealId=null;
     revealLastPage=true; closeActionCard(); markChanged();
   });
