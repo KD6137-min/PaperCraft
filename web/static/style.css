@@ -58,9 +58,8 @@ body.resizing-sidebar { cursor: col-resize; user-select: none; }
 .toggle-row input { accent-color: #287d65; }
 #objectiveFields { container-type: inline-size; border-top: 1px solid #edf1ee; padding-top: 12px; }
 .objective-item { display: grid; grid-template-columns: max-content minmax(0,1fr) minmax(0,1fr) 32px; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #edf1ee; }
-.objective-item.has-options { grid-template-columns: max-content repeat(3,minmax(0,1fr)) 28px; gap: 5px; }
+.objective-item.has-options { grid-template-columns: max-content repeat(3,minmax(0,1fr)) 32px; }
 .objective-item.has-options label { gap: 3px; }
-.objective-item.has-options .remove-type { width: 28px; }
 .objective-item:first-child { border-top: 0; padding-top: 0; }
 .objective-title,.objective-field-name { display: flex; align-items: center; height: 32px; line-height: 1; white-space: nowrap; }
 .objective-title { font-weight: 600; font-size: 12px; }

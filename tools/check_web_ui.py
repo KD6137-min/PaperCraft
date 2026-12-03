@@ -298,6 +298,36 @@ def main():
         assert js("document.querySelectorAll('.objective-item').length") == 2
         assert js("document.querySelector('[data-objective=multi][data-property=count]').value") == "10"
         assert js("document.querySelector('[data-objective=multi][data-property=options]').value") == "5"
+        assert js("Array.from(document.querySelector('.has-options').querySelectorAll('input')).map(e=>e.dataset.property).join(',')") == "count,options,score"
+        # Keep score right edges and delete icons aligned at every sidebar width,
+        # including both compact container-query layouts.
+        original_sidebar_width = js("document.documentElement.style.getPropertyValue('--sidebar-width')")
+        try:
+            for width in (240, 320, 360, 440, 640):
+                js(f"document.documentElement.style.setProperty('--sidebar-width','{width}px')")
+                QTest.qWait(100)
+                geometry = js("""(() => Array.from(document.querySelectorAll('.objective-item')).map(row => {
+                    const score = row.querySelector('[data-property=score]').getBoundingClientRect();
+                    const button = row.querySelector('.remove-type').getBoundingClientRect();
+                    const icon = row.querySelector('.remove-type svg').getBoundingClientRect();
+                    const fields = Array.from(row.children).map(e => e.getBoundingClientRect());
+                    return {
+                        scoreRight: score.right,
+                        buttonCenter: (button.left + button.right) / 2,
+                        iconCenter: (icon.left + icon.right) / 2,
+                        fits: fields.every((r, i) => r.width > 0 && (!i || fields[i-1].right <= r.left))
+                            && button.right <= row.getBoundingClientRect().right + 1
+                    };
+                }))()""")
+                assert len(geometry) == 2, geometry
+                for key in ('scoreRight', 'buttonCenter', 'iconCenter'):
+                    assert abs(geometry[0][key] - geometry[1][key]) < 1, (width, key, geometry)
+                assert all(row['fits'] and abs(row['buttonCenter'] - row['iconCenter']) < 1 for row in geometry), (width, geometry)
+                if width in (240, 360):
+                    js("document.querySelector('#objectiveFields').scrollIntoView({block:'center'})")
+                    screenshot(f'objective-alignment-{width}.png')
+        finally:
+            js(f"document.documentElement.style.setProperty('--sidebar-width',{json.dumps(original_sidebar_width)})")
         js("(() => {const e=document.querySelector('[data-objective=multi][data-property=options]');e.value='6';e.dispatchEvent(new Event('change',{bubbles:true}));})()")
         wait_render()
         screenshot('objective-options.png')
