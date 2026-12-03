@@ -232,3 +232,6 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 .remove-image-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 9px 6px; border-radius: 8px; color: #a5433c; background: #f9e9e7; font-size: 12px; font-weight: 600; }
 .remove-image-button:hover { background: #f3d7d3; }
 .remove-image-button svg { width: 17px; height: 17px; flex: none; }
+
+.section-score-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid #e9eee9; color: #627769; font-size: 12px; }
+.section-score-total strong { color: #25805c; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }

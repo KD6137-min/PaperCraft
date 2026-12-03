@@ -1,5 +1,5 @@
 "use strict";
-import {MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
+import {sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
 const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",other:"其他"};
@@ -182,7 +182,7 @@ function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c =>
 function selectedQuestion() { return project?.subjective_questions.find(q => q.id === selectedId); }
 function section(kind) { return project.objective_sections.find(s => s.kind === kind); }
 function notify(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800); }
-function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; updateMenuButtons(); scheduleRender(); }
+function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); scheduleRender(); }
 function scheduleRender(delay = 330) { clearTimeout(renderTimer); renderTimer = setTimeout(render, delay); }
 function setStatus(value) { $("#status").textContent = value; }
 function fileName(ext) { return (project.course_name || "未命名试卷").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
@@ -194,7 +194,13 @@ function geometryReady() { if (renderedRevision === project?.revision) return tr
 function fillFields() {
   document.querySelectorAll("[data-field]").forEach(el => { const value = project[el.dataset.field]; if (el.type === "checkbox") el.checked = !!value; else el.value = value ?? ""; });
   document.querySelectorAll("[data-nested]").forEach(el => { const [key, sub] = el.dataset.nested.split("."); const value = project[key]?.[sub]; if (el.type === "checkbox") el.checked = !!value; else el.value = value ?? ""; });
-  renderObjectiveFields(); renderQuestionList(); renderQuestionEditor();
+  renderObjectiveFields(); renderQuestionList(); renderQuestionEditor(); renderSectionTotals();
+}
+
+function renderSectionTotals() {
+  const totals = sectionScoreTotals(project);
+  $("#objectiveScoreTotal").textContent = totals.objective;
+  $("#subjectiveScoreTotal").textContent = totals.subjective;
 }
 
 function renderObjectiveFields() {
@@ -646,7 +652,7 @@ function acceptResult(result) {
   // Automatic layout is applied once. Later edits use the resulting anchors.
   if(!project.subjective_questions.some(q=>q.slot_page!=null && q.slot_column!=null)) freezeSlots();
   settlePinnedStarts(project,allBlocks());
-  drawPages(result); renderQuestionList();
+  drawPages(result); renderQuestionList(); renderSectionTotals();
   const summary = result.summary;
   setStatus(`${summary.page_count} 页 · ${summary.counts.objective_questions} 道客观题 · ${summary.counts.subjective_questions} 道主观题`);
   const total=summary.counts.total_score, target=project.target_total_score;

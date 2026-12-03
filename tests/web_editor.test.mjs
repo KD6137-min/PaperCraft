@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, orderedQuestions, displayNumbers, questionGroups, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, initialImageRect, fitImageRect, resizeImageRect} from "../web/static/editor-core.js";
+import {sectionScoreTotals, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, orderedQuestions, displayNumbers, questionGroups, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, initialImageRect, fitImageRect, resizeImageRect} from "../web/static/editor-core.js";
 
 const questions = () => ({subjective_questions:[1,2,3,4].map(n => ({id:`q${n}`,kind:"calculation"}))});
 const blocks = () => new Map([1,2,3,4].map(n => [`q${n}`,{page_index:n===4?2:1,column_id:n===4?"p2-L":"p1-R"}]));
@@ -257,4 +257,29 @@ test("the lower edge snaps to the column end before creating a continuation", ()
   const crossed=boundaryResize(project,blocks,"a",null,100,240);
   assert.equal(crossed.continuation.primary_height_mm,140);
   assert.equal(crossed.continuation.continuation_height_mm,16);
+});
+
+
+test("section scores sum objective counts and each subjective question once", () => {
+  const project = {objective_sections:[
+    {kind:"single", question_ids:["a","b","c"], score_per_question:1.5},
+    {kind:"multi", question_ids:["d","e"], score_per_question:3},
+    {kind:"judge", question_ids:[], score_per_question:10}],
+    subjective_questions:[{id:"s", score:10, web_continuation:{primary_height_mm:30}}, {id:"f", score:2.5}]};
+  const original = structuredClone(project);
+  assert.deepEqual(sectionScoreTotals(project), {objective:10.5, subjective:12.5});
+  assert.deepEqual(project, original);
+  project.objective_sections[0].question_ids.pop();
+  project.objective_sections[1].score_per_question = 4;
+  project.subjective_questions[0].score = 15;
+  assert.deepEqual(sectionScoreTotals(project), {objective:11, subjective:17.5});
+  project.subjective_questions.splice(0, 1);
+  project.objective_sections[1].question_ids = [];
+  assert.deepEqual(sectionScoreTotals(project), {objective:3, subjective:2.5});
+});
+
+test("section scores handle empty papers, zero scores and decimal precision", () => {
+  assert.deepEqual(sectionScoreTotals({objective_sections:[], subjective_questions:[]}), {objective:0, subjective:0});
+  assert.deepEqual(sectionScoreTotals({objective_sections:[{question_ids:["a","b","c"], score_per_question:0.1}],
+    subjective_questions:[{score:0.1},{score:0.2},{score:0}]}), {objective:0.3, subjective:0.3});
 });

@@ -105,6 +105,15 @@ def main():
         # Edits are intentionally debounced by the UI.
         QTest.qWait(450)
         wait_for(ready, "updated preview")
+        assert js("""(() => {
+            const objective = Array.from(document.querySelectorAll('.objective-item')).reduce((sum, row) =>
+                sum + Number(row.querySelector('[data-property=count]').value) * Number(row.querySelector('[data-property=score]').value), 0);
+            const subjective = Array.from(document.querySelectorAll('.chip-score')).reduce((sum, el) =>
+                sum + Number(el.textContent.replace(/[^0-9.]/g,'')), 0);
+            return Number(document.querySelector('#objectiveScoreTotal').textContent) === Number(objective.toFixed(6))
+                && Number(document.querySelector('#subjectiveScoreTotal').textContent) === Number(subjective.toFixed(6));
+        })()"""), 'section scores must match the current question lists'
+
 
     def assert_question_card():
         assert js("!document.querySelector('.action-card details,.action-card summary,.question-settings')")
@@ -149,6 +158,16 @@ def main():
         assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
         assert js("document.querySelector('.sidebar').getBoundingClientRect().width") == 380
         assert js("(() => {const a=document.querySelector('.insertion-position').getBoundingClientRect(),b=document.querySelector('#addQuestion').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<1})()")
+        assert js("document.querySelector('#objectiveScoreTotal').textContent") == '30'
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '70'
+        for panel in ('objectivePanel', 'subjectivePanel'):
+            assert js(f"document.querySelector('#{panel}').lastElementChild.classList.contains('section-score-total')")
+        choose('[data-objective=single][data-property=count]', '21')
+        assert js("document.querySelector('#objectiveScoreTotal').textContent") == '31.5'
+        choose('[data-objective=single][data-property=score]', '2')
+        assert js("document.querySelector('#objectiveScoreTotal').textContent") == '42'
+        choose('[data-objective=single][data-property=count]', '20')
+        choose('[data-objective=single][data-property=score]', '1.5')
         screenshot('initial-defaults.png')
         assert js("window.isSecureContext") is False
         assert js("document.querySelectorAll('.zoom-controls button').length") == 2
@@ -719,7 +738,7 @@ def main():
         assert js("document.querySelectorAll('.paper-page').length") == 3
         screenshot('one-time-auto-layout.png')
         assert not page.errors, page.errors
-        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize/removal, column move, project/PDF roundtrip, objective editing, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
+        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize/removal, column move, project/PDF roundtrip, objective editing and section scores, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
         print(f"Artifacts: {OUTPUT}", flush=True)
     finally:
         view.close()

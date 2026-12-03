@@ -2,6 +2,15 @@
 export const MIN_QUESTION_HEIGHTS = {fill:14,short:37,calculation:47,drawing:47,essay:52,other:37};
 export const EDGE_SNAP_MM = 8;
 
+export function sectionScoreTotals(project) {
+  const objective = project.objective_sections.reduce((sum, section) =>
+    sum + section.question_ids.length * section.score_per_question, 0);
+  const subjective = project.subjective_questions.reduce((sum, question) => sum + question.score, 0);
+  // Match the model's six-decimal precision without floating-point display noise.
+  return {objective:Number(objective.toFixed(6)), subjective:Number(subjective.toFixed(6))};
+}
+
+
 export function freezeQuestionSlots(project, blocks) {
   for (const question of project.subjective_questions) {
     const block = blocks.get(question.id);
