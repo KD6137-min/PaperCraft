@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#132c36">
-  <title>在线试卷设计</title>
+  <title>答题卡生成器</title>
+  <meta name="description" content="供学生作答的空白答题卡生成器；只生成答题卡，不生成试题、不包含题目。">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
@@ -12,9 +13,9 @@
 <body>
   <div class="shell" inert>
     <aside class="sidebar" id="editorSidebar">
-      <div class="sidebar-scroll" tabindex="0" role="region" aria-label="试卷设置，可上下滚动">
+      <div class="sidebar-scroll" tabindex="0" role="region" aria-label="答题卡设置，可上下滚动">
       <div class="sidebar-header">
-        <div class="brand"><img src="/favicon.svg" alt=""><div><strong>在线试卷设计</strong></div></div>
+        <div class="brand"><img src="/favicon.svg" alt=""><div><strong title="供学生作答的空白答题卡生成器">答题卡生成器</strong></div></div>
         <nav class="file-actions" aria-label="项目文件">
           <button id="newProject" class="file-button"><span data-icon="new"></span>新建</button>
           <button id="openProject" class="file-button"><span data-icon="folder"></span>打开项目</button>
@@ -41,18 +42,18 @@
       </div>
       <footer class="sidebar-footer">
         <div id="issues" class="issues" hidden></div>
-        <div id="status" class="status" role="status" aria-live="polite">正在打开试卷…</div>
+        <div id="status" class="status" role="status" aria-live="polite">正在打开答题卡…</div>
         <div id="scoreSummary" class="score"></div>
       </footer>
     </aside>
     <div id="sidebarResize" class="sidebar-resize" role="separator" aria-orientation="vertical"
          aria-label="调整左侧栏宽度" aria-controls="editorSidebar" aria-valuemin="240" aria-valuemax="640"
          aria-valuenow="360" tabindex="0" title="左右拖动调整侧栏宽度，双击恢复默认"></div>
-    <main class="workspace" aria-label="试卷预览">
-      <div class="zoom-controls" data-dock="right" aria-label="试卷缩放">
+    <main class="workspace" aria-label="答题卡预览">
+      <div class="zoom-controls" data-dock="right" aria-label="答题卡缩放">
         <div class="zoom-grip" role="button" tabindex="0" aria-label="移动缩放按钮组，方向键调整，Home 复位" title="拖动至右侧或下沿，双击恢复右上角"><svg viewBox="0 0 20 12" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="3" r="1.2"/><circle cx="10" cy="3" r="1.2"/><circle cx="15" cy="3" r="1.2"/><circle cx="5" cy="9" r="1.2"/><circle cx="10" cy="9" r="1.2"/><circle cx="15" cy="9" r="1.2"/></g></svg></div>
-        <button id="zoomIn" aria-label="放大试卷" title="放大试卷"><span data-icon="zoom-in"></span></button>
-        <button id="zoomOut" aria-label="缩小试卷" title="缩小试卷"><span data-icon="zoom-out"></span></button>
+        <button id="zoomIn" aria-label="放大答题卡" title="放大答题卡"><span data-icon="zoom-in"></span></button>
+        <button id="zoomOut" aria-label="缩小答题卡" title="缩小答题卡"><span data-icon="zoom-out"></span></button>
       </div>
       <div id="canvasScroll" class="canvas-scroll"><div id="pages" class="pages"></div></div>
     </main>

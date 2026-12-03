@@ -535,7 +535,11 @@ def test_web_defaults_and_existing_projects(qapp):
 
 def test_real_http_and_independent_editors(http_server):
     with urlopen(http_server + "/") as response:
-        assert b'type="module"' in response.read()
+        html = response.read().decode('utf-8')
+        assert 'type="module"' in html
+        assert '<title>答题卡生成器</title>' in html
+        assert '供学生作答的空白答题卡生成器' in html
+        assert '在线试卷设计' not in html and '试卷生成器' not in html
         assert response.headers["X-Content-Type-Options"] == "nosniff"
     with urlopen(http_server + "/api/default") as response:
         default = json.load(response)["project"]

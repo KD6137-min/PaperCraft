@@ -230,7 +230,9 @@ def main():
         QTest.qWait(100)
         assert js("Math.abs(document.querySelector('.paper-page').clientWidth - (document.querySelector('#canvasScroll').clientWidth - 24)) < 2")
         assert js("document.querySelectorAll('.paper-page').length") == 3
-        assert js("document.querySelector('.brand strong').textContent") == '在线试卷设计'
+        assert js("document.querySelector('.brand strong').textContent") == '答题卡生成器'
+        assert js('document.title') == '答题卡生成器'
+        assert js("document.querySelector('meta[name=description]').content.includes('供学生作答的空白答题卡生成器')")
         assert js("document.querySelector('[data-field=exam_duration_min]').value") == '120'
         assert js("document.querySelector('[data-field=target_total_score]').value") == '100'
         assert js("(() => {const button=document.querySelector('.remove-type').getBoundingClientRect();const icon=document.querySelector('.remove-type svg').getBoundingClientRect();return Math.abs((button.left+button.right-icon.left-icon.right)/2)<1 && Math.abs((button.top+button.bottom-icon.top-icon.bottom)/2)<1})()")
