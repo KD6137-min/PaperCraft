@@ -1,5 +1,5 @@
 "use strict";
-import {sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
+import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
 const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",other:"其他"};
@@ -14,6 +14,7 @@ let selectionVisible = false;
 let lastResult = null;
 let zoom = 100;
 let dirty = false;
+let rebuildingQuestionList = false;
 let renderTimer = null;
 let renderSerial = 0;
 let toastTimer = null;
@@ -213,15 +214,24 @@ function renderObjectiveFields() {
 function displayNumbers() { return projectNumbers(project); }
 
 function renderQuestionList() {
+  // A preview response must not discard another score currently being typed.
+  const focused = document.activeElement?.matches("[data-question-score]") ? document.activeElement : null;
+  const draft = focused ? {id:focused.dataset.questionScore, value:focused.value} : null;
   const numbers = displayNumbers(), groups = questionGroups(project);
   $("#questionCount").textContent = `${project.subjective_questions.length} 题`;
+  rebuildingQuestionList = true;
   $("#questionList").innerHTML = groups.map(group => {
     const firstId = escapeHtml(group.questions[0].id);
     return `<div class="major-row" data-group="${firstId}"><span class="major-number" draggable="true" data-major-start="${firstId}" title="第${group.label}大题；拖动调整整组顺序">${group.label}、${kinds[group.kind].replace(/题$/, "")}</span><div class="major-questions">${group.questions.map((q,index) => {
       const label = `${numbers[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${q.score}分`;
-      return `<button class="question-row ${selectionVisible && selectedId === q.id ? "active" : ""}" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><b><span class="chip-number">${index+1}</span><span class="chip-score">（${q.score}分）</span></b></button>`;
+      return `<div class="question-row ${selectionVisible && selectedId === q.id ? "active" : ""}" role="group" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><button type="button" class="question-select" aria-label="选中${label}" title="点击题号选题；拖动小框排序"><span class="chip-number">${index+1}.</span></button><label class="chip-score"><input type="number" min="0" max="1000" step="0.5" data-question-score="${escapeHtml(q.id)}" value="${q.score}" aria-label="${numbers[q.id]} ${kinds[q.kind]}分值" title="直接修改分值；回车确认，Esc 取消">分</label></div>`;
     }).join("")}</div></div>`;
   }).join("") || `<div class="empty-state">选择题型添加第一道主观题</div>`;
+  if (draft) {
+    const input = Array.from(document.querySelectorAll("[data-question-score]")).find(el => el.dataset.questionScore === draft.id);
+    if (input) { input.value = draft.value; input.focus({preventScroll:true}); }
+  }
+  rebuildingQuestionList = false;
 }
 
 function bindQuestionSorting() {
@@ -244,7 +254,7 @@ function bindQuestionSorting() {
   };
   list.addEventListener("dragstart", event => {
     const source = event.target.closest("[data-select],[data-major-start]");
-    if (!source || !geometryReady()) { event.preventDefault(); return; }
+    if (!source || event.target.closest("[data-question-score]") || source.contains(document.activeElement) && document.activeElement.matches("[data-question-score]") || !geometryReady()) { event.preventDefault(); return; }
     const group = questionGroups(project).find(g => g.questions[0].id === source.dataset.majorStart);
     listDrag = group ? {type:"group",ids:group.questions.map(q => q.id)} : {type:"question",ids:[source.dataset.select]};
     event.dataTransfer.setData("text/plain", listDrag.ids[0]); event.dataTransfer.effectAllowed = "move";
@@ -816,10 +826,32 @@ function bindEvents() {
   bindSidebarResize();
   bindQuestionSorting();
   bindZoomDock();
+  const questionList = $("#questionList");
+  questionList.addEventListener("focusin", event => {
+    if (event.target.matches("[data-question-score]")) event.target.closest(".question-row").draggable = false;
+  });
+  questionList.addEventListener("focusout", event => {
+    const input = event.target;
+    if (!input.matches("[data-question-score]")) return;
+    input.closest(".question-row").draggable = true;
+    // Restored drafts are programmatic values: browsers may not emit a native
+    // change on blur. Commit explicitly, except during a list rebuild.
+    if (!rebuildingQuestionList) input.dispatchEvent(new Event("change", {bubbles:true}));
+  });
+  questionList.addEventListener("keydown", event => {
+    const input = event.target;
+    if (!input.matches("[data-question-score]")) return;
+    if (event.key === "Enter" || event.key === "Escape") {
+      event.preventDefault(); event.stopPropagation();
+      if (event.key === "Escape") input.value = project.subjective_questions.find(q => q.id === input.dataset.questionScore)?.score ?? "";
+      else input.dispatchEvent(new Event("change", {bubbles:true}));
+      input.blur();
+    }
+  });
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
   document.addEventListener("click", event => {
     if (event.target.closest("#questionList") && Date.now() < suppressListClickUntil) return;
-    if (event.target.closest("[data-major-start],.add-row")) return;
+    if (event.target.closest(".chip-score,[data-question-score],[data-major-start],.add-row")) return;
     const removeType = event.target.closest("[data-remove-objective]");
     if (removeType) {
       const kind = removeType.dataset.removeObjective;
@@ -842,6 +874,26 @@ function bindEvents() {
   document.addEventListener("input", event => { const el = event.target; if (el.matches("[data-field],[data-nested]") && el.type === "text") { if (el.dataset.field) project[el.dataset.field] = el.value; else { const [parent,key] = el.dataset.nested.split("."); project[parent][key] = el.value; } markChanged(); } if (el.matches("[data-qfield=hint]")) { const q=selectedQuestion(); if(q) { q.hint=el.value; markChanged(); } } });
   document.addEventListener("change", event => {
     const el = event.target;
+    if (el.matches("[data-question-score]")) {
+      const q = project.subjective_questions.find(q => q.id === el.dataset.questionScore);
+      if (!q) return;
+      try {
+        const score = normalizeQuestionScore(el.value);
+        el.value = score;
+        if (score === q.score) return;
+        q.score = score;
+        const row = el.closest(".question-row"), label = `${displayNumbers()[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${score}分`;
+        row.setAttribute("aria-label", label); row.title = `${label}；拖动排序`;
+        row.querySelector(".question-select").setAttribute("aria-label", `选中${label}`);
+        if (menuState?.id === q.id) {
+          const popupScore = $(".card-heading [data-qfield=score]");
+          if (popupScore) popupScore.value = score;
+        }
+        markChanged();
+      } catch (error) { el.value = q.score; notify(error.message); }
+      return;
+    }
+
     if (el.matches("[data-field],[data-nested]")) { let value = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value; if (el.type === "number") value = Math.max(Number(el.min || 0),Math.min(Number(el.max || 9999),value)); if (el.dataset.field) project[el.dataset.field] = value; else { const [parent,key] = el.dataset.nested.split("."); project[parent][key] = value; } markChanged(); }
     if (el.matches("[data-objective]")) { const s=section(el.dataset.objective); if (el.dataset.property === "score") s.score_per_question = Math.max(0,Math.min(1000,Number(el.value))); else if(el.dataset.property === "options") { const count=Math.max(2,Math.min(8,Math.trunc(Number(el.value)))); s.option_labels=Array.from({length:count},(_,i)=>s.option_labels[i] || String.fromCharCode(65+i)); el.value=count; } else { const count=Math.max(1,Math.min(500,Math.trunc(Number(el.value)))); while(s.question_ids.length<count) s.question_ids.push(newQuestionId()); s.question_ids.length=count; el.value=count; } renderQuestionList(); markChanged(); }
     if (el.matches("[data-qfield]")) {

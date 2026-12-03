@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {sectionScoreTotals, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, orderedQuestions, displayNumbers, questionGroups, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, initialImageRect, fitImageRect, resizeImageRect} from "../web/static/editor-core.js";
+import {normalizeQuestionScore, sectionScoreTotals, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, orderedQuestions, displayNumbers, questionGroups, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, initialImageRect, fitImageRect, resizeImageRect} from "../web/static/editor-core.js";
 
 const questions = () => ({subjective_questions:[1,2,3,4].map(n => ({id:`q${n}`,kind:"calculation"}))});
 const blocks = () => new Map([1,2,3,4].map(n => [`q${n}`,{page_index:n===4?2:1,column_id:n===4?"p2-L":"p1-R"}]));
@@ -282,4 +282,13 @@ test("section scores handle empty papers, zero scores and decimal precision", ()
   assert.deepEqual(sectionScoreTotals({objective_sections:[], subjective_questions:[]}), {objective:0, subjective:0});
   assert.deepEqual(sectionScoreTotals({objective_sections:[{question_ids:["a","b","c"], score_per_question:0.1}],
     subjective_questions:[{score:0.1},{score:0.2},{score:0}]}), {objective:0.3, subjective:0.3});
+});
+
+
+test("inline score parsing preserves decimal and zero scores and clamps bounds", () => {
+  assert.equal(normalizeQuestionScore("12.5"), 12.5);
+  assert.equal(normalizeQuestionScore("0"), 0);
+  assert.equal(normalizeQuestionScore("-3"), 0);
+  assert.equal(normalizeQuestionScore("1001"), 1000);
+  for (const value of ["", " ", "abc", "Infinity", NaN]) assert.throws(() => normalizeQuestionScore(value), /有效分值/);
 });

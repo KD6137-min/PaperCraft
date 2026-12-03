@@ -91,6 +91,8 @@ def main():
         return js("!document.querySelector('.shell').inert && document.querySelector('#status').textContent.includes('道主观题') && Array.from(document.querySelectorAll('.paper-background')).every(img=>img.complete && img.naturalWidth>0)")
 
     def point(selector, dx=None, dy=None):
+        if selector.startswith('.question-row') and ' ' not in selector:
+            selector += ' .question-select'
         encoded = json.dumps(selector)
         js(f"document.querySelector({encoded}).scrollIntoView({{block:'center',inline:'center'}})")
         QTest.qWait(60)
@@ -108,8 +110,7 @@ def main():
         assert js("""(() => {
             const objective = Array.from(document.querySelectorAll('.objective-item')).reduce((sum, row) =>
                 sum + Number(row.querySelector('[data-property=count]').value) * Number(row.querySelector('[data-property=score]').value), 0);
-            const subjective = Array.from(document.querySelectorAll('.chip-score')).reduce((sum, el) =>
-                sum + Number(el.textContent.replace(/[^0-9.]/g,'')), 0);
+            const subjective = Array.from(document.querySelectorAll('[data-question-score]')).reduce((sum, el) => sum + Number(el.value), 0);
             return Number(document.querySelector('#objectiveScoreTotal').textContent) === Number(objective.toFixed(6))
                 && Number(document.querySelector('#subjectiveScoreTotal').textContent) === Number(subjective.toFixed(6));
         })()"""), 'section scores must match the current question lists'
@@ -168,6 +169,42 @@ def main():
         assert js("document.querySelector('#objectiveScoreTotal').textContent") == '42'
         choose('[data-objective=single][data-property=count]', '20')
         choose('[data-objective=single][data-property=score]', '1.5')
+        assert js("document.querySelector('.chip-number').textContent") == '1.'
+        assert js("!document.querySelector('.chip-score').textContent.includes('（') && !document.querySelector('.chip-score').textContent.includes('）')")
+        assert js("parseFloat(getComputedStyle(document.querySelector('.chip-number')).fontSize) > parseFloat(getComputedStyle(document.querySelector('[data-question-score]')).fontSize)")
+        assert js("getComputedStyle(document.querySelector('.chip-number')).fontWeight") == '700'
+        assert js("getComputedStyle(document.querySelector('.chip-score')).backgroundColor !== getComputedStyle(document.querySelector('.question-row')).backgroundColor")
+        first_score = '[data-question-score]'
+        click(first_score)
+        QTest.keyClick(view.focusProxy(), Qt.Key_A, Qt.ControlModifier)
+        QTest.keyClicks(view.focusProxy(), '3.5')
+        QTest.keyClick(view.focusProxy(), Qt.Key_Return)
+        wait_render()
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '71.5'
+        assert js("!document.querySelector('.action-card')")
+        click(first_score)
+        QTest.keyClick(view.focusProxy(), Qt.Key_A, Qt.ControlModifier)
+        QTest.keyClicks(view.focusProxy(), '99')
+        QTest.keyClick(view.focusProxy(), Qt.Key_Escape)
+        assert js("document.querySelector('[data-question-score]').value") == '3.5'
+        choose(first_score, '')
+        assert js("document.querySelector('[data-question-score]').value") == '3.5'
+        choose(first_score, '0')
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '68'
+        choose(first_score, '2')
+        # Preview completion must preserve a draft that has not been committed.
+        js("(() => {const course=document.querySelector('[data-field=course_name]');course.dispatchEvent(new Event('input',{bubbles:true}));const input=document.querySelector('[data-question-score]');input.focus();input.value='17.5';})()")
+        QTest.qWait(650); wait_for(ready, 'preview while typing a score')
+        assert js("document.activeElement.matches('[data-question-score]') && document.activeElement.value === '17.5'")
+        assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '70'
+        js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))")
+        assert js("document.querySelector('[data-question-score]').value") == '2'
+        for value, expected_total, action in [('4.5', '72.5', "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))"), ('5.5', '73.5', 'document.activeElement.blur()')]:
+            js(f"(() => {{document.querySelector('[data-field=course_name]').dispatchEvent(new Event('input',{{bubbles:true}}));const input=document.querySelector('[data-question-score]');input.focus();input.value='{value}';}})()")
+            QTest.qWait(650); wait_for(ready, 'preview preserves score before commit')
+            js(action); wait_render()
+            assert js("document.querySelector('#subjectiveScoreTotal').textContent") == expected_total
+            choose(first_score, '2')
         screenshot('initial-defaults.png')
         assert js("window.isSecureContext") is False
         assert js("document.querySelectorAll('.zoom-controls button').length") == 2
@@ -239,6 +276,8 @@ def main():
         qid = next(row["id"] for row in rows if row["text"].startswith("三.4"))
         open_question_menu(qid)
         assert js("document.querySelectorAll('.remote-pad button svg').length") == 8
+        choose(f'[data-question-score="{qid}"]', '20.5')
+        assert js("document.querySelector('[data-qfield=score]').value") == '20.5'
         choose('[data-qfield=score]', '21.5')
         js("(() => {const input=document.querySelector('[data-qfield=hint]');input.focus();input.value='请写出解题思路';input.dispatchEvent(new Event('input',{bubbles:true}));})()")
         wait_render()
@@ -470,7 +509,8 @@ def main():
         assert js("document.querySelector('.position-switch').dataset.position") == 'after'
         assert js("document.querySelectorAll('.question-row')[1].dataset.select") == first
         new_first=js("document.querySelector('.question-row').dataset.select")
-        assert js("document.querySelector('.question-row').textContent") == "1（2分）"
+        assert js("document.querySelector('.question-row .chip-number').textContent") == "1."
+        assert js("document.querySelector('.question-row [data-question-score]').value") == "2"
         assert js("document.querySelector('.major-number').textContent") == "二、填空"
         open_question_menu(new_first)
         assert js("!document.querySelector('.remote-center').textContent.includes('当前题目')")
@@ -738,7 +778,7 @@ def main():
         assert js("document.querySelectorAll('.paper-page').length") == 3
         screenshot('one-time-auto-layout.png')
         assert not page.errors, page.errors
-        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize/removal, column move, project/PDF roundtrip, objective editing and section scores, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
+        print("PASS: vector preview/200% zoom, draggable sidebar, floating zoom, menu toggle, adjacent exchange, image drag/resize/removal, column move, project/PDF roundtrip, inline subjective scoring, objective editing and section scores, insertion and renumbering, previous-page split, continuation resize, upper/lower edge drag, cross-column continuation, boundary cancel and stable scroll", flush=True)
         print(f"Artifacts: {OUTPUT}", flush=True)
     finally:
         view.close()
