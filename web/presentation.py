@@ -7,7 +7,8 @@ import fitz
 from PySide6.QtCore import QBuffer, QIODevice, QMarginsF, QSizeF, QRectF
 from PySide6.QtGui import QPageLayout, QPageSize, QPainter, QPdfWriter, QColor
 
-from app import APP_NAME, APP_VERSION
+from app import APP_VERSION
+from web import WEB_APP_NAME
 from app.layout.types import LayoutResult
 from app.model.project import Project
 from app.model.units import PT_PER_MM
@@ -66,7 +67,7 @@ def draw_web_seal(painter: QPainter, layout: LayoutResult, page, qr=None) -> Non
     _line(painter, x, 3.5, x, spec.height_mm - 3.5,
           0.55, BLACK, dash_mm=(3.2, 2.1))
     _vtext(painter, x - 3.6 if frame.seal_side == "left" else x + 3.6,
-           spec.height_mm / 2, "试卷密封线", 8.0)
+           spec.height_mm / 2, "答题卡密封线", 8.0)
     if frame.seal_side != "left":
         return
     painter.save()
@@ -244,10 +245,10 @@ def web_pdf_bytes(layout: LayoutResult) -> bytes:
     writer.setPageSize(QPageSize(QSizeF(spec.width_mm, spec.height_mm), QPageSize.Millimeter))
     writer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Millimeter)
     writer.setTitle(course_title(layout.project))
-    writer.setCreator(f"{APP_NAME} {APP_VERSION} · Web")
+    writer.setCreator(f"{WEB_APP_NAME} {APP_VERSION} · Web")
     painter = QPainter()
     if not painter.begin(writer):
-        raise RuntimeError("无法创建试卷绘制设备。")
+        raise RuntimeError("无法创建答题卡绘制设备。")
     try:
         scale = writer.resolution() / 25.4 / U
         for index, page in enumerate(layout.pages):

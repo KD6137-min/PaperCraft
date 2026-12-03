@@ -539,7 +539,8 @@ def test_real_http_and_independent_editors(http_server):
         assert 'type="module"' in html
         assert '<title>答题卡生成器</title>' in html
         assert '供学生作答的空白答题卡生成器' in html
-        assert '在线试卷设计' not in html and '试卷生成器' not in html
+        assert '答题卡抬头' in html
+        assert '试卷' not in html
         assert response.headers["X-Content-Type-Options"] == "nosniff"
     with urlopen(http_server + "/api/default") as response:
         default = json.load(response)["project"]
@@ -792,3 +793,32 @@ def test_web_omits_subjective_separator_rules_but_keeps_editing_geometry(qapp):
             assert any(path['type']=='s' and path['rect'].width>100*mm
                        and path['rect'].height>100*mm for path in rendered.get_drawings())
     assert [page.boundaries for page in layout.pages] == boundaries_before
+
+
+def test_web_answer_card_wording_in_defaults_pdf_and_ui(qapp):
+    from pathlib import Path
+    from web.model import WebProject, DEFAULT_SCHOOL_NAME
+
+    project = WebProject.default()
+    assert project.school_name == DEFAULT_SCHOOL_NAME
+    with fitz.open(stream=export_project_pdf(project.to_dict(), True), filetype="pdf") as pdf:
+        text = "".join(page.get_text() for page in pdf)
+        assert DEFAULT_SCHOOL_NAME in text
+        assert "答题卡密封线" in text
+        assert "试卷" not in text
+        assert "答题卡生成器" in pdf.metadata["creator"]
+        assert "试卷" not in json.dumps(pdf.metadata, ensure_ascii=False)
+    web_root = Path(__file__).resolve().parents[1] / "web"
+    for path in [*web_root.rglob("*.py"), *web_root.glob("static/*.html"), *web_root.glob("static/*.js")]:
+        assert "试卷" not in path.read_text(encoding="utf-8-sig"), path
+
+
+def test_web_new_default_title_does_not_rewrite_teacher_content():
+    from web.model import WebProject, DEFAULT_SCHOOL_NAME
+
+    data = WebProject.default().to_dict()
+    for title in ("教师自定义试卷抬头", ""):
+        data["school_name"] = title
+        assert WebProject.from_dict(data).school_name == title
+    del data["school_name"]
+    assert WebProject.from_dict(data).school_name == DEFAULT_SCHOOL_NAME

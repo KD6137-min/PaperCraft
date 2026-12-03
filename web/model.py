@@ -5,10 +5,14 @@ from app.model.project import Project
 from web.spec import web_paper_spec
 
 
+DEFAULT_SCHOOL_NAME = "中国民航飞行学院答题卡"
+
+
 class WebProject(Project):
     @staticmethod
     def default() -> "WebProject":
         project = Project.default()
+        project.school_name = DEFAULT_SCHOOL_NAME
         project.course_name = ""
         for question in project.subjective_questions:
             if question.kind == "calculation":
@@ -19,6 +23,8 @@ class WebProject(Project):
     @staticmethod
     def from_dict(data):
         base = Project.from_dict(data)
+        if "school_name" not in data:
+            base.school_name = DEFAULT_SCHOOL_NAME
         base.paper_spec = web_paper_spec(base.paper_spec)
         base.layout_options.rows_per_line = 20
         base.seal_line = True
