@@ -5,7 +5,7 @@
   background: #e7eeeb;
   --surface: #fff;
   --accent: #287d65;
-  --sidebar-width: 360px;
+  --sidebar-width: 380px;
 }
 * { box-sizing: border-box; }
 body { margin: 0; overflow: hidden; }

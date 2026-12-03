@@ -133,6 +133,11 @@ def main():
         wait_for(lambda: bool(loads), "initial document load")
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
+        assert js("document.querySelector('[data-field=course_name]').value") == ""
+        assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
+        assert js("document.querySelector('.sidebar').getBoundingClientRect().width") == 380
+        assert js("(() => {const a=document.querySelector('.insertion-position').getBoundingClientRect(),b=document.querySelector('#addQuestion').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<1})()")
+        screenshot('initial-defaults.png')
         assert js("window.isSecureContext") is False
         assert js("document.querySelectorAll('.zoom-controls button').length") == 2
         assert js("document.querySelector('.workspace').getBoundingClientRect().top") == 0
@@ -188,7 +193,7 @@ def main():
         for _ in range(4):
             click("#zoomOut")
         assert abs(js("document.querySelector('.paper-page').getBoundingClientRect().width")-fit_width)<2
-        js("(() => {const e=document.querySelector('#newQuestionKind');e.value='calculation';e.dispatchEvent(new Event('change',{bubbles:true}));})()")
+        js("(() => {const e=document.querySelector('#newQuestionKind');e.value='short';e.dispatchEvent(new Event('change',{bubbles:true}));})()")
         assert js("document.querySelector('.position-switch').dataset.position") == 'after'
         assert js("document.querySelector('[data-insert-position=after]').getAttribute('aria-pressed')") == 'true'
         assert js("document.querySelectorAll('.question-row').length") == 9
@@ -197,7 +202,7 @@ def main():
         assert js("document.querySelectorAll('.question-row').length") == 10
         js("(() => {const course=document.querySelector('[data-field=course_name]');course.value='浏览器验收课程';course.dispatchEvent(new Event('input',{bubbles:true}));})()")
         wait_render()
-        # Select the last calculation question, then upload through the real file dialog.
+        # Select the fourth short-answer question, then upload through the real file dialog.
         rows = json.loads(js("JSON.stringify(Array.from(document.querySelectorAll('.question-row')).map(e => ({id:e.dataset.select,text:e.getAttribute('aria-label')})))"))
         qid = next(row["id"] for row in rows if row["text"].startswith("三.4"))
         open_question_menu(qid)
@@ -260,6 +265,8 @@ def main():
         wait_render()
         click("#newProject")
         wait_render()
+        assert js("document.querySelector('[data-field=course_name]').value") == ""
+        assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
         assert js("document.querySelectorAll('.question-row').length") == 9
         page.chosen_file = str(downloads[0][1])
         click("#openProject")

@@ -23,7 +23,8 @@ let menuState = null;
 let pendingRevealId = null;
 let revealLastPage = false;
 let cancelSidebarDrag = null;
-let preferredSidebarWidth = 360;
+const DEFAULT_SIDEBAR_WIDTH = 380;
+let preferredSidebarWidth = DEFAULT_SIDEBAR_WIDTH;
 let zoomDock = {edge:"right", ratio:0};
 let cancelZoomDrag = null;
 let suppressZoomClickUntil = 0;
@@ -147,7 +148,7 @@ function bindSidebarResize() {
     cancelSidebarDrag=cancel;
     handle.addEventListener("pointermove",move); handle.addEventListener("pointerup",finish); handle.addEventListener("pointercancel",cancel);
   });
-  handle.addEventListener("dblclick",() => { preferredSidebarWidth=applySidebarWidth(360); saveSidebarWidth(); });
+  handle.addEventListener("dblclick",() => { preferredSidebarWidth=applySidebarWidth(DEFAULT_SIDEBAR_WIDTH); saveSidebarWidth(); });
   handle.addEventListener("keydown",event => {
     if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
     event.preventDefault(); closeActionCard();

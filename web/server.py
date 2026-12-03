@@ -271,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"status": "ok"})
             return
         if path == "/api/default":
-            self._json(200, {"project": Project.default().to_dict()})
+            self._json(200, {"project": WebProject.default().to_dict()})
             return
         names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/editor-core.js": "editor-core.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
         name = names.get(path)

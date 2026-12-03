@@ -7,6 +7,16 @@ from web.spec import web_paper_spec
 
 class WebProject(Project):
     @staticmethod
+    def default() -> "WebProject":
+        project = Project.default()
+        project.course_name = ""
+        for question in project.subjective_questions:
+            if question.kind == "calculation":
+                question.kind = "short"
+        project.refresh_revision()
+        return WebProject.from_dict(project.to_dict())
+
+    @staticmethod
     def from_dict(data):
         base = Project.from_dict(data)
         base.paper_spec = web_paper_spec(base.paper_spec)
