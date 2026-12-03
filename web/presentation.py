@@ -201,6 +201,12 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page) -> None:
     for block in page.subjective_blocks:
         if block.kind != "fill":
             continue
+        if block.fill_slots is not None:
+            for slot in block.fill_slots:
+                _line(painter, slot['x'], slot['y'], slot['x'] + slot['w'], slot['y'], .35, BLACK)
+                if slot['separator']:
+                    _text(painter, slot['x'] + slot['w'] + .5, slot['y'] - .5, '、', 9.5)
+            continue
         rect = block.rect
         x1, x2 = rect.x + 24.0, rect.right - 12.0
         painter.save()

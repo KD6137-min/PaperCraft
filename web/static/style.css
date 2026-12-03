@@ -236,3 +236,28 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 .panel .question-row input:hover { border-color: #b7cfbf; background: #fff; }
 .panel .question-row input:focus { border-color: #63ae8c; background: #fff; }
 .question-row input::-webkit-inner-spin-button,.question-row input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* Fill questions: per-blank scores and selection-only editing handles. */
+.question-row.fill-question-row { height: auto; min-height: 34px; flex-wrap: wrap; gap: 4px 8px; padding-top: 4px; padding-bottom: 6px; }
+.blank-scores { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 4px 3px 0; border-top: 1px solid #e1e9e3; }
+.blank-scores button { padding: 0; color: #617769; background: transparent; font-size: 11px; }
+.blank-scores button:hover { color: #218461; text-decoration: underline; }
+.blank-hit { position: absolute; z-index: 5; cursor: pointer; outline: none; }
+.blank-hit.selected { background: #3cac7210; }
+.blank-edge { display: none; position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; }
+.blank-edge::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; border-left: 2px solid #288b66; }
+.blank-left { left: -5px; } .blank-right { right: -5px; }
+.blank-hit.selected .blank-edge { display: block; }
+.blank-hit:focus-visible { outline: 1px dashed #288b66; }
+.fill-boundary { pointer-events: none; }
+.fill-boundary.selected { pointer-events: auto; }
+.fill-boundary.selected::after { opacity: .6; }
+.nav-break { grid-area: 3 / 1; }
+.fill-action-card .remote-button { font-size: 10px; }
+.blank-delete-button { color: #9a624c; background: #f5ece6; }
+.fill-menu-help { color: #688074; font-size: 11px; line-height: 1.6; }
+.paper-actions { position: relative; }
+.auto-layout-confirm { position: absolute; z-index: 30; bottom: calc(100% + 8px); right: 0; width: 280px; max-width: 100%; padding: 14px; border: 1px solid #d6e5da; border-radius: 12px; background: white; box-shadow: 0 8px 28px #183f2e30; color: #345344; font-size: 12px; text-align: left; }
+.auto-layout-confirm p { line-height: 1.6; margin: 8px 0 12px; }
+.auto-layout-confirm > div { display: flex; justify-content: flex-end; gap: 8px; }
+.auto-layout-confirm button { padding: 8px; }
+.blank-score-warning { flex-basis: 100%; color: #a35c31; font-size: 11px; text-align: left; }

@@ -117,6 +117,10 @@ def main():
 
 
     def assert_question_card():
+        if js("!!document.querySelector('.fill-action-card')"):
+            assert js("!document.querySelector('.action-card [data-action=image],.action-card [data-action=left],.action-card [data-action=right],.action-card [data-action=prev],.action-card [data-action=next]')")
+            assert js("Array.from(document.querySelectorAll('.action-card [data-action]')).some(e=>e.dataset.action==='blank-add')")
+            return
         assert js("!document.querySelector('.action-card details,.action-card summary,.question-settings')")
         assert js("Array.from(document.querySelectorAll('.action-card [data-qfield]')).map(e=>e.dataset.qfield).join(',')") == "score,hint"
         assert js("!document.querySelector('.action-card').textContent.includes('题高')")
@@ -578,6 +582,18 @@ def main():
         click('#newProject');wait_render()
         ids=js("Array.from(document.querySelectorAll('.question-row')).slice(5).map(e=>e.dataset.select)")
         first,second,third,fourth=ids
+        # A section heading must not displace the first short question's top hit area.
+        click(f'.question-row[data-select="{first}"]')
+        top_first=f'.start-edge-hit[data-start="{first}"]'
+        assert js(f"(() => {{const b=document.querySelector('.hit-block[data-id=\"{first}\"]').getBoundingClientRect();const h=document.elementFromPoint(b.x+b.width/2,b.y);return h?.matches('.start-edge-hit[data-start=\"{first}\"]');}})()"), 'visible top edge must be draggable, not the section heading'
+        def first_top():
+            return js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{first}\"]').style.top)")
+        original_top=first_top()
+        drag_mm(top_first,12,cancel=True);assert first_top()==original_top
+        drag_mm(top_first,12);assert first_top()>original_top+2
+        drag_mm(top_first,-12);assert abs(first_top()-original_top)<.1
+        # Default fill rows are already at minimum height, so upward travel must stop.
+        drag_mm(top_first,-30);assert abs(first_top()-original_top)<.1
         lower=f'.tiled-boundary-hit[data-above="{second}"][data-below="{third}"]'
         drag_mm(lower,-70,cancel=True)
         assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{third}\"]').style.left)>40")
@@ -619,8 +635,110 @@ def main():
         wait_for(lambda:len(downloads)>count and downloads[-1][0].isFinished(),'retracted project saved')
         page.chosen_file=str(downloads[-1][1]);click('#openProject');wait_render()
         assert js("document.querySelectorAll('.paper-page').length") == 3
-        click('#autoLayout');wait_render()
+        click('#autoLayout');click('#confirmAutoLayout');wait_render()
         assert js("document.querySelectorAll('.paper-page').length") == 3
+        # Fill-specific menu, integer scores, per-blank selection and real pointer drags.
+        click('#newProject');wait_render()
+        fill_ids=js("Array.from(document.querySelectorAll('.fill-question-row')).map(e=>e.dataset.select)")
+        first,second=fill_ids[:2]
+        open_question_menu(first)
+        assert js("document.querySelector('[data-action=fill-up]').disabled")
+        assert js("document.querySelector('[data-action=blank-delete]').disabled")
+        choose('[data-qfield=score]','5')
+        click('[data-action=blank-add]');wait_render()
+        click('[data-action=blank-add]');wait_render()
+        def blank_scores():
+            return js(f"Array.from(document.querySelectorAll('.question-row[data-select=\"{first}\"] [data-blank-score]')).map(e=>Number(e.value))")
+        assert blank_scores()==[2,2,1]
+        blank_ids=js(f"Array.from(document.querySelectorAll('.blank-hit[data-id=\"{first}\"]')).map(e=>e.dataset.blank)")
+        third_blank=f'.blank-hit[data-id="{first}"][data-blank="{blank_ids[2]}"]'
+        QTest.keyClick(view.focusProxy(),Qt.Key_Escape);QTest.qWait(80)
+        click(third_blank)
+        assert js("document.querySelector('[data-card-blank]').textContent")=='第3空'
+        click('[data-action=blank-break]');wait_render()
+        assert js(f"parseFloat(document.querySelector({json.dumps(third_blank)}).style.top)>parseFloat(document.querySelector('.blank-hit[data-id=\"{first}\"]').style.top)")
+        assert js("document.querySelector('[data-action=blank-break] span').textContent")=='取消此处换行'
+        screenshot('fill-menu-multiple-blanks.png')
+        QTest.keyClick(view.focusProxy(),Qt.Key_Escape);QTest.qWait(80)
+        def width_of_blank():
+            return js(f"parseFloat(document.querySelector({json.dumps(third_blank)}).style.width)")
+        old_width=width_of_blank()
+        edge=third_blank+' .blank-right'
+        pos=point(edge)
+        scale=js(f"document.querySelector({json.dumps(third_blank)}).closest('.paper-page').clientWidth/364")
+        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
+        QTest.mouseMove(view.focusProxy(),pos+QPoint(-round(12*scale),0),100)
+        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(-round(12*scale),0))
+        wait_render()
+        assert width_of_blank()<old_width-2
+        QTest.keyClick(view.focusProxy(),Qt.Key_Escape);QTest.qWait(80)
+        old_left=js(f"parseFloat(document.querySelector({json.dumps(third_blank)}).style.left)")
+        pos=point(third_blank+' .blank-left')
+        QTest.mousePress(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos)
+        QTest.mouseMove(view.focusProxy(),pos+QPoint(round(5*scale),0),100)
+        QTest.mouseRelease(view.focusProxy(),Qt.LeftButton,Qt.NoModifier,pos+QPoint(round(5*scale),0))
+        wait_render()
+        assert js(f"parseFloat(document.querySelector({json.dumps(third_blank)}).style.left)")>old_left+1
+        # Cancel after resizing: the selected blank must actually return, not just relabel.
+        click(third_blank)
+        click('[data-action=blank-break]');wait_render()
+        def blank_tops():
+            return js(f"Array.from(document.querySelectorAll('.blank-hit[data-id=\"{first}\"]')).map(el=>parseFloat(el.style.top))")
+        assert len(set(blank_tops()))==1
+        assert js("document.querySelector('[data-action=blank-break] span').textContent")=='移到下一行'
+        screenshot('fill-cancel-break.png')
+        # Repeat the user's second-blank sequence, keeping all later blanks in order.
+        second_blank=f'.blank-hit[data-id="{first}"][data-blank="{blank_ids[1]}"]'
+        click(second_blank);click('[data-action=blank-break]');wait_render()
+        tops=blank_tops();assert tops[0]<tops[1] and tops[1]==tops[2]
+        assert js("document.querySelector('[data-action=blank-break] span').textContent")=='取消此处换行'
+        click('[data-action=blank-break]');wait_render()
+        assert len(set(blank_tops()))==1
+        click(third_blank);click('[data-action=blank-break]');wait_render()
+        choose(f'[data-blank-score="{blank_ids[2]}"]','4')
+        assert blank_scores()==[2,2,4]
+        assert js(f"document.querySelector('[data-question-score=\"{first}\"]').value")=='8'
+        open_question_menu(first)
+        QTest.keyClick(view.focusProxy(),Qt.Key_Escape);QTest.qWait(80)
+        boundary=f'.boundary-hit[data-above="{first}"][data-below="{second}"]'
+        old_height=js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{first}\"]').style.height)")
+        drag_mm(boundary,5)
+        new_height=js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{first}\"]').style.height)")
+        assert new_height>old_height+1
+        open_question_menu(first)
+        click('[data-action=fill-down]');wait_render()
+        assert js("document.querySelectorAll('.fill-question-row')[1].dataset.select")==first
+        assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{first}\"]').style.height)")==new_height
+        count=len(downloads);click('#saveProject')
+        wait_for(lambda:len(downloads)>count and downloads[-1][0].isFinished(),'multi-blank saved')
+        stored=json.loads(downloads[-1][1].read_text(encoding='utf-8'))
+        stored_q=next(q for q in stored['subjective_questions'] if q['id']==first)
+        assert stored_q['fill_height_mm']>14
+        assert stored_q['fill_blanks'][2]['break_before']
+        assert stored_q['fill_blanks'][2]['width_mm'] is not None
+        page.chosen_file=str(downloads[-1][1]);click('#openProject');wait_render()
+        assert blank_scores()==[2,2,4]
+        assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{first}\"]').style.height)")==new_height
+        click('#autoLayout')
+        assert js("!document.querySelector('#autoLayoutConfirm').hidden")
+        assert js("document.querySelector('#autoLayoutConfirm').textContent.includes('覆盖已手动调整')")
+        screenshot('auto-layout-confirm.png')
+        click('#cancelAutoLayout')
+        assert js(f"parseFloat(document.querySelector('.hit-block[data-id=\"{first}\"]').style.height)")==new_height
+        click('#autoLayout');click('#confirmAutoLayout');wait_render()
+        assert blank_scores()==[2,2,4]
+        # Cancel/confirm removal is per blank, without removing the question.
+        click(third_blank)
+        click('[data-action=blank-delete]')
+        click('[data-action=delete-cancel]')
+        assert len(blank_scores())==3
+        click('[data-action=blank-delete]');click('[data-action=delete-confirm]');wait_render()
+        assert blank_scores()==[4,4]
+        assert js("document.querySelectorAll('.question-row').length")==9
+        screenshot('fill-edited-layout.png')
+        choose(f'[data-question-score="{first}"]','1')
+        assert blank_scores()==[1,0]
+        assert js(f"document.querySelector('.question-row[data-select=\"{first}\"] .blank-score-warning').textContent.includes('0分空')")
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)

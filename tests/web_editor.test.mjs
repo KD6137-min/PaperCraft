@@ -348,3 +348,100 @@ test('a new question splits only the added workspace',()=>{
   assert.deepEqual(p.web_tiling.starts.e,{page:4,side:'R',y:22});
   assert.deepEqual(p.web_tiling.starts.d,{page:3,side:'L',y:22});
 });
+import {ensureBlanks,setFillTotal,setBlankScore,addBlank,removeBlank,toggleBlankBreak,distributeScore,resizeBlank,fillBoundaryChange,applyFillBoundary} from '../web/static/fill-editor.js';
+const fillQuestion=()=>({id:'fill',kind:'fill',score:5});
+test('fill blank migration and integer allocation never lose points',()=>{
+  const q=fillQuestion();assert.equal(ensureBlanks(q)[0].score,5);
+  addBlank(q,'b');addBlank(q,'c');assert.deepEqual(q.fill_blanks.map(b=>b.score),[2,2,1]);
+  assert.deepEqual(distributeScore(2,[1,1,1]),[1,1,0]);
+  for(let total=0;total<=20;total++)for(let count=1;count<=30;count++) {
+    const a=distributeScore(total,Array(count).fill(1));
+    assert.equal(a.reduce((a,b)=>a+b,0),total);assert.ok(Math.max(...a)-Math.min(...a)<=1);
+  }
+});
+test('blank scores sum and total changes preserve proportional weights',()=>{
+  const q=fillQuestion();addBlank(q,'b');setBlankScore(q,'b',5);setBlankScore(q,q.fill_blanks[0].id,1);
+  assert.equal(q.score,6);setFillTotal(q,7);assert.deepEqual(q.fill_blanks.map(b=>b.score),[1,6]);
+  setBlankScore(q,'b',2.5);assert.equal(q.score,3.5);addBlank(q,'c');
+  assert.equal(Number(q.fill_blanks.reduce((s,b)=>s+b.score,0).toFixed(6)),3.5);
+  assert.throws(()=>setBlankScore(q,'b',1000),/总分/);
+});
+test('delete and line breaks preserve IDs/order and require one remaining blank',()=>{
+  const q=fillQuestion();addBlank(q,'b');addBlank(q,'c');
+  toggleBlankBreak(q,'b');assert.equal(q.fill_blanks[1].break_before,true);
+  toggleBlankBreak(q,'b',150);assert.equal(q.fill_blanks[1].break_before,false);
+  assert.throws(()=>toggleBlankBreak(q,q.fill_blanks[0].id),/第二个/);
+  removeBlank(q,'b');assert.deepEqual(q.fill_blanks.map(b=>b.score),[3,2]);
+  assert.deepEqual(q.fill_blanks.map(b=>b.id),['fill-blank-1','c']);
+  removeBlank(q,'c');assert.throws(()=>removeBlank(q,'fill-blank-1'),/至少保留/);
+});
+test('blank width drags hold the opposite edge and adjacent blank fixed',()=>{
+  const q=fillQuestion();addBlank(q,'b');
+  const slots=[{id:'fill-blank-1',row:0,x:24,w:40,left_limit:24,right_limit:64},{id:'b',row:0,x:68,w:40,left_limit:68,right_limit:108}];
+  assert.deepEqual(resizeBlank(q,slots,'fill-blank-1','right',-10),{x:24,w:30});
+  assert.equal(q.fill_blanks[1].gap_mm,10);
+  assert.deepEqual(resizeBlank(q,slots,'b','left',15),{x:83,w:25});
+  assert.deepEqual(resizeBlank(q,slots,'b','left',1000),{x:96,w:12});
+  assert.deepEqual(resizeBlank(q,slots,'b','right',1000),{x:68,w:40});
+});
+test('blank limits reject malformed score and excess blanks',()=>{
+  const q=fillQuestion();for(let i=1;i<30;i++)addBlank(q,`b${i}`);
+  assert.throws(()=>addBlank(q,'too-many'),/30/);
+  assert.throws(()=>distributeScore(NaN,[1]),/分值/);
+  assert.throws(()=>setBlankScore(q,q.fill_blanks[0].id,-1),/分值/);
+});
+test('cancelling a manual-width break fits both rows without changing scores or later breaks',()=>{
+  const q=fillQuestion();addBlank(q,'b');addBlank(q,'c');
+  q.fill_blanks[0].width_mm=100;
+  Object.assign(q.fill_blanks[1],{width_mm:90,gap_mm:8,break_before:true});
+  Object.assign(q.fill_blanks[2],{width_mm:75,gap_mm:6,break_before:true});
+  const before=structuredClone(q);
+  toggleBlankBreak(q,'b',150);
+  assert.equal(q.fill_blanks[1].break_before,false);
+  assert.ok(q.fill_blanks[0].width_mm+4+q.fill_blanks[1].width_mm+q.fill_blanks[1].gap_mm<=114.001);
+  assert.ok(q.fill_blanks.slice(0,2).every(b=>b.width_mm>=12));
+  assert.deepEqual(q.fill_blanks[2],before.fill_blanks[2]);
+  assert.deepEqual(q.fill_blanks.map(b=>[b.id,b.score]),before.fill_blanks.map(b=>[b.id,b.score]));
+  assert.equal(q.score,before.score);
+});
+test('cancelling a break preserves manual dimensions when they already fit',()=>{
+  const q=fillQuestion();addBlank(q,'b');
+  Object.assign(q.fill_blanks[0],{width_mm:30,gap_mm:2});
+  Object.assign(q.fill_blanks[1],{width_mm:40,gap_mm:3,break_before:true});
+  const expected=structuredClone(q);expected.fill_blanks[1].break_before=false;
+  toggleBlankBreak(q,'b',150);assert.deepEqual(q,expected);
+});
+test('an impossible break cancellation leaves widths and break state untouched',()=>{
+  const q=fillQuestion();for(const id of ['b','c','d','e'])addBlank(q,id);
+  q.fill_blanks[4].break_before=true;
+  const before=structuredClone(q);
+  assert.throws(()=>toggleBlankBreak(q,'e',100),/无法合并/);
+  assert.deepEqual(q,before);
+  assert.throws(()=>toggleBlankBreak(q,'e'),/等待预览/);
+  assert.deepEqual(q,before);
+});
+test('cancelling a break with excess trailing blanks fits the selected blank first',()=>{
+  const q=fillQuestion();for(const id of ['b','c','d','e','f'])addBlank(q,id);
+  q.fill_blanks.forEach(b=>b.width_mm=20);q.fill_blanks[3].break_before=true;
+  toggleBlankBreak(q,'d',120);
+  assert.equal(q.fill_blanks[3].break_before,false);
+  assert.ok(q.fill_blanks.slice(0,5).reduce((sum,b)=>sum+b.width_mm+b.gap_mm,16)<=84.001);
+  assert.equal(q.fill_blanks[5].width_mm,20);
+});
+test('first non-fill top respects fill minimum but can move down and back up',()=>{
+  const p={subjective_questions:[{id:'f',kind:'fill'},{id:'s',kind:'short'}],web_tiling:{
+    starts:{s:{page:1,side:'R',y:101}},minimums:{f:14,s:37}}};
+  const blocks=new Map([
+    ['f',{page_index:1,column_id:'p1-R',question_rect:{y:87,h:14}}],
+    ['s',{page_index:1,column_id:'p1-R',question_rect:{y:110,h:132}}],
+  ]);
+  const stopped=fillBoundaryChange(p,blocks,'s',80);
+  assert.equal(stopped.y,101);assert.match(stopped.label,/前题的最小高度/);
+  const down=fillBoundaryChange(p,blocks,'s',113);
+  assert.equal(down.delta,12);applyFillBoundary(p,blocks,down);
+  assert.equal(p.web_tiling.starts.s.y,113);assert.equal(p.subjective_questions[0].fill_height_mm,26);
+  blocks.get('f').question_rect.h=26;blocks.get('s').question_rect={y:122,h:120};
+  const up=fillBoundaryChange(p,blocks,'s',101);
+  assert.equal(up.delta,-12);applyFillBoundary(p,blocks,up);
+  assert.equal(p.web_tiling.starts.s.y,101);assert.equal(p.subjective_questions[0].fill_height_mm,14);
+});

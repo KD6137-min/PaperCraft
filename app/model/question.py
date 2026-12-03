@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
@@ -161,6 +162,10 @@ class SubjectiveQuestion:
     slot_page: int | None = None
     slot_column: str | None = None
 
+    # Stable per-blank grading data; web editing geometry, not scan segments.
+    fill_blanks: list[dict] | None = None
+    fill_height_mm: float | None = None
+
     @property
     def type_name(self) -> str:
         return SUBJECTIVE_TYPE_NAMES.get(self.kind, "other")
@@ -198,6 +203,7 @@ class SubjectiveQuestion:
             "kind": self.kind,
             "score": self.score,
             "height_mm": self.height_mm,
+            **({"fill_blanks": deepcopy(self.fill_blanks), "fill_height_mm": self.fill_height_mm} if self.fill_blanks is not None else {}),
             "hint": self.hint,
             "start_new_page": self.start_new_page,
             "slot_page": self.slot_page,
@@ -223,6 +229,8 @@ class SubjectiveQuestion:
             kind=kind,
             score=float(d.get("score", 10.0)),
             height_mm=height,
+            fill_blanks=deepcopy(d.get("fill_blanks")),
+            fill_height_mm=d.get("fill_height_mm"),
             hint=str(d.get("hint", "")),
             stem_image_data=str(stem.get("data", "")) if isinstance(stem, dict) else "",
             stem_image_mime=str(stem.get("mime", "image/png")) if isinstance(stem, dict) else "image/png",

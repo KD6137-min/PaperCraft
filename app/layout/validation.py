@@ -451,11 +451,13 @@ class _Validator:
                     self.add("error", "section_header_outside",
                              f"大题题头 {header.id} 超出栏范围。", page.page_index)
                 for row in page.objective_rows:
-                    if header.rect.intersects(row.rect):
+                    if header.rect.intersects(row.rect, gap=-TOL):
                         self.add("error", "section_header_overlap",
                                  f"大题题头 {header.id} 与横排重叠。", page.page_index)
                 for blk in page.subjective_blocks:
-                    if header.rect.intersects(blk.rect):
+                    # Shared edges are serialized to 1e-6 mm; ignore rounding noise,
+                    # not genuine overlap with the section heading.
+                    if header.rect.intersects(blk.rect, gap=-TOL):
                         self.add("error", "section_header_overlap",
                                  f"大题题头 {header.id} 与题目框重叠。", page.page_index,
                                  blk.question_id)

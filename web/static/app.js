@@ -1,6 +1,7 @@
 "use strict";
+import {ensureBlanks, setFillTotal, setBlankScore, addBlank, removeBlank, toggleBlankBreak, resizeBlank, fillBoundaryChange, applyFillBoundary} from "./fill-editor.js";
 import {addTiledPage, removeTiledQuestion, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
-import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
+import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
 const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",other:"其他"};
@@ -9,6 +10,7 @@ const defaults = {fill:[2,14],short:[10,45],calculation:[10,58],drawing:[10,58],
 const minHeights = MIN_QUESTION_HEIGHTS;
 let project = null;
 let selectedId = null;
+let selectedBlankId = null;
 let listDrag = null;
 let suppressListClickUntil = 0;
 let selectionVisible = false;
@@ -172,6 +174,7 @@ const iconPaths = {
   down: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
   left: '<path d="M20 12H4m6-6-6 6 6 6"/>',
   right: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  'plus': '<path d="M12 5v14M5 12h14"/>',
   'swap-up': '<path d="M8 20V5m-4 4 4-4 4 4M8 20h4a7 7 0 0 0 7-7V5m-3 3 3-3 3 3"/>',
   'swap-down': '<path d="M16 4v15m-4-4 4 4 4-4M16 4h-4a7 7 0 0 0-7 7v8m-3-3 3 3 3-3"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><path d="m3 17 5-5 4 4 4-7 5 8"/>',
@@ -216,8 +219,8 @@ function displayNumbers() { return projectNumbers(project); }
 
 function renderQuestionList() {
   // A preview response must not discard another score currently being typed.
-  const focused = document.activeElement?.matches("[data-question-score]") ? document.activeElement : null;
-  const draft = focused ? {id:focused.dataset.questionScore, value:focused.value} : null;
+  const focused = document.activeElement?.matches("[data-question-score],[data-blank-score]") ? document.activeElement : null;
+  const draft = focused ? {id:focused.dataset.questionScore || focused.dataset.blankQuestion, blank:focused.dataset.blankScore, value:focused.value} : null;
   const numbers = displayNumbers(), groups = questionGroups(project);
   $("#questionCount").textContent = `${project.subjective_questions.length} 题`;
   rebuildingQuestionList = true;
@@ -225,11 +228,13 @@ function renderQuestionList() {
     const firstId = escapeHtml(group.questions[0].id);
     return `<div class="major-row" data-group="${firstId}"><span class="major-number" draggable="true" data-major-start="${firstId}" title="第${group.label}大题；拖动调整整组顺序">${group.label}、${kinds[group.kind].replace(/题$/, "")}</span><div class="major-questions">${group.questions.map((q,index) => {
       const label = `${numbers[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${q.score}分`;
-      return `<div class="question-row ${selectionVisible && selectedId === q.id ? "active" : ""}" role="group" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><button type="button" class="question-select" aria-label="选中${label}" title="点击题号选题；拖动小框排序"><span class="chip-number">${index+1}.</span></button><label class="chip-score"><input type="number" min="0" max="1000" step="0.5" data-question-score="${escapeHtml(q.id)}" value="${q.score}" aria-label="${numbers[q.id]} ${kinds[q.kind]}分值" title="直接修改分值；回车确认，Esc 取消"><span class="chip-score-unit">分</span></label></div>`;
+      const blanks=q.kind==='fill'?ensureBlanks(q):[];
+      const blankFields=blanks.length?`<div class="blank-scores">${blanks.map((b,i)=>`<label class="chip-score"><button type="button" data-select-blank="${escapeHtml(b.id)}" data-blank-question="${escapeHtml(q.id)}" title="选中第${i+1}空">第${i+1}空</button><input type="number" min="0" max="1000" step="1" data-blank-score="${escapeHtml(b.id)}" data-blank-question="${escapeHtml(q.id)}" value="${b.score}" aria-label="${numbers[q.id]} 第${i+1}空分值"><span>分</span></label>`).join('')}${blanks.some(b=>b.score===0)?'<span class="blank-score-warning">含0分空，请检查各空分值</span>':''}</div>`:'';
+      return `<div class="question-row ${blanks.length?"fill-question-row":""} ${selectionVisible && selectedId === q.id ? "active" : ""}" role="group" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><button type="button" class="question-select" aria-label="选中${label}" title="点击题号选题；拖动小框排序"><span class="chip-number">${index+1}.</span></button><label class="chip-score">${blanks.length?"总分":""}<input type="number" min="0" max="1000" step="${blanks.length?1:.5}" data-question-score="${escapeHtml(q.id)}" value="${q.score}" aria-label="${numbers[q.id]} ${kinds[q.kind]}分值" title="直接修改分值；回车确认，Esc 取消"><span class="chip-score-unit">分</span></label>${blankFields}</div>`;
     }).join("")}</div></div>`;
   }).join("") || `<div class="empty-state">选择题型添加第一道主观题</div>`;
   if (draft) {
-    const input = Array.from(document.querySelectorAll("[data-question-score]")).find(el => el.dataset.questionScore === draft.id);
+    const input = Array.from(document.querySelectorAll("[data-question-score],[data-blank-score]")).find(el => draft.blank?el.dataset.blankScore===draft.blank && el.dataset.blankQuestion===draft.id:el.dataset.questionScore===draft.id);
     if (input) { input.value = draft.value; input.focus({preventScroll:true}); }
   }
   rebuildingQuestionList = false;
@@ -290,19 +295,26 @@ function renderQuestionEditor() {
   if (imageActions) imageActions.innerHTML = q.stem_image?.data
     ? `<button class="remove-image-button" data-action="remove-image" title="仅删除题图，保留题目、分值和提示">${icon("trash")}<span>删除题图（保留本题）</span></button>` : "";
   el.className = "question-editor";
+  if(q.kind==='fill') { el.innerHTML='<div class="fill-menu-help">点击填写线选中一个空；左右拖动选中空的边线可调整长度。</div>'; return; }
   el.innerHTML = `<label>题目提示<input data-qfield="hint" maxlength="100" value="${escapeHtml(q.hint || "")}"></label>${q.stem_image?.data ? `<label>图片宽度 · mm<input type="number" min="2" max="600" step="0.5" data-image-width value="${(currentBlock()?.stem_image_rect?.w || q.stem_image.rect?.[2] || 80).toFixed(1)}"></label>` : ""}`;
 }
 
 function selectQuestion(id, showCard = false, point = null) {
   const toggleOff = showCard && menuState?.id === id;
-  selectedId = id; selectionVisible = true;
+  selectedId = id; selectedBlankId=null; selectionVisible = true;
   renderQuestionList();
   drawSelection();
   if (showCard && !toggleOff) showActionCard(id, point);
   else closeActionCard();
 }
 
+function selectBlank(questionId,blankId,point=null) {
+  selectedId=questionId;selectedBlankId=blankId;selectionVisible=true;
+  renderQuestionList();drawSelection();showActionCard(questionId,point);
+}
 function drawSelection() {
+  document.querySelectorAll('.blank-hit').forEach(el=>el.classList.toggle('selected',selectionVisible && el.dataset.id===selectedId && el.dataset.blank===selectedBlankId));
+  document.querySelectorAll('.fill-boundary').forEach(el=>el.classList.toggle('selected',selectionVisible && (el.dataset.owner===selectedId || el.dataset.below===selectedId)));
   document.querySelectorAll(".hit-block").forEach(el => el.classList.toggle("selected", selectionVisible && el.dataset.id === selectedId));
   document.querySelectorAll(".image-hit").forEach(el => el.classList.toggle("selected", selectionVisible && el.dataset.id === selectedId));
 }
@@ -321,15 +333,18 @@ function showActionCard(id, point = null) {
   const card = document.createElement("div"); card.className = "action-card";
   card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "题目布局调整");
   const button = (action, symbol, label, title, extra="") => `<button class="remote-button ${extra}" data-action="${action}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${label}</span></button>`;
+  const q=selectedQuestion(), fill=q.kind==='fill';
+  card.classList.toggle('fill-action-card',fill);
   card.innerHTML = `<div class="image-actions"></div>
     <div class="remote-pad" aria-label="题目位置和分值">
-      <label class="card-score">分值<input type="number" min="0" max="1000" step="0.5" data-qfield="score" aria-label="本题分值"></label>
-      ${button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
-      ${button("image","image","上传题图","上传题图","nav-upload upload-button")}
-      ${button("left","left","左栏","移到左栏","nav-left")}
-      <div class="remote-center"><strong data-card-number></strong></div>
-      ${button("right","right","右栏","移到右栏","nav-right")}
-      ${button("next","down","下一页","移到下一页左栏","nav-next")}
+      <label class="card-score">${fill?"本题总分":"分值"}<input type="number" min="0" max="1000" step="${fill?1:.5}" data-qfield="score" aria-label="本题分值"></label>
+      ${fill?button("fill-up","up","上移","与上一道填空题交换位置","nav-prev"):button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
+      ${fill?button("blank-delete","trash","删除此空","删除选中的空","nav-upload blank-delete-button"):button("image","image","上传题图","上传题图","nav-upload upload-button")}
+      ${fill?'':button("left","left","左栏","移到左栏","nav-left")}
+      <div class="remote-center"><strong data-card-number></strong><span data-card-blank></span></div>
+      ${fill?button("blank-add","plus","新增一空","新增一空并重新均分本题总分","nav-right"):button("right","right","右栏","移到右栏","nav-right")}
+      ${fill?button("blank-break","down","移到下一行","从选中的空开始换行","nav-break"):''}
+      ${fill?button("fill-down","down","下移","与下一道填空题交换位置","nav-next"):button("next","down","下一页","移到下一页左栏","nav-next")}
       ${button("delete","trash","删除本题","删除本题","nav-delete delete-button")}
       <div class="delete-confirm" role="alertdialog" aria-label="确认删除本题" hidden><p></p><div><button data-action="delete-cancel">取消</button><button data-action="delete-confirm">确定删除</button></div></div>
     </div>
@@ -354,6 +369,14 @@ function updateMenuButtons() {
   const number = displayNumbers()[q.id];
   card.querySelector("[data-card-number]").textContent = number;
   const block = currentBlock(), ready = renderedRevision === project.revision && !!block;
+  if(q.kind==='fill') {
+    const blanks=ensureBlanks(q), index=blanks.findIndex(b=>b.id===selectedBlankId);
+    card.querySelector('[data-card-blank]').textContent=index>=0?`第${index+1}空`:'';
+    for(const [action,disabled] of [['fill-up',!adjacentQuestion(project,q.id,-1)],['fill-down',!adjacentQuestion(project,q.id,1)],['blank-add',blanks.length>=30],['blank-delete',index<0 || blanks.length===1],['blank-break',index<=0]])card.querySelector(`[data-action="${action}"]`).disabled=!ready || disabled;
+    const br=card.querySelector('[data-action="blank-break"]');
+    br.querySelector('span').textContent=blanks[index]?.break_before?'取消此处换行':'移到下一行';
+    return;
+  }
   for (const action of ["prev","next","left","right","image"]) {
     const button = card.querySelector(`[data-action="${action}"]`);
     let disabled = !ready;
@@ -387,6 +410,15 @@ function drawPages(result) {
     for (const block of layout.subjective_blocks) {
       const hit = document.createElement("div"); hit.className = "hit-block"; hit.dataset.id = block.question_id; hit.dataset.page = layout.page_index; hit.style.cssText = rectStyle(block.question_rect, layout.width_mm, layout.height_mm);
       hit.addEventListener("click", event => { event.stopPropagation(); selectQuestion(block.question_id, true, {x:event.clientX,y:event.clientY}); }); page.append(hit);
+      for(const slot of block.fill_slots || []) {
+        const blank=document.createElement('div');blank.className='blank-hit';blank.dataset.id=block.question_id;blank.dataset.blank=slot.id;
+        blank.setAttribute('role','button');blank.tabIndex=0;blank.setAttribute('aria-label',`${displayNumbers()[block.question_id]} 第${slot.index+1}空`);
+        blank.style.cssText=rectStyle(slot.rect,layout.width_mm,layout.height_mm);
+        for(const edge of ['left','right']) {const handle=document.createElement('div');handle.className=`blank-edge blank-${edge}`;handle.dataset.edge=edge;blank.append(handle);}
+        blank.addEventListener('click',event=>{event.stopPropagation();selectBlank(block.question_id,slot.id,{x:event.clientX,y:event.clientY});});
+        blank.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();selectBlank(block.question_id,slot.id);}});
+        blank.addEventListener('pointerdown',event=>startBlankDrag(event,blank,page,block,slot,layout));page.append(blank);
+      }
       if (block.stem_image_rect) {
         const q = result.project.subjective_questions.find(q => q.id === block.question_id);
         const visual = document.createElement("div"); visual.className = "stem-visual"; visual.style.cssText = rectStyle(block.stem_image_rect, layout.width_mm, layout.height_mm);
@@ -431,7 +463,7 @@ function addTiledHandles(page,layout,result) {
   const questions=project.subjective_questions;
   const blocks=result.pages.flatMap(item=>item.layout.subjective_blocks);
   const seen=new Map();
-  const add=(block,part,nextId,y,kind)=>{
+  const add=(block,part,nextId,y,kind,boundaryY=y)=>{
     const column=(part.page_index-1)*2+(part.column_id.endsWith('-R')?1:0);
     const key=`${column}:${y.toFixed(4)}:${nextId}`;
     if(seen.has(key)) {
@@ -449,8 +481,9 @@ function addTiledHandles(page,layout,result) {
     const geometry=project.web_tiling.columns[column];
     const visualY=Math.min(y,geometry.bottom-1.5);
     handle.style.cssText=`left:${(rect.x+7)/layout.width_mm*100}%;width:${(rect.w-14)/layout.width_mm*100}%;top:${visualY/layout.height_mm*100}%`;
+    if(block.kind==='fill'){handle.classList.add('fill-boundary');handle.dataset.owner=block.question_id;}
     handle.title=nextId?'拖动分界线分配相邻题目的空间':'拖动下沿收回末尾续答空间';
-    handle.addEventListener('pointerdown',event=>startTiledDrag(event,handle,page,layout,block.question_id,nextId,column,y));
+    handle.addEventListener('pointerdown',event=>startTiledDrag(event,handle,page,layout,selectedId===nextId?selectedId:block.question_id,nextId,column,boundaryY,y-boundaryY));
     handle.addEventListener('click',event=>event.stopPropagation());
     page.append(handle);
   };
@@ -458,12 +491,13 @@ function addTiledHandles(page,layout,result) {
     const i=questions.findIndex(q=>q.id===block.question_id), next=questions[i+1];
     const primary={page_index:block.page_index,column_id:block.column_id,question_rect:block.question_rect};
     if(primary.page_index===layout.page_index) {
-      if(block.kind!=='fill' && i>0) {
+      if(i>0) {
         const start=project.web_tiling.starts[block.question_id];
-        add(block,primary,block.question_id,start.y,'top');
+        // The visible question starts below its section heading. Drag this edge,
+        // while moving the logical boundary and heading together.
+        add(block,primary,block.question_id,primary.question_rect.y,'top',start.y);
       }
-      if(block.kind!=='fill' || next?.kind!=='fill')
-        add(block,primary,next?.id || null,block.question_rect.y+block.question_rect.h,'bottom');
+      add(block,primary,next?.id || null,block.question_rect.y+block.question_rect.h,'bottom');
     }
     for(const part of block.continuations || []) {
       if(part.page_index===layout.page_index)
@@ -472,7 +506,48 @@ function addTiledHandles(page,layout,result) {
   }
 }
 
-function startTiledDrag(event,handle,page,layout,id,nextId,column,startY) {
+async function commitFillEdit(edit,message) {
+  if(!geometryReady())return false;
+  const candidate=structuredClone(project);
+  const point=menuState?.point;
+  try {edit(candidate);} catch(error){notify(error.message);return false;}
+  candidate.revision=(candidate.revision || 1)+1;
+  clearTimeout(renderTimer);renderSerial++;setBusy(true);
+  try {
+    const result=await (await api('/api/render',candidate)).json();
+    dirty=true;acceptResult(result);
+    if(selectedQuestion())showActionCard(selectedId,point);
+    const zero=selectedQuestion()?.fill_blanks?.some(b=>b.score===0);
+    notify(message+(zero?' 存在0分空，请检查各空分值。':''));return true;
+  } catch(error){notify(`调整未生效，已保留原布局：${error.message}`);return false;}
+  finally {setBusy(false);}
+}
+
+function startBlankDrag(event,element,page,block,slot,layout) {
+  const edge=event.target.dataset.edge;
+  if(event.button!==0 || !edge || selectedBlankId!==slot.id || !geometryReady() || cancelDrag)return;
+  event.preventDefault();event.stopPropagation();closeActionCard();
+  const start=event.clientX, original=element.style.cssText;
+  let delta=0, changed=false;
+  element.setPointerCapture(event.pointerId);
+  const update=move=>{
+    delta=(move.clientX-start)*layout.width_mm/page.clientWidth;
+    const q=structuredClone(selectedQuestion()),preview=resizeBlank(q,block.fill_slots,slot.id,edge,delta);
+    changed=Math.abs(preview.x-slot.x)>.05 || Math.abs(preview.w-slot.w)>.05;
+    element.style.cssText=rectStyle({...slot.rect,x:preview.x,w:preview.w},layout.width_mm,layout.height_mm);
+  };
+  const cleanup=()=>{
+    element.removeEventListener('pointermove',update);element.removeEventListener('pointerup',finish);element.removeEventListener('pointercancel',cancel);
+    if(element.hasPointerCapture(event.pointerId))element.releasePointerCapture(event.pointerId);cancelDrag=null;
+  };
+  const finish=move=>{update(move);cleanup();element.style.cssText=original;
+    if(changed)commitFillEdit(candidate=>resizeBlank(candidate.subjective_questions.find(q=>q.id===block.question_id),block.fill_slots,slot.id,edge,delta),'已调整填写线长度。');
+  };
+  const cancel=()=>{cleanup();element.style.cssText=original;};cancelDrag=cancel;
+  element.addEventListener('pointermove',update);element.addEventListener('pointerup',finish);element.addEventListener('pointercancel',cancel);
+}
+
+function startTiledDrag(event,handle,page,layout,id,nextId,column,startY,visualOffset=0) {
   if(event.button!==0 || cancelDrag || !geometryReady()) return;
   event.preventDefault(); event.stopPropagation(); selectQuestion(id);
   const originalY=event.clientY;
@@ -489,10 +564,10 @@ function startTiledDrag(event,handle,page,layout,id,nextId,column,startY) {
     // Four millimetres of release hysteresis prevents edge flicker.
     if(snapped!==null && Math.abs(raw-snapped)<16) raw=snapped;
     try {
-      change=tiledDragPosition(project,nextId,column,raw);
+      change=fillBoundaryChange(project,allBlocks(),nextId,raw) || tiledDragPosition(project,nextId,column,raw);
       const geometry=project.web_tiling.columns[column];
       snapped=change.y===geometry.top?geometry.top:change.y===geometry.bottom?geometry.bottom:null;
-      guide.style.top=`${change.y/layout.height_mm*100}%`;
+      guide.style.top=`${Math.min(change.y+visualOffset,geometry.bottom-1.5)/layout.height_mm*100}%`;
       label.textContent=change.label;
     } catch(error) {change=null; label.textContent=error.message;}
   };
@@ -505,7 +580,8 @@ function startTiledDrag(event,handle,page,layout,id,nextId,column,startY) {
   const finish=async move=>{
     update(move);cleanup();if(!moved || !change)return;
     const candidate=structuredClone(project);
-    applyTiledBoundary(candidate,nextId,change.position);
+    if(change.before)applyFillBoundary(candidate,allBlocks(),change);
+    else applyTiledBoundary(candidate,nextId,change.position);
     candidate.revision=(candidate.revision || 1)+1;
     clearTimeout(renderTimer);renderSerial++;setBusy(true);
     try {
@@ -757,6 +833,7 @@ async function render() {
 
 function acceptResult(result) {
   project = structuredClone(result.project); renderedRevision = project.revision;
+  if(!selectedQuestion()?.fill_blanks?.some(b=>b.id===selectedBlankId))selectedBlankId=null;
   lastResult = result;
   // Automatic layout is applied once. Later edits use the resulting anchors.
   if(!project.subjective_questions.some(q=>q.slot_page!=null && q.slot_column!=null)) freezeSlots();
@@ -874,11 +951,12 @@ function performAction(action) {
   if(!["delete","delete-confirm"].includes(action) && confirmation) { confirmation.hidden=true; $(".delete-button")?.setAttribute("aria-expanded","false"); }
   if (["prev","next","left","right"].includes(action)) { moveSlot(action); return; }
   if (action === "image") { if (q && geometryReady()) { $("#imageFile").dataset.questionId=q.id; $("#imageFile").click(); } return; }
-  if (action === "auto") { autoLayout(); return; }
+  if (action === "auto") { $('#autoLayoutConfirm').hidden=false;$('#confirmAutoLayout').focus();return; }
   if (!q) return;
   const index = project.subjective_questions.indexOf(q);
   if (action === "delete") {
     if(!confirmation) return;
+    confirmation.dataset.mode="question";
     confirmation.dataset.id=q.id;
     confirmation.querySelector("p").textContent=`确定删除 ${displayNumbers()[q.id]} · ${kinds[q.kind]}？`;
     confirmation.hidden=false; $(".delete-button").setAttribute("aria-expanded","true");
@@ -887,12 +965,32 @@ function performAction(action) {
   }
   if (action === "delete-confirm") {
     if(!confirmation || confirmation.hidden || confirmation.dataset.id!==q.id) return;
+    if(confirmation.dataset.mode==='blank') {
+      const bid=confirmation.dataset.blank;
+      commitFillEdit(candidate=>removeBlank(candidate.subjective_questions.find(item=>item.id===q.id),bid),'已删除此空，剩余空已重新均分总分。');return;
+    }
     if(project.web_tiling) removeTiledQuestion(project,q.id);
     else project.subjective_questions.splice(index,1);
     selectedId = null; selectionVisible = false; pendingRevealId = null;
     closeActionCard(); renderQuestionList(); drawSelection(); markChanged();
     notify("本题已删除。");
     return;
+  }
+  if(q.kind==='fill' && ['fill-up','fill-down','blank-add','blank-break','blank-delete'].includes(action)) {
+    if(!geometryReady())return;
+    if(action==='blank-delete') {
+      if(!selectedBlankId || ensureBlanks(q).length<=1)return;
+      confirmation.dataset.mode='blank';confirmation.dataset.id=q.id;confirmation.dataset.blank=selectedBlankId;
+      confirmation.querySelector('p').textContent=`确定删除第${q.fill_blanks.findIndex(b=>b.id===selectedBlankId)+1}空？本题总分不变，剩余空将重新均分。`;
+      confirmation.hidden=false;confirmation.querySelector('[data-action="delete-cancel"]').focus();return;
+    }
+    const bid=selectedBlankId;
+    commitFillEdit(candidate=>{
+      const target=candidate.subjective_questions.find(item=>item.id===q.id);
+      if(action==='blank-add')addBlank(target,newQuestionId());
+      else if(action==='blank-break')toggleBlankBreak(target,bid,currentBlock().question_rect.w);
+      else swapQuestion(candidate,allBlocks(),q.id,action==='fill-up'?-1:1);
+    },action==='blank-add'?'已新增一空，各空已重新均分本题总分。':'已更新填空题。');return;
   }
   if (action === "remove-image") {
     if (!q.stem_image?.data || !confirm("仅删除本题的题图？题目、分值和提示都会保留。")) return;
@@ -923,11 +1021,11 @@ function bindEvents() {
   bindZoomDock();
   const questionList = $("#questionList");
   questionList.addEventListener("focusin", event => {
-    if (event.target.matches("[data-question-score]")) event.target.closest(".question-row").draggable = false;
+    if (event.target.matches("[data-question-score],[data-blank-score]")) event.target.closest(".question-row").draggable = false;
   });
   questionList.addEventListener("focusout", event => {
     const input = event.target;
-    if (!input.matches("[data-question-score]")) return;
+    if (!input.matches("[data-question-score],[data-blank-score]")) return;
     input.closest(".question-row").draggable = true;
     // Restored drafts are programmatic values: browsers may not emit a native
     // change on blur. Commit explicitly, except during a list rebuild.
@@ -935,10 +1033,13 @@ function bindEvents() {
   });
   questionList.addEventListener("keydown", event => {
     const input = event.target;
-    if (!input.matches("[data-question-score]")) return;
+    if (!input.matches("[data-question-score],[data-blank-score]")) return;
     if (event.key === "Enter" || event.key === "Escape") {
       event.preventDefault(); event.stopPropagation();
-      if (event.key === "Escape") input.value = project.subjective_questions.find(q => q.id === input.dataset.questionScore)?.score ?? "";
+      if (event.key === "Escape") {
+        const q=project.subjective_questions.find(q=>q.id===(input.dataset.questionScore || input.dataset.blankQuestion));
+        input.value=input.dataset.blankScore?q?.fill_blanks.find(b=>b.id===input.dataset.blankScore)?.score ?? '':q?.score ?? '';
+      }
       else input.dispatchEvent(new Event("change", {bubbles:true}));
       input.blur();
     }
@@ -946,7 +1047,9 @@ function bindEvents() {
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
   document.addEventListener("click", event => {
     if (event.target.closest("#questionList") && Date.now() < suppressListClickUntil) return;
-    if (event.target.closest(".chip-score,[data-question-score],[data-major-start],.add-row")) return;
+    const blankButton=event.target.closest('[data-select-blank]');
+    if(blankButton) {selectBlank(blankButton.dataset.blankQuestion,blankButton.dataset.selectBlank);return;}
+    if (event.target.closest(".chip-score,[data-question-score],[data-blank-score],[data-major-start],.add-row")) return;
     const removeType = event.target.closest("[data-remove-objective]");
     if (removeType) {
       const kind = removeType.dataset.removeObjective;
@@ -964,11 +1067,16 @@ function bindEvents() {
       selectQuestion(id);
       return;
     }
-    if (!event.target.closest(".action-card,.hit-block,.image-hit,.boundary-hit")) { closeActionCard(); selectionVisible = false; renderQuestionList(); drawSelection(); }
+    if (!event.target.closest(".action-card,.hit-block,.image-hit,.boundary-hit,.blank-hit")) { closeActionCard(); selectionVisible = false; renderQuestionList(); drawSelection(); }
   });
   document.addEventListener("input", event => { const el = event.target; if (el.matches("[data-field],[data-nested]") && el.type === "text") { if (el.dataset.field) project[el.dataset.field] = el.value; else { const [parent,key] = el.dataset.nested.split("."); project[parent][key] = el.value; } markChanged(); } if (el.matches("[data-qfield=hint]")) { const q=selectedQuestion(); if(q) { q.hint=el.value; markChanged(); } } });
   document.addEventListener("change", event => {
     const el = event.target;
+    if(el.matches('[data-blank-score]')) {
+      const q=project.subjective_questions.find(q=>q.id===el.dataset.blankQuestion);if(!q)return;
+      try {setBlankScore(q,el.dataset.blankScore,normalizeQuestionScore(el.value));el.value=q.fill_blanks.find(b=>b.id===el.dataset.blankScore).score;renderQuestionList();renderQuestionEditor();markChanged();}
+      catch(error){el.value=q.fill_blanks.find(b=>b.id===el.dataset.blankScore)?.score;notify(error.message);}return;
+    }
     if (el.matches("[data-question-score]")) {
       const q = project.subjective_questions.find(q => q.id === el.dataset.questionScore);
       if (!q) return;
@@ -976,7 +1084,7 @@ function bindEvents() {
         const score = normalizeQuestionScore(el.value);
         el.value = score;
         if (score === q.score) return;
-        q.score = score;
+        if(q.kind==='fill')setFillTotal(q,score);else q.score = score;
         const row = el.closest(".question-row"), label = `${displayNumbers()[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${score}分`;
         row.setAttribute("aria-label", label); row.title = `${label}；拖动排序`;
         row.querySelector(".question-select").setAttribute("aria-label", `选中${label}`);
@@ -984,6 +1092,7 @@ function bindEvents() {
           const popupScore = $(".action-card [data-qfield=score]");
           if (popupScore) popupScore.value = score;
         }
+        if(q.kind==='fill')renderQuestionList();
         markChanged();
       } catch (error) { el.value = q.score; notify(error.message); }
       return;
@@ -996,7 +1105,8 @@ function bindEvents() {
       const field=el.dataset.qfield;
       if(field==="hint") q.hint=el.value;
       else if(field==="score") {
-        q.score=Math.max(0,Math.min(1000,Number(el.value) || 0));
+        if(q.kind==='fill') {try {setFillTotal(q,normalizeQuestionScore(el.value));} catch(error){el.value=q.score;notify(error.message);return;}}
+        else q.score=Math.max(0,Math.min(1000,Number(el.value) || 0));
         el.value=q.score;
       } else return;
       renderQuestionList(); markChanged();
@@ -1036,6 +1146,8 @@ function bindEvents() {
     revealLastPage=true; closeActionCard(); markChanged();
   });
   $("#autoLayout").addEventListener("click",() => performAction("auto"));
+  $('#cancelAutoLayout').addEventListener('click',()=>{$('#autoLayoutConfirm').hidden=true;$('#autoLayout').focus();});
+  $('#confirmAutoLayout').addEventListener('click',()=>{$('#autoLayoutConfirm').hidden=true;autoLayout();});
   $("#saveProject").addEventListener("click",() => { download(new Blob([JSON.stringify(project,null,2)+"\n"],{type:"application/json"}),fileName(".jypaper")); dirty=false; notify("项目文件已下载。"); });
   $("#exportPdf").addEventListener("click",() => exportPdf());
   $("#openProject").addEventListener("click",() => $("#projectFile").click());
@@ -1062,7 +1174,7 @@ function bindEvents() {
     resizeFrame = requestAnimationFrame(() => { sizePages(); positionActionCard(); positionZoomControls(); });
   }).observe($("#canvasScroll"));
   window.addEventListener("beforeunload",event => { if(dirty) { event.preventDefault(); event.returnValue=""; } });
-  window.addEventListener("keydown", event => { if(event.key==="Escape") { cancelDrag?.(); cancelSidebarDrag?.(); cancelZoomDrag?.(); closeActionCard(); } if((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="s" && project) { event.preventDefault(); $("#saveProject").click(); } });
+  window.addEventListener("keydown", event => { if(event.key==="Escape") { cancelDrag?.(); cancelSidebarDrag?.(); cancelZoomDrag?.(); closeActionCard(); $('#autoLayoutConfirm').hidden=true; } if((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="s" && project) { event.preventDefault(); $("#saveProject").click(); } });
 }
 
 async function uploadImage(event) {

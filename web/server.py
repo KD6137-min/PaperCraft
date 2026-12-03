@@ -277,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/default":
             self._json(200, {"project": WebProject.default().to_dict()})
             return
-        names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/editor-core.js": "editor-core.js", "/tiled-editor.js": "tiled-editor.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
+        names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/editor-core.js": "editor-core.js", "/tiled-editor.js": "tiled-editor.js", "/fill-editor.js": "fill-editor.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
         name = names.get(path)
         if name is None:
             self.send_error(404)
