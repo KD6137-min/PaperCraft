@@ -225,7 +225,7 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 .paper-actions .text-button { padding: 7px 0; }
 .score-number { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .score-target,.score-equal { color: #25805c; }
-.score-under { color: #b87513; }
+.score-under { color: #c2463e; }
 .score-over { color: #c2463e; }
 
 .image-actions:not(:empty) { margin-bottom: 10px; }

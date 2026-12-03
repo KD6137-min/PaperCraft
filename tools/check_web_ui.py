@@ -663,6 +663,8 @@ def main():
         for target, state in ((total+5, 'under'), (total-5, 'over'), (total, 'equal')):
             choose('[data-field=target_total_score]', str(target))
             assert js(f"!!document.querySelector('#scoreSummary .score-{state}')")
+            expected_color = 'rgb(37, 128, 92)' if state == 'equal' else 'rgb(194, 70, 62)'
+            assert js(f"getComputedStyle(document.querySelector('#scoreSummary .score-{state}')).color") == expected_color
             assert js("!document.querySelector('#issues').textContent.includes('目标总分')")
         screenshot('score-and-wrapped-sidebar.png')
         old_pages = js("document.querySelectorAll('.paper-page').length")
