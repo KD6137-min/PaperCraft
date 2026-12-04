@@ -2,6 +2,7 @@
 import argparse
 import json
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 from pathlib import Path
 import subprocess
@@ -34,8 +35,11 @@ def execute(root,cache,*,run=run_command):
             snapshot(root,cache)
             try:
                 # The installer also checks the global app mutex and owns the startup gate.
+                from desktop.storage_layout import installed_layout
+                layout=installed_layout(root)
+                target=layout.root if layout else root
                 args=[str(cache/'ready.exe'),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',
-                      '/DIR='+str(root),'/LOG='+str(cache/'installer.log')]
+                      '/UPDATER=1','/DIR='+str(target),'/LOG='+str(cache/'installer.log')]
                 completed=run(args,creationflags=subprocess.CREATE_NO_WINDOW)
                 if completed.returncode not in (0,3010):raise RuntimeError('安装器返回错误 '+str(completed.returncode))
                 if installation(root)[1]!=data['version']:raise RuntimeError('安装后的版本不符')
@@ -46,6 +50,7 @@ def execute(root,cache,*,run=run_command):
                 env=os.environ.copy();env['QT_QPA_PLATFORM']='offscreen'
                 checked=run([str(root/'答题卡生成器.exe'),'--smoke-test',str(probe)],env=env,timeout=210,creationflags=subprocess.CREATE_NO_WINDOW)
                 result=json.loads((probe/'results.json').read_text(encoding='utf-8'))
+                (cache/'validation-results.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
                 if checked.returncode or not result.get('ok'):raise RuntimeError('新版启动验收失败')
                 remove_obsolete(root,cache)
                 state.update(status='installed',version=data['version'],updated=int(time.time()),failed_version=None)
@@ -58,6 +63,9 @@ def execute(root,cache,*,run=run_command):
                 state.update(status='failed',version=restored,failed_version=data['version'],updated=int(time.time()))
                 write_state(cache,state)
                 raise
+            finally:
+                try:clear_validation(cache)
+                except (OSError,ValueError):logging.warning('Validation cleanup deferred')
 
 
 def main(argv=None):
@@ -65,7 +73,7 @@ def main(argv=None):
     p.add_argument('--root',required=True,type=Path);p.add_argument('--cache',required=True,type=Path)
     p.add_argument('--parent',required=True,type=int)
     args=p.parse_args(argv);args.cache.mkdir(parents=True,exist_ok=True)
-    logging.basicConfig(filename=args.cache/'updater.log',encoding='utf-8',level=logging.INFO)
+    logging.basicConfig(handlers=[RotatingFileHandler(args.cache/'updater.log',maxBytes=1_000_000,backupCount=2,encoding='utf-8')],level=logging.INFO)
     try:
         # Capture child PIDs before the parent is gone, then wait without killing them.
         for pid in descendant_pids(args.parent):wait_process(pid)

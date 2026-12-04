@@ -56,8 +56,8 @@ def download(manifest,cache,cancelled,*,opener=network_open):
 
 class UpdateController(QObject):
     message=Signal(str)
-    def __init__(self,root,data_root,parent=None):
-        super().__init__(parent);self.root=Path(root);self.cache=Path(data_root)/'updates'
+    def __init__(self,root,data_root,parent=None,*,cache=None):
+        super().__init__(parent);self.root=Path(root);self.cache=Path(cache) if cache is not None else Path(data_root)/'updates'
         self.cancel=threading.Event();self.thread=None;self.closing=False
         installation(self.root)
     def check(self,manual=False):
@@ -68,6 +68,11 @@ class UpdateController(QObject):
             with CacheLock(self.cache):
                 state=read_state(self.cache);now=int(time.time())
                 if state.get('status')=='launching' and now-state.get('updated',0)<600:return
+                from desktop.storage_layout import remove_tree
+                runtime=self.cache/'helper-runtime'
+                try:remove_tree(runtime,self.cache)
+                except (OSError,ValueError):pass
+                (self.cache/'download.part').unlink(missing_ok=True)
                 if not manual and state.get('status')=='ready':
                     try:verify_manifest((self.cache/'ready.json').read_bytes(),PUBLIC_KEY,APP_VERSION)
                     except Exception:
@@ -80,6 +85,7 @@ class UpdateController(QObject):
                 data=verify_manifest(raw,PUBLIC_KEY,APP_VERSION,allow_current=True)
                 state.update(next_check=now+CHECK_INTERVAL,failures=0)
                 if data['version']==APP_VERSION:
+                    for name in ('ready.exe','ready.json','download.part'): (self.cache/name).unlink(missing_ok=True)
                     state['status']='current';write_state(self.cache,state);self.message.emit('当前已是最新版本 '+APP_VERSION);return
                 if not manual and state.get('failed_version')==data['version']:
                     write_state(self.cache,state)
@@ -114,7 +120,9 @@ class UpdateController(QObject):
                 shutil.copy2(self.root/'update-helper.exe',helper)
                 state.update(status='launching',updated=int(time.time()));write_state(self.cache,state)
                 args=[str(helper),'--cache',str(self.cache),'--root',str(self.root),'--parent',str(os.getpid())]
-                subprocess.Popen(args,creationflags=subprocess.CREATE_NO_WINDOW|subprocess.DETACHED_PROCESS,
+                runtime=self.cache/'helper-runtime';runtime.mkdir(exist_ok=True)
+                env=os.environ.copy();env['TEMP']=env['TMP']=str(runtime)
+                subprocess.Popen(args,env=env,creationflags=subprocess.CREATE_NO_WINDOW|subprocess.DETACHED_PROCESS,
                                  close_fds=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 return True
         except Exception:

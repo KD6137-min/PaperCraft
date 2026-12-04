@@ -13,8 +13,8 @@ import time
 from app import APP_VERSION
 
 from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
-from PySide6.QtGui import QAction, QFont, QIcon
-from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
+from PySide6.QtGui import QAction, QFont, QIcon, QDesktopServices
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QPushButton, QLabel
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile,
     QWebEngineScript, QWebEngineSettings, QWebEngineUrlRequestInterceptor,
@@ -73,10 +73,11 @@ class DesktopPage(QWebEnginePage):
 
 
 class DesktopWindow(QMainWindow):
-    def __init__(self, service, *, page_class=DesktopPage, settings=None, updater=None):
+    def __init__(self, service, *, page_class=DesktopPage, settings=None, updater=None, storage=None):
         super().__init__()
         self.service = service
         self.updater = updater
+        self.storage = storage
         self._draft_flushed = False
         self.prefs = settings or QSettings('PaperCraft', 'OfflineAnswerCard')
         self._checking_close = False
@@ -95,6 +96,7 @@ class DesktopWindow(QMainWindow):
         self.setCentralWidget(self.view)
         # Off-the-record profile: no remote cookies, browsing history, or cached papers.
         self.profile = QWebEngineProfile(self)
+        self.profile.setHttpCacheType(QWebEngineProfile.NoCache)
         self.requests = LocalRequests(service, self.profile)
         self.profile.setUrlRequestInterceptor(self.requests)
         self.page = page_class(self.profile, self)
@@ -116,6 +118,19 @@ class DesktopWindow(QMainWindow):
         self.view.loadFinished.connect(self.on_loaded)
         self.page.renderProcessTerminated.connect(self.on_renderer_stopped)
         self.statusBar().showMessage('正在启动本机排版引擎…')
+        if storage:
+            files = self.menuBar().addMenu('文件与存储')
+            for label, folder in (('打开答题卡文件夹', storage.projects), ('打开导出文件夹', storage.exports),
+                                  ('打开软件目录', storage.root)):
+                action = QAction(label, self)
+                action.triggered.connect(lambda _=False, path=folder: QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))))
+                files.addAction(action)
+            manage = QAction('管理恢复草稿', self)
+            manage.triggered.connect(self.manage_drafts)
+            files.addAction(manage)
+            clean = QAction('清理临时缓存（不删除草稿）', self)
+            clean.triggered.connect(self.clean_cache)
+            files.addAction(clean)
         help_menu=self.menuBar().addMenu('帮助')
         about=QAction('关于 · '+APP_VERSION,self)
         about.triggered.connect(lambda:QMessageBox.information(self,TITLE,'答题卡生成器 '+APP_VERSION+'\n'+('安装版：更新在后台下载，正常退出后安装。' if updater else '便携/开发版：请通过安装包迁移到安装版。')+'\n草稿保存在本机，请继续手动保存项目备份。'))
@@ -127,6 +142,39 @@ class DesktopWindow(QMainWindow):
             updater.message.connect(lambda text:self.statusBar().showMessage(text))
             QTimer.singleShot(15000,updater.check)
         self.view.load(QUrl(service.origin + '/'))
+
+    def clean_cache(self):
+        from desktop.storage_layout import TempSession
+        try:
+            sessions = self.storage.cache / 'sessions'
+            if sessions.exists(): TempSession.cleanup(sessions)
+            QMessageBox.information(self, TITLE, '已清理不再使用的临时缓存。正在使用的文件、答题卡和恢复草稿不会删除。')
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, TITLE, '暂时无法清理：' + str(error))
+
+    def manage_drafts(self):
+        dialog = QDialog(self); dialog.setWindowTitle('管理恢复草稿'); dialog.resize(620, 400)
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(QLabel('恢复请使用编辑页面中的“恢复草稿”。删除不会影响已保存的 .jypaper。\n正在使用的草稿受保护；未保存内容的最后一份草稿请勿删除。'))
+        items = QListWidget(dialog); layout.addWidget(items)
+        def reload():
+            items.clear()
+            for record in self.service.server.drafts.list():
+                stamp = time.strftime('%Y-%m-%d %H:%M', time.localtime(record['updated'] / 1000))
+                row = QListWidgetItem(stamp + '  ' + record['title'])
+                row.setData(Qt.UserRole, record['id']); items.addItem(row)
+        def delete():
+            row = items.currentItem()
+            if row is None: return
+            if QMessageBox.question(dialog, '删除恢复草稿', '确定删除选中的草稿及其上一份备份？此操作不能撤销。',
+                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes: return
+            try:
+                self.service.server.drafts.delete(row.data(Qt.UserRole))
+                reload()
+            except (OSError, ValueError, RuntimeError) as error:
+                QMessageBox.warning(dialog, TITLE, str(error))
+        button = QPushButton('删除选中的草稿', dialog); button.clicked.connect(delete); layout.addWidget(button)
+        reload(); dialog.exec()
 
     def on_loaded(self, ok):
         if self._closing:
@@ -145,7 +193,8 @@ class DesktopWindow(QMainWindow):
     def choose_save_path(self, name):
         suffix = Path(name).suffix.lower()
         filters = {'.pdf': 'PDF 文件 (*.pdf)', '.jypaper': '答题卡项目 (*.jypaper)'}
-        folder = self.prefs.value('save_directory', QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
+        default = (self.storage.exports if suffix == '.pdf' else self.storage.projects) if self.storage else QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
+        folder = self.prefs.value('pdf_directory' if suffix == '.pdf' else 'project_directory', str(default))
         path, _ = QFileDialog.getSaveFileName(self, '保存 PDF' if suffix == '.pdf' else '保存答题卡项目',
                                              str(Path(folder) / name), filters[suffix])
         if path and not path.lower().endswith(suffix):
@@ -185,7 +234,7 @@ class DesktopWindow(QMainWindow):
             success = item.state() == QWebEngineDownloadRequest.DownloadCompleted
             self.download_result(url, success)
             if success:
-                self.prefs.setValue('save_directory', str(path.parent))
+                self.prefs.setValue('pdf_directory' if path.suffix.lower() == '.pdf' else 'project_directory', str(path.parent))
                 self.statusBar().showMessage(f'已保存：{path}', 8000)
             else:
                 self.statusBar().showMessage('文件未保存：' + item.interruptReasonString(), 10000)
@@ -297,7 +346,7 @@ class DesktopWindow(QMainWindow):
             self.close()
 
 
-def main(argv=None, *, running=None):
+def main(argv=None, *, running=None, storage=None):
     parser = argparse.ArgumentParser(description=TITLE)
     parser.add_argument('--smoke-test', metavar='DIRECTORY', help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -308,16 +357,18 @@ def main(argv=None, *, running=None):
     if sys.platform == 'win32':
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('PaperCraft.AnswerCard.Offline')
-    data_root = (Path(args.smoke_test).resolve() / 'user-data' if args.smoke_test else
-                 Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation)))
-    logs = data_root / 'logs'
+    from desktop.storage_layout import select_layout
+    storage = storage or select_layout(sys.executable, frozen=getattr(sys, 'frozen', False),
+                                       smoke=args.smoke_test, development_root=ROOT)
+    data_root = storage.data
+    logs = storage.logs
     logs.mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(logs / 'desktop.log', maxBytes=1_000_000, backupCount=2, encoding='utf-8')
     logging.basicConfig(level=logging.INFO, handlers=[handler], format='%(asctime)s %(levelname)s %(message)s')
     service = None
     updater = None
     try:
-        if sys.platform == 'win32' and running is None:
+        if sys.platform == 'win32' and running is None and not args.smoke_test:
             from desktop.windows_lifecycle import register_running
             running=register_running(probe=bool(args.smoke_test))
         if getattr(sys,'frozen',False) and not args.smoke_test:
@@ -326,19 +377,19 @@ def main(argv=None, *, running=None):
             except (ValueError,OSError):pass
             else:
                 from desktop.updater import UpdateController
-                updater=UpdateController(Path(sys.executable).parent,data_root)
+                updater=UpdateController(Path(sys.executable).parent,data_root,cache=storage.updates)
         install_translations(app)
         font = QFont()
         font.setFamilies(ui_families())
         font.setPointSize(9)
         app.setFont(font)
-        service = LocalService(draft_root=data_root / 'drafts').start()
-        preferences = None
-        if args.smoke_test:
-            output = Path(args.smoke_test).resolve()
-            output.mkdir(parents=True, exist_ok=True)
-            preferences = QSettings(str(output / 'preferences.ini'), QSettings.IniFormat)
-        window = DesktopWindow(service, settings=preferences, updater=updater)
+        service = LocalService(draft_root=storage.drafts).start()
+        preferences = QSettings(str(storage.preferences), QSettings.IniFormat)
+        if not args.smoke_test and not preferences.contains('layout_initialized'):
+            old = QSettings('PaperCraft', 'OfflineAnswerCard')
+            if old.contains('window_geometry'): preferences.setValue('window_geometry', old.value('window_geometry'))
+            preferences.setValue('layout_initialized', True)
+        window = DesktopWindow(service, settings=preferences, updater=updater, storage=storage)
         if args.smoke_test:
             from desktop.smoke import install_smoke_test
             install_smoke_test(app, window, Path(args.smoke_test))

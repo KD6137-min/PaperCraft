@@ -66,6 +66,7 @@ class DesktopHandler(Handler):
                     if self.server.drafts.path(data['id']).exists():
                         self.server.draft_documents.discard(data['id'])
                         raise ValueError('请将恢复的草稿另存为当前会话')
+                self.server.drafts.claim(data['id'])
                 sequence = self.server.drafts.save(data['id'], data['sequence'], data['project'])
                 self._json(200, {'sequence': sequence})
             except (ValueError, KeyError, TypeError, RecursionError) as exc:
@@ -106,4 +107,5 @@ class LocalService:
             self.server.renderer.shutdown(wait=True, cancel_futures=True)
             if self._started:
                 self.thread.join(timeout=3)
+            if self.server.drafts is not None: self.server.drafts.close()
             self._stopped = True

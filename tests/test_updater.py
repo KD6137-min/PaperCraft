@@ -113,7 +113,11 @@ def test_no_exit_handoff_without_successful_draft_flush(tmp_path,monkeypatch):
     assert not controller.launch_on_exit(False)
 
 
-def test_all_instances_block_update_and_update_blocks_launch():
+def test_all_instances_block_update_and_update_blocks_launch(monkeypatch):
+    import uuid
+    from desktop import windows_lifecycle
+    for name in ('INSTALL_GATE','RUNNING_MUTEX','UPDATING_MUTEX'):
+        monkeypatch.setattr(windows_lifecycle,name,'Local\\PaperCraft.Test.'+uuid.uuid4().hex)
     from desktop.windows_lifecycle import register_running,register_update
     with register_running():
         with pytest.raises(RuntimeError):register_update()
@@ -131,3 +135,29 @@ def test_invalid_cached_manifest_is_not_reported_ready_forever(tmp_path,monkeypa
     monkeypatch.setattr(updater,'fetch_manifest',fetch)
     controller._check(False)
     assert calls and update_storage.read_state(controller.cache)['status']=='stale'
+
+
+def test_organized_layout_update_targets_base_and_keeps_documents(tmp_path, monkeypatch):
+    from desktop.storage_layout import StorageLayout
+    layout=StorageLayout.at(tmp_path/'install').prepare()
+    root=installed(layout.program)
+    with (root/'installation.ini').open('a',encoding='utf-8') as out:out.write('\nLayout=2\n')
+    cache=layout.updates
+    (cache/'ready.json').write_bytes(b'fixture');(cache/'ready.exe').write_bytes(b'package')
+    (layout.projects/'teacher.jypaper').write_bytes(b'keep')
+    monkeypatch.setattr(update_runner,'verify_manifest',lambda *a:manifest())
+    monkeypatch.setattr(update_runner,'register_update',contextlib.nullcontext)
+    monkeypatch.setattr(update_storage,'registry_snapshot',lambda:{})
+    calls=[]
+    def run(args,**kwargs):
+        calls.append(args)
+        if len(calls)==1:
+            assert '/DIR='+str(layout.root) in args
+            assert '/UPDATER=1' in args
+            (root/'installation.ini').write_text('[Installation]\nProduct='+PRODUCT+'\nVersion=1.1.0\nLayout=2')
+        else:(cache/'validation/results.json').write_text('{"ok":true}')
+        return subprocess.CompletedProcess(args,0)
+    assert update_runner.execute(root,cache,run=run)==0
+    assert (layout.projects/'teacher.jypaper').read_bytes()==b'keep'
+    assert not (cache/'validation').exists()
+    assert (cache/'rollback.zip').exists() and not (cache/'ready.exe').exists()
