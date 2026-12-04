@@ -57,8 +57,9 @@ Filename: "{app}\程序文件\installation.ini"; Section: "Installation"; Key: "
 Filename: "{app}\程序文件\installation.ini"; Section: "Installation"; Key: "Product"; String: "PaperCraft.AnswerCard"
 Filename: "{app}\程序文件\installation.ini"; Section: "Installation"; Key: "Version"; String: "{#AppVersion}"
 [UninstallRun]
-Filename: "{app}\程序文件\update-helper.exe"; Parameters: "--migration uninstall --root ""{app}"" --report ""{tmp}\papercraft-uninstall.json"""; Flags: runhidden waituntilterminated; RunOnceId: "PaperCraftStorageCleanup"
+Filename: "{app}\程序文件\update-helper.exe"; Parameters: "--migration uninstall --root ""{app}"" --report ""{app}\软件数据\更新\uninstall-status.json"""; Flags: runhidden waituntilterminated; RunOnceId: "PaperCraftStorageCleanup"
 [UninstallDelete]
+Type: files; Name: "{app}\软件数据\更新\uninstall-status.ini"
 Type: files; Name: "{app}\程序文件\installation.ini"
 [Code]
 var

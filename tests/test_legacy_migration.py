@@ -114,3 +114,14 @@ def test_managed_process_is_left_to_installer_mutex(old):
     from desktop.release_config import PRODUCT
     (old.parent/'installation.ini').write_text('[Installation]\nProduct='+PRODUCT+'\nVersion=1.0.0')
     assert migration.scan(images=[{'pid':1,'path':str(old),'name':old.name}]) == ([],[])
+
+
+def test_status_report_parent_can_be_missing(tmp_path):
+    migration.write_status(tmp_path/'new-temp'/'report.json','ok')
+    assert (tmp_path/'new-temp/report.ini').exists()
+
+
+def test_unwritable_status_does_not_raise_hidden_gui_exception(tmp_path, monkeypatch):
+    def denied(*a): raise PermissionError('disk denied')
+    monkeypatch.setattr(migration,'write_status',denied)
+    assert migration.main(['prepare','--root',str(tmp_path.anchor),'--report',str(tmp_path/'r.json')])==1

@@ -186,7 +186,9 @@ def probe(exe, output):
 def write_status(report, message):
     ini = configparser.ConfigParser(interpolation=None)
     ini['Migration'] = {'Message': message.replace('\n', ' ')}
-    with Path(report).with_suffix('.ini').open('w', encoding='utf-16') as out: ini.write(out)
+    target=checked(Path(report).with_suffix('.ini'))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open('w', encoding='utf-16') as out: ini.write(out)
 
 
 def main(argv=None):
@@ -251,7 +253,9 @@ def main(argv=None):
                 checked(layout.logs / name).unlink(missing_ok=True)
             write_status(report, '已清理软件临时文件，答题卡和草稿保留。'); return 0
     except Exception as error:
-        write_status(args.report, str(error)); return 1
+        try: write_status(args.report, str(error))
+        except (OSError, ValueError): pass
+        return 1
 
 
 if __name__ == '__main__': raise SystemExit(main())
