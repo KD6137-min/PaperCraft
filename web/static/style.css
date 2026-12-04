@@ -39,8 +39,11 @@ body.resizing-sidebar { cursor: col-resize; user-select: none; }
 .file-button:hover { background: #e0eee5; }
 .file-button.primary { color: #fff; background: #287d65; }
 .file-button.primary:hover { background: #1e6a55; }
-.sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-.sidebar-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.sidebar-scroll { flex: 1; min-height: 0; overflow-y: scroll; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #91aa9c #edf2ef; }
+.sidebar-scroll::-webkit-scrollbar { width: 10px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: #edf2ef; }
+.sidebar-scroll::-webkit-scrollbar-thumb { min-height: 40px; border: 2px solid #edf2ef; border-radius: 8px; background: #91aa9c; }
+.sidebar-scroll::-webkit-scrollbar-thumb:hover { background: #658f78; }
 .sidebar-scroll:focus-visible { outline: 2px solid #63ae8c; outline-offset: -2px; }
 .sidebar-content { padding: 15px 14px 8px; }
 .panel { background: #fff; border: 1px solid #e1e9e4; border-radius: 12px; padding: 15px 13px; margin-bottom: 12px; }

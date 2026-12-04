@@ -7,9 +7,14 @@ from web.spec import web_paper_spec
 
 
 DEFAULT_SCHOOL_NAME = "中国民用航空飞行学院答题卡"
+STUDENT_ID_DIGITS = 11
 
 
 class WebProject(Project):
+    def __post_init__(self):
+        super().__post_init__()
+        self.student_digits = STUDENT_ID_DIGITS
+
     @staticmethod
     def default() -> "WebProject":
         project = Project.default()
@@ -25,6 +30,9 @@ class WebProject(Project):
 
     @staticmethod
     def from_dict(data):
+        # Legacy files may contain a configurable digit count. Normalize before
+        # parsing so imports, preview, PDF and the offline editor all use 11.
+        data = {**data, "student_id": {**(data.get("student_id") or {}), "digits": STUDENT_ID_DIGITS}}
         base = Project.from_dict(data)
         if "school_name" not in data:
             base.school_name = DEFAULT_SCHOOL_NAME

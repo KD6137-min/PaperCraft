@@ -37,7 +37,7 @@
           <label>课程名称<input data-field="course_name" maxlength="80"></label>
           <label>适用班级<input data-field="class_names" maxlength="120"></label>
           <div class="field-grid"><label>时长（分钟）<input type="number" min="1" max="600" data-field="exam_duration_min" aria-label="考试时长（分钟）"></label><label>卷型<select data-field="variant"><option>A</option><option>B</option></select></label></div>
-          <div class="field-grid"><label>目标总分<input type="number" min="0" max="1000" step="0.5" data-field="target_total_score"></label><label>学号位数<input type="number" min="8" max="16" data-nested="student_id.digits"></label></div>
+          <label>目标总分<input type="number" min="0" max="1000" step="0.5" data-field="target_total_score"></label>
         </section>
         <section class="panel" id="objectivePanel"><div class="section-heading"><h2>客观题</h2><select id="addObjectiveKind" aria-label="添加客观题题型"><option value="" selected disabled hidden>添加题型</option></select></div><div id="objectiveFields"></div><div class="section-score-total" aria-live="polite"><span>客观题总分</span><span><strong id="objectiveScoreTotal">0</strong> 分</span></div></section>
         <section class="panel" id="subjectivePanel"><div class="section-heading"><h2>主观题</h2><span id="questionCount" class="count"></span></div>

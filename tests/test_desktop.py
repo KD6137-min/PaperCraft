@@ -24,9 +24,13 @@ def test_local_service_requires_token_host_and_origin():
         with urlopen(Request(service.origin+'/api/default',headers=headers),timeout=5) as response:
             project=json.load(response)['project']
         assert project['school_name']=='中国民用航空飞行学院答题卡'
+        project['student_id']['digits']=16  # Imported legacy project.
         with urlopen(Request(service.origin+'/api/render',data=json.dumps(project).encode(),
                              headers={**headers,'Content-Type':'application/json'}),timeout=45) as response:
-            assert len(json.load(response)['pages'])==3
+            result=json.load(response)
+            assert len(result['pages'])==3
+            assert result['project']['student_id']['digits']==11
+            assert result['pages'][0]['layout']['student_id_region']['digits']==11
         with pytest.raises(HTTPError) as error:
             urlopen(Request(service.origin+'/api/render',data=b'{}',headers={'Content-Type':'application/json'}),timeout=5)
         assert error.value.code==403

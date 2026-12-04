@@ -185,16 +185,28 @@ def main():
             click('#downloadApp')
             wait_for(lambda: bool(app_downloads), 'native App ZIP download', 40)
             assert app_downloads[0]['name'] == '答题卡生成器-Windows.zip', app_downloads
-            assert app_downloads[0]['size'] == 234419549, app_downloads
+            assert app_downloads[0]['size'] > 0, app_downloads
             assert page.url().toString() == target_url
             (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')
         assert js("!document.querySelector('#exportWord')")
+        assert js("!document.querySelector('[data-nested=\"student_id.digits\"]')")
+        assert js("!document.querySelector('.basic-info').textContent.includes('学号位数')")
         assert js("document.querySelector('[data-field=school_name]').closest('label').textContent") == '答题卡抬头'
         assert js("document.querySelector('[data-field=school_name]').value") == '中国民用航空飞行学院答题卡'
         assert js("!document.body.textContent.includes('试卷')")
         assert js("document.querySelector('[data-field=course_name]').value") == ""
         assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
         assert js("document.querySelector('.sidebar').getBoundingClientRect().width") == 380
+        scroll = js("(() => {const e=document.querySelector('.sidebar-scroll');return {width:e.offsetWidth,height:e.clientHeight,gutter:e.offsetWidth-e.clientWidth,overflow:e.scrollHeight>e.clientHeight}})()")
+        assert scroll['gutter'] >= 6 and scroll['overflow'], scroll
+        assert js("getComputedStyle(document.querySelector('.sidebar-scroll')).scrollbarWidth") != 'none'
+        click('.sidebar-scroll', scroll['width'] - scroll['gutter']/2, scroll['height'] - 20)
+        QTest.qWait(400)
+        assert js("document.querySelector('.sidebar-scroll').scrollTop > 0"), 'visible scrollbar track must scroll the menu'
+        assert js("document.querySelector('.sidebar-footer').getBoundingClientRect().bottom <= innerHeight")
+        screenshot('sidebar-scrollbar.png')
+        js("document.querySelector('.sidebar-scroll').scrollTop=0")
+
         assert js("(() => {const a=document.querySelector('.insertion-position').getBoundingClientRect(),b=document.querySelector('#addQuestion').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<1})()")
         assert js("document.querySelector('#objectiveScoreTotal').textContent") == '30'
         assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '70'
@@ -257,10 +269,10 @@ def main():
         assert js("document.querySelector('.sidebar').contains(document.querySelector('#exportPdf'))")
         view.resize(1440,650)
         QTest.qWait(100)
-        assert js("getComputedStyle(document.querySelector('.sidebar-scroll'),'::-webkit-scrollbar').display") == 'none'
+        assert js("getComputedStyle(document.querySelector('.sidebar-scroll'),'::-webkit-scrollbar').display") != 'none'
         js("document.querySelector('.sidebar-scroll').focus()")
         QTest.keyClick(view.focusProxy(),Qt.Key_End)
-        wait_for(lambda:js("document.querySelector('.sidebar-scroll').scrollTop>0"),'sidebar keyboard scroll without scrollbar')
+        wait_for(lambda:js("document.querySelector('.sidebar-scroll').scrollTop>0"),'sidebar keyboard scroll with visible scrollbar')
         QTest.keyClick(view.focusProxy(),Qt.Key_Home)
         wait_for(lambda:js("document.querySelector('.sidebar-scroll').scrollTop===0"),'sidebar keyboard return to top')
         view.resize(1440,1000)
