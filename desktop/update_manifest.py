@@ -1,7 +1,7 @@
 """Release verification only. This module never downloads or executes an installer.
 
-The installer lifecycle is intentionally not enabled until upgrade tests and trust-key
-provisioning are complete. A server-supplied hash/key is not a trust anchor.
+The native updater and independent installer helper both use this verifier.
+A server-supplied hash/key is never accepted as a trust anchor.
 """
 import base64
 import hashlib
@@ -22,7 +22,7 @@ def version(value):
     return tuple(map(int,value.split('.')))
 
 
-def verify_manifest(raw, trusted_public_key, current_version, *, now=None):
+def verify_manifest(raw, trusted_public_key, current_version, *, now=None, allow_current=False):
     if not trusted_public_key:raise ValueError('未配置信任公钥，禁止自动安装')
     if not isinstance(raw,bytes) or len(raw)>65536:raise ValueError('更新清单大小无效')
     envelope=json.loads(raw)
@@ -38,7 +38,8 @@ def verify_manifest(raw, trusted_public_key, current_version, *, now=None):
         raise ValueError('更新有效期无效')
     if not (data['issued']<=now+300 and now<data['expires']<=data['issued']+90*86400):
         raise ValueError('更新清单尚未生效或已过期')
-    if version(data['version'])<=version(current_version):raise ValueError('拒绝重复安装或自动降级')
+    candidate=version(data['version']);current=version(current_version)
+    if candidate<current or (candidate==current and not allow_current):raise ValueError('拒绝重复安装或自动降级')
     if version(data['minimum_version'])>version(current_version):raise ValueError('需要先手动升级')
     expected=DOWNLOAD_ROOT+'answer-card-'+data['version']+'-windows-x64.exe'
     if data['url']!=expected:raise ValueError('更新地址不受信任')

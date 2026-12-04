@@ -16,3 +16,8 @@ examples/_generated/
 # Host-only cloud settings and private credentials
 deploy/*.env
 deploy/.env*
+
+# Private release signing material must never enter source control.
+*.dpapi
+*.pfx
+*.p12

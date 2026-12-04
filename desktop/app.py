@@ -13,7 +13,7 @@ import time
 from app import APP_VERSION
 
 from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
-from PySide6.QtGui import QFont, QIcon
+from PySide6.QtGui import QAction, QFont, QIcon
 from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile,
@@ -73,9 +73,11 @@ class DesktopPage(QWebEnginePage):
 
 
 class DesktopWindow(QMainWindow):
-    def __init__(self, service, *, page_class=DesktopPage, settings=None):
+    def __init__(self, service, *, page_class=DesktopPage, settings=None, updater=None):
         super().__init__()
         self.service = service
+        self.updater = updater
+        self._draft_flushed = False
         self.prefs = settings or QSettings('PaperCraft', 'OfflineAnswerCard')
         self._checking_close = False
         self._close_serial = 0
@@ -114,12 +116,26 @@ class DesktopWindow(QMainWindow):
         self.view.loadFinished.connect(self.on_loaded)
         self.page.renderProcessTerminated.connect(self.on_renderer_stopped)
         self.statusBar().showMessage('正在启动本机排版引擎…')
+        help_menu=self.menuBar().addMenu('帮助')
+        about=QAction('关于 · '+APP_VERSION,self)
+        about.triggered.connect(lambda:QMessageBox.information(self,TITLE,'答题卡生成器 '+APP_VERSION+'\n'+('安装版：更新在后台下载，正常退出后安装。' if updater else '便携/开发版：请通过安装包迁移到安装版。')+'\n草稿保存在本机，请继续手动保存项目备份。'))
+        help_menu.addAction(about)
+        check=QAction('检查更新',self)
+        check.triggered.connect(lambda:updater.check(manual=True) if updater else QMessageBox.information(self,TITLE,'当前为便携或开发版，不自动替换此文件夹。使用安装版后可覆盖升级，项目文件无需搬入安装目录。'))
+        help_menu.addAction(check)
+        if updater:
+            updater.message.connect(lambda text:self.statusBar().showMessage(text))
+            QTimer.singleShot(15000,updater.check)
         self.view.load(QUrl(service.origin + '/'))
 
     def on_loaded(self, ok):
         if self._closing:
             return
         self.statusBar().showMessage('离线运行 · 项目和题图仅在本机处理' if ok else '页面加载失败，请关闭后重新启动应用。')
+        if ok and self.updater:
+            from desktop.update_storage import read_state
+            if read_state(self.updater.cache).get('status')=='failed':
+                self.statusBar().showMessage('上次更新未通过验收，已恢复原版；草稿保留。可在“帮助”中手动检查更新。')
 
     def on_renderer_stopped(self, status, code):
         if not self._closing:
@@ -260,6 +276,7 @@ class DesktopWindow(QMainWindow):
         if self._closing:
             return
         self._closing = True
+        if self.updater:self.updater.stop()
         self.prefs.setValue('window_geometry', self.saveGeometry())
         self.view.setEnabled(False)
         self.view.stop()
@@ -280,7 +297,7 @@ class DesktopWindow(QMainWindow):
             self.close()
 
 
-def main(argv=None):
+def main(argv=None, *, running=None):
     parser = argparse.ArgumentParser(description=TITLE)
     parser.add_argument('--smoke-test', metavar='DIRECTORY', help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -298,7 +315,18 @@ def main(argv=None):
     handler = RotatingFileHandler(logs / 'desktop.log', maxBytes=1_000_000, backupCount=2, encoding='utf-8')
     logging.basicConfig(level=logging.INFO, handlers=[handler], format='%(asctime)s %(levelname)s %(message)s')
     service = None
+    updater = None
     try:
+        if sys.platform == 'win32' and running is None:
+            from desktop.windows_lifecycle import register_running
+            running=register_running(probe=bool(args.smoke_test))
+        if getattr(sys,'frozen',False) and not args.smoke_test:
+            from desktop.update_storage import installation
+            try:installation(Path(sys.executable).parent)
+            except (ValueError,OSError):pass
+            else:
+                from desktop.updater import UpdateController
+                updater=UpdateController(Path(sys.executable).parent,data_root)
         install_translations(app)
         font = QFont()
         font.setFamilies(ui_families())
@@ -310,7 +338,7 @@ def main(argv=None):
             output = Path(args.smoke_test).resolve()
             output.mkdir(parents=True, exist_ok=True)
             preferences = QSettings(str(output / 'preferences.ini'), QSettings.IniFormat)
-        window = DesktopWindow(service, settings=preferences)
+        window = DesktopWindow(service, settings=preferences, updater=updater)
         if args.smoke_test:
             from desktop.smoke import install_smoke_test
             install_smoke_test(app, window, Path(args.smoke_test))
@@ -320,11 +348,16 @@ def main(argv=None):
         window.view.setPage(None)
         window.page.deleteLater()
         app.processEvents()
+        if updater:
+            updater.stop();updater.join()
+            updater.launch_on_exit(window._draft_flushed)
         return result
     except Exception:
         logging.exception('Desktop startup failed')
         QMessageBox.critical(None, TITLE, f'启动失败，请查看日志：\n{logs / "desktop.log"}')
         return 1
     finally:
+        if updater:updater.stop();updater.join()
         if service is not None:
             service.stop()
+        if running:running.close()

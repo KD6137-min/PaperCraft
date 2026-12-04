@@ -39,3 +39,9 @@ def test_server_cannot_supply_its_own_trust_key():
 def test_signed_but_inapplicable_manifest_is_rejected(changes):
     data={**manifest(),**changes};key=Ed25519PrivateKey.generate()
     with pytest.raises(ValueError):verify_manifest(signed(data,key),key.public_key().public_bytes_raw(),'1.0.0',now=1500)
+
+
+def test_current_release_can_be_checked_but_not_installed_again():
+    data=manifest();key=Ed25519PrivateKey.generate();raw=signed(data,key)
+    assert verify_manifest(raw,key.public_key().public_bytes_raw(),'1.1.0',now=1500,allow_current=True)['version']=='1.1.0'
+    with pytest.raises(ValueError):verify_manifest(raw,key.public_key().public_bytes_raw(),'1.1.0',now=1500)
