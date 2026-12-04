@@ -52,6 +52,7 @@ def install_smoke_test(app, window, output: Path):
             window.close()
             wait_for(lambda:bool(confirms),'close guard')
             assert not window._closing and window.isVisible()
+            assert js("document.querySelector('#downloadApp').hidden && getComputedStyle(document.querySelector('#downloadApp')).display === 'none'")
             report['checks'].append('unsaved-close-cancel')
             window.choose_save_path=lambda name:''
             js("document.querySelector('#saveProject').click()")

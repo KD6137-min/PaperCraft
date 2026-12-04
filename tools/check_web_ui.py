@@ -66,8 +66,14 @@ def main():
         thread.start()
         target_url = f"http://paper-test.local:{server.server_port}/"
     downloads = []
+    app_downloads = []
 
     def download_requested(item):
+        if item.downloadFileName().endswith('.zip'):
+            # Confirm a real native attachment, without downloading 224 MB each run.
+            app_downloads.append({'name': item.downloadFileName(), 'url': item.url().toString(), 'size': item.totalBytes()})
+            item.cancel()
+            return
         name = f"download-{len(downloads)}{Path(item.downloadFileName()).suffix}"
         item.setDownloadDirectory(str(OUTPUT))
         item.setDownloadFileName(name)
@@ -164,6 +170,24 @@ def main():
         wait_for(lambda: bool(loads), "initial document load")
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
+        assert js("!document.querySelector('#downloadApp').hidden")
+        assert js("document.querySelector('.brand #downloadApp').textContent.includes('下载 App')")
+        assert js("document.querySelector('#downloadApp').download") == "答题卡生成器-Windows.zip"
+        sidebar_width = js("document.documentElement.style.getPropertyValue('--sidebar-width')")
+        try:
+            for width in (240, 360, 380, 640):
+                js(f"document.documentElement.style.setProperty('--sidebar-width','{width}px')")
+                assert js("(() => {const a=document.querySelector('#downloadApp').getBoundingClientRect(), b=document.querySelector('.brand').getBoundingClientRect(), title=document.querySelector('.brand-name').getBoundingClientRect();return a.width>60 && a.right<=b.right+1 && a.left>=title.right && Math.abs(a.top+a.height/2-b.top-b.height/2)<1})()"), width
+                screenshot(f'app-download-{width}.png')
+        finally:
+            js(f"document.documentElement.style.setProperty('--sidebar-width',{json.dumps(sidebar_width)})")
+        if os.environ.get('PAPER_TEST_APP_DOWNLOAD') == '1':
+            click('#downloadApp')
+            wait_for(lambda: bool(app_downloads), 'native App ZIP download', 40)
+            assert app_downloads[0]['name'] == '答题卡生成器-Windows.zip', app_downloads
+            assert app_downloads[0]['size'] == 234419549, app_downloads
+            assert page.url().toString() == target_url
+            (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')
         assert js("!document.querySelector('#exportWord')")
         assert js("document.querySelector('[data-field=school_name]').closest('label').textContent") == '答题卡抬头'
         assert js("document.querySelector('[data-field=school_name]').value") == '中国民用航空飞行学院答题卡'

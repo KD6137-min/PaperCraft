@@ -1020,6 +1020,8 @@ async function exportPdf(allowWarnings = false, snapshot = structuredClone(proje
 }
 
 function bindEvents() {
+  // Desktop mode is already installed and blocks external navigation.
+  $("#downloadApp").hidden = !!window.__PAPER_DESKTOP__;
   bindSidebarResize();
   bindQuestionSorting();
   bindZoomDock();

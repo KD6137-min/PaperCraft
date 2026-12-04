@@ -47,3 +47,31 @@ def test_gateway_install_keeps_inode_and_restores_rejected_config(tmp_path, monk
     assert target.stat().st_ino == inode
     assert [p.read_bytes() for p in backups.iterdir()] == [original]
     assert calls[-1][-2:] == ["-s", "reload"]
+
+
+def test_app_download_uses_exact_gateway_route_not_renderer():
+    from html.parser import HTMLParser
+    from urllib.parse import urlsplit, quote
+    class Links(HTMLParser):
+        attrs = None
+        def handle_starttag(self, tag, attrs):
+            if tag == "a" and dict(attrs).get("id") == "downloadApp":
+                self.attrs = dict(attrs)
+    parser = Links()
+    parser.feed((ROOT / "web/static/index.html").read_text(encoding="utf-8"))
+    link = parser.attrs
+    assert link is not None
+    url = urlsplit(link["href"])
+    assert url.scheme == "https" and url.netloc == "47.109.153.33"
+    assert url.path == "/answer-card/downloads/answer-card-windows.zip"
+    assert link["download"] == "答题卡生成器-Windows.zip"
+    assert "Windows" in link["aria-label"]
+    assert "noopener" in link["rel"] and link["target"] == "_blank"
+    location = (ROOT / "deploy/nginx-cloud-location.conf").read_text(encoding="utf-8")
+    route = location.split("location = " + url.path + " {", 1)[1].split("}", 1)[0]
+    assert "alias /srv/downloads/answer-card-windows.zip;" in route
+    assert "default_type application/zip;" in route
+    assert "Content-Disposition" in route and "attachment;" in route
+    assert quote(link["download"]) in route
+    assert "proxy_pass" not in route
+    assert "Cache-Control" in route and "no-cache" in route
