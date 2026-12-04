@@ -17,6 +17,8 @@ let selectionVisible = false;
 let lastResult = null;
 let zoom = 100;
 let dirty = false;
+let projectEpoch = 0;
+const desktopDownloads = new Map();
 let rebuildingQuestionList = false;
 let renderTimer = null;
 let renderSerial = 0;
@@ -191,7 +193,7 @@ function markChanged() { dirty = true; project.revision = (project.revision || 1
 function scheduleRender(delay = 330) { clearTimeout(renderTimer); renderTimer = setTimeout(render, delay); }
 function setStatus(value) { $("#status").textContent = value; }
 function fileName(ext) { return (project.course_name || "未命名答题卡").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
-function download(blob, name) { const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+function download(blob, name, projectSave=false) { const url = URL.createObjectURL(blob); if(window.__PAPER_DESKTOP__) desktopDownloads.set(url,{epoch:projectEpoch,revision:project?.revision,projectSave}); const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
 async function api(path, payload, headers = {}) { const response = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(payload)}); if (!response.ok) { const data = await response.json().catch(() => ({})); const error = new Error(data.error || `请求失败 (${response.status})`); error.status = response.status; error.issues = data.issues || []; throw error; } return response; }
 function setBusy(busy) { $(".shell").inert = busy; if(busy) closeActionCard(); }
 function geometryReady() { if (renderedRevision === project?.revision) return true; notify("正在更新布局，请稍候再调整位置。"); return false; }
@@ -867,6 +869,7 @@ async function replaceProject(data) {
   try {
     const response = await api("/api/render", data);
     const result = await response.json();
+    projectEpoch++;
     selectedId = null; selectionVisible = false; pendingRevealId = null; revealLastPage=false; dirty = false;
     acceptResult(result); fillFields();
     $("#canvasScroll").scrollTo(0,0);
@@ -1006,7 +1009,7 @@ async function exportPdf(allowWarnings = false, snapshot = structuredClone(proje
   $("#exportPdf").disabled = true;
   setStatus("正在生成 PDF…");
   const name = fileName(".pdf");
-  try { const response = await api("/api/pdf",snapshot,{"X-Allow-Warnings":allowWarnings ? "1" : "0"}); const blob = await response.blob(); download(blob,name); notify("PDF 已下载。"); }
+  try { const response = await api("/api/pdf",snapshot,{"X-Allow-Warnings":allowWarnings ? "1" : "0"}); const blob = await response.blob(); download(blob,name); if(!window.__PAPER_DESKTOP__)notify("PDF 已下载。"); }
   catch (error) {
     const visibleIssues=(error.issues || []).filter(issue=>issue.code!=="score_mismatch");
     if(error.status===409 && !allowWarnings && (!visibleIssues.length || confirm(`${visibleIssues.map(i=>i.message).join("\n")}\n\n继续导出 PDF？`))) return await exportPdf(true,snapshot);
@@ -1148,7 +1151,7 @@ function bindEvents() {
   $("#autoLayout").addEventListener("click",() => performAction("auto"));
   $('#cancelAutoLayout').addEventListener('click',()=>{$('#autoLayoutConfirm').hidden=true;$('#autoLayout').focus();});
   $('#confirmAutoLayout').addEventListener('click',()=>{$('#autoLayoutConfirm').hidden=true;autoLayout();});
-  $("#saveProject").addEventListener("click",() => { download(new Blob([JSON.stringify(project,null,2)+"\n"],{type:"application/json"}),fileName(".jypaper")); dirty=false; notify("项目文件已下载。"); });
+  $("#saveProject").addEventListener("click",() => { download(new Blob([JSON.stringify(project,null,2)+"\n"],{type:"application/json"}),fileName(".jypaper"),true); if(!window.__PAPER_DESKTOP__){dirty=false; notify("项目文件已下载。");} });
   $("#exportPdf").addEventListener("click",() => exportPdf());
   $("#openProject").addEventListener("click",() => $("#projectFile").click());
   $("#projectFile").addEventListener("change",async event => {
@@ -1213,3 +1216,15 @@ function setZoom(value) {
 
 async function init() { bindEvents(); try { const response=await fetch("/api/default"); await replaceProject((await response.json()).project); } catch(error) { setStatus("无法连接服务器，请刷新重试"); notify(error.message); } }
 init();
+
+// Desktop save status is acknowledged only after the native download completes.
+// Cancelling a Save dialog must never clear the unsaved-changes guard.
+if(window.__PAPER_DESKTOP__)window.paperDesktop=Object.freeze({
+  state:()=>({dirty,busy:!!document.querySelector('.shell')?.inert || !!document.querySelector('#exportPdf')?.disabled || desktopDownloads.size>0}),
+  downloadFinished:(url,success)=>{
+    const saved=desktopDownloads.get(url);if(!saved)return;
+    desktopDownloads.delete(url);
+    if(success && saved.projectSave && saved.epoch===projectEpoch && saved.revision===project?.revision)dirty=false;
+    notify(success?(saved.projectSave?'项目已保存。':'PDF 已保存。'):'已取消保存或保存未完成，当前设计仍保留在应用中。');
+  },
+});

@@ -1,5 +1,7 @@
 # 简阅 · 答题卡生成器（校内在线版 / Windows 桌面版）
 
+> 新版离线桌面 App：运行 `python run_desktop.py`，Windows 构建使用 `build_desktop.ps1`。复用当前网页编辑器，不是旧版 Widgets 界面。见 [桌面离线版说明](docs/桌面离线版.md)。
+
 在线版入口：`python -m web.server`，浏览器访问 `http://127.0.0.1:8080/`。第一版面向校内网络，免登录，使用 `.jypaper` 文件保存项目。服务器部署、功能范围和验收方式见 [在线版部署说明](docs/web_deployment.md)。原桌面程序仍可通过 `python run.py` 启动。
 
 继续开发或迁移电脑时，请先阅读 [开发与迁移交接记录](docs/development_handoff.md)，其中记录网页版最新状态、桌面版待同步项、暂缓的二维码问题和迁移进度。下文部分功能描述沿用桌面版说明，网页版以交接记录和在线版部署说明为准。
@@ -7,13 +9,13 @@
 面向「简阅」自动阅卷系统的标准化答题卡生成器，供学生在空白答题卡上作答；只生成答题卡，不生成试题、不包含题目。教师用左侧表单设置答题卡，右侧实时预览纸张；在预览中上下拖动主观题分隔线、拖动题干图片；导出矢量 PDF。每张纸、每个填涂格、每道主观题都有确定的毫米级几何位置，供扫描后校准、裁切与 OMR 使用。
 
 - 桌面版完全离线；在线版使用校内服务器，无账号和云端项目库。
-- 技术栈：Python 3.11 + PySide6（Qt Widgets）+ QPainter/QPdfWriter + PyMuPDF（PDF 校验）+ PyInstaller。
+- 技术栈：Python 3.11 + PySide6（新版 Qt WebEngine 复用网页编辑器；旧版 Qt Widgets）+ QPainter/QPdfWriter + PyMuPDF（PDF 校验）+ PyInstaller。
 - 纸张默认 **364 × 257 mm 横向**，双栏、奇偶页密封线镜像。
 - **界面只导出 PDF**（坐标清单保留为内部校验/后续接口，不再作为教师导出项）。
 
 ![主界面](docs/screenshots/main_window.png)
 
-> Windows 安装包需在 Windows 上构建；本开发环境为 Linux，T16（Windows 干净环境）尚未实测，详见 `docs/test_report.md`。
+> Windows 离线版已在当前 Windows 开发机完成源码和打包 exe 验收；干净 Windows 10/11 电脑的人工验收仍待完成。新版入口和构建命令以文首说明为准。
 
 ## 版式规则（本期确定）
 

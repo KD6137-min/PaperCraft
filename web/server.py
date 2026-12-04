@@ -322,8 +322,8 @@ class Handler(BaseHTTPRequestHandler):
             self.server.render_slots.release()
 
 
-def create_server(host: str, port: int, workers: int = 2) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer((host, port), Handler)
+def create_server(host: str, port: int, workers: int = 2, *, handler_class=Handler) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer((host, port), handler_class)
     server.renderer = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"), initializer=init_renderer)
     server.render_slots = BoundedSemaphore(workers * 2)
     return server
