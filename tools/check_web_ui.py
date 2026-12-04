@@ -197,6 +197,16 @@ def main():
         assert js("document.querySelector('[data-field=course_name]').value") == ""
         assert js("Array.from(document.querySelectorAll('.major-number')).map(e=>e.textContent).join('|')") == "二、填空|三、简答"
         assert js("document.querySelector('.sidebar').getBoundingClientRect().width") == 380
+        scroll = js("(() => {const e=document.querySelector('.sidebar-scroll');return {width:e.offsetWidth,height:e.clientHeight,gutter:e.offsetWidth-e.clientWidth,overflow:e.scrollHeight>e.clientHeight}})()")
+        assert scroll['gutter'] >= 6 and scroll['overflow'], scroll
+        assert js("getComputedStyle(document.querySelector('.sidebar-scroll')).scrollbarWidth") != 'none'
+        click('.sidebar-scroll', scroll['width'] - scroll['gutter']/2, scroll['height'] - 20)
+        QTest.qWait(400)
+        assert js("document.querySelector('.sidebar-scroll').scrollTop > 0"), 'visible scrollbar track must scroll the menu'
+        assert js("document.querySelector('.sidebar-footer').getBoundingClientRect().bottom <= innerHeight")
+        screenshot('sidebar-scrollbar.png')
+        js("document.querySelector('.sidebar-scroll').scrollTop=0")
+
         assert js("(() => {const a=document.querySelector('.insertion-position').getBoundingClientRect(),b=document.querySelector('#addQuestion').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<1})()")
         assert js("document.querySelector('#objectiveScoreTotal').textContent") == '30'
         assert js("document.querySelector('#subjectiveScoreTotal').textContent") == '70'
@@ -259,10 +269,10 @@ def main():
         assert js("document.querySelector('.sidebar').contains(document.querySelector('#exportPdf'))")
         view.resize(1440,650)
         QTest.qWait(100)
-        assert js("getComputedStyle(document.querySelector('.sidebar-scroll'),'::-webkit-scrollbar').display") == 'none'
+        assert js("getComputedStyle(document.querySelector('.sidebar-scroll'),'::-webkit-scrollbar').display") != 'none'
         js("document.querySelector('.sidebar-scroll').focus()")
         QTest.keyClick(view.focusProxy(),Qt.Key_End)
-        wait_for(lambda:js("document.querySelector('.sidebar-scroll').scrollTop>0"),'sidebar keyboard scroll without scrollbar')
+        wait_for(lambda:js("document.querySelector('.sidebar-scroll').scrollTop>0"),'sidebar keyboard scroll with visible scrollbar')
         QTest.keyClick(view.focusProxy(),Qt.Key_Home)
         wait_for(lambda:js("document.querySelector('.sidebar-scroll').scrollTop===0"),'sidebar keyboard return to top')
         view.resize(1440,1000)
