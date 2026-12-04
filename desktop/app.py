@@ -1,0 +1,286 @@
+﻿"""Offline desktop application reusing the current web editor and PDF engine."""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+import sys
+import threading
+
+from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
+from PySide6.QtGui import QFont, QIcon
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
+from PySide6.QtWebEngineCore import (
+    QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile,
+    QWebEngineScript, QWebEngineSettings, QWebEngineUrlRequestInterceptor,
+)
+from PySide6.QtWebEngineWidgets import QWebEngineView
+
+from app.i18n import install_translations
+from app.render.fonts import ui_families
+from desktop.service import LocalService
+
+TITLE = '答题卡生成器 · 离线版'
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def is_local_url(url, origin):
+    return url.scheme() == 'http' and url.host() == '127.0.0.1' and url.port() == QUrl(origin).port()
+
+
+class LocalRequests(QWebEngineUrlRequestInterceptor):
+    def __init__(self, service, parent=None):
+        super().__init__(parent)
+        self.origin, self.token = service.origin, service.token
+
+    def interceptRequest(self, info):
+        url = info.requestUrl()
+        if is_local_url(url, self.origin):
+            # Do not lend the credential to a page outside this application.
+            first = info.firstPartyUrl()
+            if first.isEmpty() or first.scheme() == 'about' or is_local_url(first, self.origin):
+                info.setHttpHeader(QByteArray(b'X-Desktop-Token'), QByteArray(self.token.encode('ascii')))
+                return
+        if url.scheme() == 'data' or url.toString().startswith('blob:' + self.origin + '/'):
+            return
+        info.block(True)
+
+
+class DesktopPage(QWebEnginePage):
+    def __init__(self, profile, window):
+        super().__init__(profile, window)
+        self.window = window
+        self.featurePermissionRequested.connect(
+            lambda origin, feature: self.setFeaturePermission(origin, feature, self.PermissionDeniedByUser))
+
+    def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
+        return is_local_url(url, self.window.service.origin) or url.toString().startswith('blob:' + self.window.service.origin + '/')
+
+    def javaScriptConfirm(self, origin, message):
+        return QMessageBox.question(self.window, TITLE, message, QMessageBox.Yes | QMessageBox.No,
+                                    QMessageBox.No) == QMessageBox.Yes
+
+    def javaScriptAlert(self, origin, message):
+        QMessageBox.information(self.window, TITLE, message)
+
+    def javaScriptConsoleMessage(self, level, message, line, source):
+        logging.getLogger('desktop.browser').warning('%s:%s %s', QUrl(source).path(), line, message)
+
+
+class DesktopWindow(QMainWindow):
+    def __init__(self, service, *, page_class=DesktopPage, settings=None):
+        super().__init__()
+        self.service = service
+        self.prefs = settings or QSettings('PaperCraft', 'OfflineAnswerCard')
+        self._checking_close = False
+        self._close_serial = 0
+        self._closing = False
+        self._shutdown_done = threading.Event()
+        self._downloads = set()
+        self.setWindowTitle(TITLE)
+        self.setWindowIcon(QIcon(str(ROOT / 'app/resources/app_icon.ico')))
+        self.resize(1440, 950)
+        self.setMinimumSize(1000, 650)
+        geometry = self.prefs.value('window_geometry')
+        if geometry:
+            self.restoreGeometry(geometry)
+        self.view = QWebEngineView(self)
+        self.setCentralWidget(self.view)
+        # Off-the-record profile: no remote cookies, browsing history, or cached papers.
+        self.profile = QWebEngineProfile(self)
+        self.requests = LocalRequests(service, self.profile)
+        self.profile.setUrlRequestInterceptor(self.requests)
+        self.page = page_class(self.profile, self)
+        self.view.setPage(self.page)
+        self.view.setContextMenuPolicy(Qt.NoContextMenu)
+        settings = self.page.settings()
+        settings.setAttribute(QWebEngineSettings.JavascriptCanOpenWindows, False)
+        settings.setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, False)
+        settings.setAttribute(QWebEngineSettings.LocalContentCanAccessFileUrls, False)
+        settings.setAttribute(QWebEngineSettings.PdfViewerEnabled, False)
+        script = QWebEngineScript()
+        script.setName('offline-shell')
+        script.setInjectionPoint(QWebEngineScript.DocumentCreation)
+        script.setWorldId(QWebEngineScript.MainWorld)
+        script.setRunsOnSubFrames(False)
+        script.setSourceCode("Object.defineProperty(window,'__PAPER_DESKTOP__',{value:true});")
+        self.page.scripts().insert(script)
+        self.profile.downloadRequested.connect(self.on_download)
+        self.view.loadFinished.connect(self.on_loaded)
+        self.page.renderProcessTerminated.connect(self.on_renderer_stopped)
+        self.statusBar().showMessage('正在启动本机排版引擎…')
+        self.view.load(QUrl(service.origin + '/'))
+
+    def on_loaded(self, ok):
+        if self._closing:
+            return
+        self.statusBar().showMessage('离线运行 · 项目和题图仅在本机处理' if ok else '页面加载失败，请关闭后重新启动应用。')
+
+    def on_renderer_stopped(self, status, code):
+        if not self._closing:
+            self.statusBar().showMessage('编辑页面异常退出，尚未保存的修改可能丢失。请重新启动应用并打开已保存的项目。')
+            logging.error('Editor renderer stopped: %s %s', status, code)
+
+    def choose_save_path(self, name):
+        suffix = Path(name).suffix.lower()
+        filters = {'.pdf': 'PDF 文件 (*.pdf)', '.jypaper': '答题卡项目 (*.jypaper)'}
+        folder = self.prefs.value('save_directory', QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation))
+        path, _ = QFileDialog.getSaveFileName(self, '保存 PDF' if suffix == '.pdf' else '保存答题卡项目',
+                                             str(Path(folder) / name), filters[suffix])
+        if path and not path.lower().endswith(suffix):
+            path += suffix
+            if Path(path).exists() and QMessageBox.question(self, TITLE, '文件已存在，是否覆盖？',
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                return ''
+        return path
+
+    def download_result(self, url, success):
+        self.page.runJavaScript(f'window.paperDesktop?.downloadFinished({json.dumps(url)},{str(success).lower()})')
+
+    def on_download(self, item):
+        url = item.url().toString()
+        name = Path(item.suggestedFileName()).name
+        if not url.startswith('blob:' + self.service.origin + '/') or Path(name).suffix.lower() not in {'.pdf', '.jypaper'}:
+            item.cancel()
+            self.download_result(url, False)
+            return
+        path = self.choose_save_path(name)
+        if not path:
+            item.cancel()
+            self.download_result(url, False)
+            return
+        path = Path(path)
+        item.setDownloadDirectory(str(path.parent))
+        item.setDownloadFileName(path.name)
+        self._downloads.add(item)
+        finished = False
+
+        def changed():
+            nonlocal finished
+            if finished or not item.isFinished():
+                return
+            finished = True
+            self._downloads.discard(item)
+            success = item.state() == QWebEngineDownloadRequest.DownloadCompleted
+            self.download_result(url, success)
+            if success:
+                self.prefs.setValue('save_directory', str(path.parent))
+                self.statusBar().showMessage(f'已保存：{path}', 8000)
+            else:
+                self.statusBar().showMessage('文件未保存：' + item.interruptReasonString(), 10000)
+        item.isFinishedChanged.connect(changed)
+        item.accept()
+        changed()
+
+    def confirm_discard(self):
+        box = QMessageBox(QMessageBox.Warning, TITLE, '当前答题卡有未保存的修改。是否不保存并退出？', parent=self)
+        leave = box.addButton('不保存并退出', QMessageBox.DestructiveRole)
+        cancel = box.addButton('返回编辑', QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
+        box.exec()
+        return box.clickedButton() == leave
+
+    def closeEvent(self, event):
+        if self._shutdown_done.is_set():
+            event.accept()
+            return
+        event.ignore()
+        if self._closing or self._checking_close:
+            return
+        self._checking_close = True
+        self._close_serial += 1
+        serial = self._close_serial
+        def received(payload):
+            if serial == self._close_serial and self._checking_close:
+                self.check_close(payload)
+        # Even a crashed renderer must not trap the user in an unclosable window.
+        QTimer.singleShot(3000, lambda: received(None))
+        # Blur commits a score/text edit before evaluating the unsaved guard.
+        self.page.runJavaScript("document.activeElement?.blur(); JSON.stringify(window.paperDesktop?.state() ?? {dirty:true,busy:false})", 0, received)
+
+    def check_close(self, payload):
+        self._checking_close = False
+        if self._closing:
+            return
+        try:
+            state = json.loads(payload or '{}')
+        except (TypeError, ValueError):
+            state = {'dirty': True}
+        if state.get('busy') or self._downloads:
+            self.statusBar().showMessage('正在生成预览或保存文件，请完成后再关闭。', 6000)
+            return
+        if state.get('dirty', True) and not self.confirm_discard():
+            return
+        self.begin_shutdown()
+
+    def begin_shutdown(self):
+        if self._closing:
+            return
+        self._closing = True
+        self.prefs.setValue('window_geometry', self.saveGeometry())
+        self.view.setEnabled(False)
+        self.view.stop()
+        self.statusBar().showMessage('正在关闭本机排版服务…')
+        self._shutdown_timer = QTimer(self)
+        self._shutdown_timer.timeout.connect(self.finish_shutdown)
+        self._shutdown_timer.start(100)
+        def stop():
+            try:
+                self.service.stop()
+            finally:
+                self._shutdown_done.set()
+        threading.Thread(target=stop, name='desktop-shutdown', daemon=True).start()
+
+    def finish_shutdown(self):
+        if self._shutdown_done.is_set():
+            self._shutdown_timer.stop()
+            self.close()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=TITLE)
+    parser.add_argument('--smoke-test', metavar='DIRECTORY', help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    app = QApplication([sys.argv[0]])
+    app.setApplicationName('PaperCraftDesktop')
+    app.setOrganizationName('PaperCraft')
+    if sys.platform == 'win32':
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('PaperCraft.AnswerCard.Offline')
+    logs = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation)) / 'logs'
+    logs.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(logs / 'desktop.log', maxBytes=1_000_000, backupCount=2, encoding='utf-8')
+    logging.basicConfig(level=logging.INFO, handlers=[handler], format='%(asctime)s %(levelname)s %(message)s')
+    service = None
+    try:
+        install_translations(app)
+        font = QFont()
+        font.setFamilies(ui_families())
+        font.setPointSize(9)
+        app.setFont(font)
+        service = LocalService().start()
+        preferences = None
+        if args.smoke_test:
+            output = Path(args.smoke_test).resolve()
+            output.mkdir(parents=True, exist_ok=True)
+            preferences = QSettings(str(output / 'preferences.ini'), QSettings.IniFormat)
+        window = DesktopWindow(service, settings=preferences)
+        if args.smoke_test:
+            from desktop.smoke import install_smoke_test
+            install_smoke_test(app, window, Path(args.smoke_test))
+        window.show()
+        result = app.exec()
+        # Delete the page before its profile (Qt WebEngine lifetime requirement).
+        window.view.setPage(None)
+        window.page.deleteLater()
+        app.processEvents()
+        return result
+    except Exception:
+        logging.exception('Desktop startup failed')
+        QMessageBox.critical(None, TITLE, f'启动失败，请查看日志：\n{logs / "desktop.log"}')
+        return 1
+    finally:
+        if service is not None:
+            service.stop()

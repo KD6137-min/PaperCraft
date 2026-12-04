@@ -1,0 +1,128 @@
+﻿"""Native shell acceptance test, also runnable inside the frozen executable."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import time
+import traceback
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+from PySide6.QtCore import QPoint, QTimer, Qt
+from PySide6.QtTest import QTest
+
+
+def install_smoke_test(app, window, output: Path):
+    output=output.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+
+    def run():
+        report={'ok':False,'checks':[]}
+        def wait_for(predicate, label, timeout=45):
+            end=time.monotonic()+timeout
+            while time.monotonic()<end:
+                app.processEvents()
+                if predicate():return
+                QTest.qWait(25)
+            raise AssertionError('Timeout: '+label)
+        def js(code):
+            result=[]
+            window.page.runJavaScript(f'JSON.stringify({{value:({code})}})',0,lambda x:result.append(x))
+            wait_for(lambda:bool(result),'JavaScript response')
+            return json.loads(result[0] or '{}').get('value')
+        def ready():
+            return js("!!window.paperDesktop && !document.querySelector('.shell').inert && document.querySelectorAll('.paper-page').length>0 && Array.from(document.querySelectorAll('.paper-background')).every(i=>i.complete&&i.naturalWidth>0)")
+        def edited(name):
+            js(f"(()=>{{const e=document.querySelector('[data-field=course_name]');e.value={json.dumps(name)};e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()")
+            QTest.qWait(500);wait_for(ready,'preview after editing')
+        try:
+            wait_for(ready,'initial offline editor',90)
+            assert js("!document.querySelector('#exportWord')")
+            assert js("document.querySelector('[data-field=school_name]').value")=='中国民用航空飞行学院答题卡'
+            try:
+                urlopen(window.service.origin+'/api/default',timeout=5)
+                raise AssertionError('Unauthenticated local request was accepted')
+            except HTTPError as exc:
+                assert exc.code==403
+            report['checks'].append('private-loopback-and-current-editor')
+            edited('离线验收课程')
+            assert js('window.paperDesktop.state().dirty')
+            confirms=[]
+            window.confirm_discard=lambda:confirms.append(True) or False
+            window.close()
+            wait_for(lambda:bool(confirms),'close guard')
+            assert not window._closing and window.isVisible()
+            assert js("document.querySelector('#downloadApp').hidden && getComputedStyle(document.querySelector('#downloadApp')).display === 'none'")
+            report['checks'].append('unsaved-close-cancel')
+            window.choose_save_path=lambda name:''
+            js("document.querySelector('#saveProject').click()")
+            wait_for(lambda:not js('window.paperDesktop.state().busy'),'cancel native save')
+            assert js('window.paperDesktop.state().dirty')
+            report['checks'].append('cancel-save-keeps-dirty')
+            folder=output/f'中文 文件目录-{time.time_ns()}';folder.mkdir(exist_ok=True)
+            project=folder/'离线答题卡.jypaper'
+            window.choose_save_path=lambda name:str(project)
+            js("document.querySelector('#saveProject').click()")
+            wait_for(lambda:project.exists() and not js('window.paperDesktop.state().dirty'),'native project save')
+            saved=json.loads(project.read_text(encoding='utf-8'))
+            assert saved['course_name']=='离线验收课程'
+            assert len(saved['subjective_questions'])==9
+            report['checks'].append('native-save-chinese-path')
+            # A newly edited project must not be marked saved by an older snapshot.
+            edited('旧快照')
+            snapshot=folder/'保存期间修改.jypaper'
+            def save_while_editing(name):
+                # Do not nest a JavaScript roundtrip inside downloadRequested.
+                window.page.runJavaScript("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='保存期间的新修改';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+                return str(snapshot)
+            window.choose_save_path=save_while_editing
+            js("document.querySelector('#saveProject').click()")
+            wait_for(lambda:snapshot.exists() and not window._downloads,'save with concurrent edit')
+            wait_for(lambda:not js('window.paperDesktop.state().busy'),'save callback')
+            assert json.loads(snapshot.read_text(encoding='utf-8'))['course_name']=='旧快照'
+            assert js('window.paperDesktop.state().dirty')
+            report['checks'].append('save-snapshot-revision-guard')
+            pdf=folder/'离线答题卡.pdf'
+            window.choose_save_path=lambda name:str(pdf)
+            js("document.querySelector('#exportPdf').click()")
+            assert js('window.paperDesktop.state().busy')
+            window.close()
+            wait_for(lambda:not window._checking_close,'close blocked while exporting')
+            assert not window._closing
+            wait_for(lambda:pdf.exists() and not window._downloads,'native PDF download',90)
+            import fitz
+            with fitz.open(pdf) as doc:
+                assert len(doc)==3
+                assert '1-20' in doc[0].get_text()
+                assert '保存期间的新修改' in doc[0].get_text()
+            report['checks'].append('native-pdf-export')
+            window.grab().save(str(output/'desktop.png'))
+            # Open a saved project through the real browser file picker hook.
+            window.page.chooseFiles=lambda mode, old, types:[str(project)]
+            window.page.javaScriptConfirm=lambda origin,message:True
+            js("document.querySelector('#openProject').scrollIntoView({block:'center'})")
+            QTest.qWait(80)
+            pos=js("(()=>{const r=document.querySelector('#openProject').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+            QTest.mouseClick(window.view.focusProxy(), Qt.LeftButton, Qt.NoModifier,
+                             QPoint(round(pos[0]),round(pos[1])))
+            QTest.qWait(500)
+            wait_for(lambda:ready() and js("document.querySelector('[data-field=course_name]').value")=='离线验收课程','reopen project')
+            assert not js('window.paperDesktop.state().dirty')
+            report['checks'].append('project-reopen')
+            worker_ids=[p.pid for p in window.service.server.renderer._processes.values()]
+            window.close()
+            wait_for(lambda:window._shutdown_done.is_set(),'local service shutdown',90)
+            assert not window.service.thread.is_alive()
+            import multiprocessing
+            assert not any(p.pid in worker_ids and p.is_alive() for p in multiprocessing.active_children())
+            report['checks'].append('clean-service-and-worker-shutdown')
+            report['ok']=True
+        except Exception:
+            report['error']=traceback.format_exc()
+            window.grab().save(str(output/'failure.png'))
+            window.begin_shutdown()
+            wait_for(lambda:window._shutdown_done.is_set(),'shutdown after failure',90)
+        finally:
+            (output/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+            app.exit(0 if report['ok'] else 1)
+    QTimer.singleShot(0,run)

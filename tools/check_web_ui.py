@@ -25,7 +25,7 @@ from PySide6.QtWidgets import QApplication
 from web.server import create_server
 from app.model.project import Project
 
-OUTPUT = Path(__file__).resolve().parents[1] / "build" / "web-smoke"
+OUTPUT = Path(os.environ.get("PAPER_TEST_OUTPUT", Path(__file__).resolve().parents[1] / "build" / "web-smoke")).resolve()
 
 
 class Page(QWebEnginePage):
@@ -58,12 +58,22 @@ def main():
     view.loadFinished.connect(lambda ok: loads.append(ok))
     view.resize(1440, 1000)
     view.show()
-    server = create_server("127.0.0.1", 0)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
+    target_url = os.environ.get("PAPER_TEST_URL")
+    server = None
+    if not target_url:
+        server = create_server("127.0.0.1", 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        target_url = f"http://paper-test.local:{server.server_port}/"
     downloads = []
+    app_downloads = []
 
     def download_requested(item):
+        if item.downloadFileName().endswith('.zip'):
+            # Confirm a real native attachment, without downloading 224 MB each run.
+            app_downloads.append({'name': item.downloadFileName(), 'url': item.url().toString(), 'size': item.totalBytes()})
+            item.cancel()
+            return
         name = f"download-{len(downloads)}{Path(item.downloadFileName()).suffix}"
         item.setDownloadDirectory(str(OUTPUT))
         item.setDownloadFileName(name)
@@ -156,10 +166,28 @@ def main():
         return json.loads(js("JSON.stringify((() => {const e=document.querySelector('.image-hit');const s=document.querySelector('#canvasScroll');return {x:parseFloat(e.style.left),y:parseFloat(e.style.top),w:parseFloat(e.style.width),h:parseFloat(e.style.height),scrollX:s.scrollLeft,scrollY:s.scrollTop};})())"))
 
     try:
-        view.load(QUrl(f"http://paper-test.local:{server.server_port}/"))
+        view.load(QUrl(target_url))
         wait_for(lambda: bool(loads), "initial document load")
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
+        assert js("!document.querySelector('#downloadApp').hidden")
+        assert js("document.querySelector('.brand #downloadApp').textContent.includes('下载 App')")
+        assert js("document.querySelector('#downloadApp').download") == "答题卡生成器-Windows.zip"
+        sidebar_width = js("document.documentElement.style.getPropertyValue('--sidebar-width')")
+        try:
+            for width in (240, 360, 380, 640):
+                js(f"document.documentElement.style.setProperty('--sidebar-width','{width}px')")
+                assert js("(() => {const a=document.querySelector('#downloadApp').getBoundingClientRect(), b=document.querySelector('.brand').getBoundingClientRect(), title=document.querySelector('.brand-name').getBoundingClientRect();return a.width>60 && a.right<=b.right+1 && a.left>=title.right && Math.abs(a.top+a.height/2-b.top-b.height/2)<1})()"), width
+                screenshot(f'app-download-{width}.png')
+        finally:
+            js(f"document.documentElement.style.setProperty('--sidebar-width',{json.dumps(sidebar_width)})")
+        if os.environ.get('PAPER_TEST_APP_DOWNLOAD') == '1':
+            click('#downloadApp')
+            wait_for(lambda: bool(app_downloads), 'native App ZIP download', 40)
+            assert app_downloads[0]['name'] == '答题卡生成器-Windows.zip', app_downloads
+            assert app_downloads[0]['size'] == 234419549, app_downloads
+            assert page.url().toString() == target_url
+            (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')
         assert js("!document.querySelector('#exportWord')")
         assert js("document.querySelector('[data-field=school_name]').closest('label').textContent") == '答题卡抬头'
         assert js("document.querySelector('[data-field=school_name]').value") == '中国民用航空飞行学院答题卡'
@@ -221,7 +249,8 @@ def main():
             assert js("document.querySelector('#subjectiveScoreTotal').textContent") == expected_total
             choose(first_score, '2')
         screenshot('initial-defaults.png')
-        assert js("window.isSecureContext") is False
+        # Local HTTP deliberately exercises the fallback; cloud HTTPS must be secure.
+        assert js("window.isSecureContext") is target_url.startswith("https://")
         assert js("document.querySelectorAll('.zoom-controls button').length") == 2
         assert js("document.querySelector('.workspace').getBoundingClientRect().top") == 0
         assert js("!document.querySelector('.topbar,.workspace-toolbar,#selectedPanel')")
@@ -742,14 +771,18 @@ def main():
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)
+    except Exception:
+        view.grab().save(str(OUTPUT / 'failure.png'))
+        raise
     finally:
         view.close()
         page.deleteLater()
         app.processEvents()
-        server.shutdown()
-        server.server_close()
-        server.renderer.shutdown(wait=True)
-        thread.join()
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+            server.renderer.shutdown(wait=True)
+            thread.join()
 
 
 if __name__ == "__main__":

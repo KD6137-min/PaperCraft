@@ -20,22 +20,12 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Run tests (T01-T15)
         run: python -m pytest
-      - name: Build onedir package
+      - name: Build and verify offline desktop package
         shell: pwsh
-        run: ./build_windows.ps1 -SkipTests -Python python
-      - name: Smoke test (offscreen launch)
-        shell: pwsh
-        run: |
-          $env:QT_QPA_PLATFORM = "offscreen"
-          $exe = "dist/JianYuePaperDesigner/JianYuePaperDesigner.exe"
-          if (-not (Test-Path $exe)) { throw "未生成 exe" }
-          $p = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 8
-          if ($p.HasExited) { throw "应用启动后立即退出，退出码 $($p.ExitCode)" }
-          Stop-Process -Id $p.Id -Force
+        run: ./build_desktop.ps1 -SkipTests -Python python
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: JianYuePaperDesigner-windows-x64
-          path: dist/JianYuePaperDesigner
+          name: AnswerCard-Desktop-windows-x64
+          path: dist/答题卡生成器
           retention-days: 14
