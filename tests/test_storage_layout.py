@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 import os
 import tempfile
@@ -36,6 +36,7 @@ def test_development_storage_does_not_use_system_appdata(tmp_path):
     assert layout.root==tmp_path/'build/desktop-local'
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows cache locks and junctions")
 def test_temp_directory_redirect_and_active_session_protection(tmp_path):
     layout=installed(tmp_path); before=os.environ.get('TEMP')
     session=TempSession(layout.cache)
@@ -48,6 +49,7 @@ def test_temp_directory_redirect_and_active_session_protection(tmp_path):
     assert not session.path.exists() and os.environ.get('TEMP')==before
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows cache locks and junctions")
 def test_only_marked_abandoned_sessions_are_cleaned(tmp_path):
     base=tmp_path/'sessions';base.mkdir()
     stale=base/uuid.uuid4().hex;stale.mkdir();(stale/'.papercraft-session').write_text(PRODUCT)
@@ -62,6 +64,7 @@ def test_tree_cleanup_refuses_parent_and_escape(tmp_path):
     with pytest.raises(ValueError):remove_tree(tmp_path.parent,tmp_path)
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows cache locks and junctions")
 def test_junction_cannot_redirect_cleanup(tmp_path):
     import subprocess
     root=tmp_path/'cache';root.mkdir();outside=tmp_path/'teacher';outside.mkdir()

@@ -7,6 +7,8 @@ import pytest
 from desktop import legacy_migration as migration
 from desktop.storage_layout import StorageLayout
 
+pytestmark = pytest.mark.skipif(os.name != "nt", reason="Windows installer lifecycle")
+
 
 @pytest.fixture
 def old(tmp_path, monkeypatch):
