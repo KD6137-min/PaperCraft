@@ -883,3 +883,19 @@ def test_web_continuation_label_tracks_displayed_question_number_after_deletion(
             if expected == 3:
                 assert "（续第4题）" not in text
         project.subjective_questions.remove(next(q for q in project.subjective_questions if q.kind == "short"))
+
+
+def test_assets_support_cloud_subdirectory(http_server):
+    from html.parser import HTMLParser
+    class Assets(HTMLParser):
+        urls = []
+        def handle_starttag(self, tag, attrs):
+            self.urls.extend(value for name, value in attrs if name in ('src', 'href'))
+    with urlopen(http_server + '/') as response:
+        parser = Assets()
+        parser.feed(response.read().decode('utf-8'))
+    assert parser.urls
+    assert all(not url.startswith('/') for url in parser.urls)
+    with urlopen(http_server + '/api-path.js') as response:
+        assert 'javascript' in response.headers['Content-Type']
+        assert b'export function apiUrl' in response.read()

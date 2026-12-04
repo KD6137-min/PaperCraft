@@ -1,6 +1,8 @@
-# 简阅 · 答题卡生成器（校内在线版 / Windows 桌面版）
+# 简阅 · 答题卡生成器（云端在线版 / Windows 离线版）
 
 > 新版离线桌面 App：运行 `python run_desktop.py`，Windows 构建使用 `build_desktop.ps1`。复用当前网页编辑器，不是旧版 Widgets 界面。见 [桌面离线版说明](docs/桌面离线版.md)。
+
+> 云端版本使用独立的 `/answer-card/` HTTPS 路径；部署、回滚和字体差异见 [云端部署说明](docs/云端部署.md)。
 
 在线版入口：`python -m web.server`，浏览器访问 `http://127.0.0.1:8080/`。第一版面向校内网络，免登录，使用 `.jypaper` 文件保存项目。服务器部署、功能范围和验收方式见 [在线版部署说明](docs/web_deployment.md)。原桌面程序仍可通过 `python run.py` 启动。
 

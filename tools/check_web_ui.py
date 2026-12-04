@@ -25,7 +25,7 @@ from PySide6.QtWidgets import QApplication
 from web.server import create_server
 from app.model.project import Project
 
-OUTPUT = Path(__file__).resolve().parents[1] / "build" / "web-smoke"
+OUTPUT = Path(os.environ.get("PAPER_TEST_OUTPUT", Path(__file__).resolve().parents[1] / "build" / "web-smoke")).resolve()
 
 
 class Page(QWebEnginePage):
@@ -58,9 +58,13 @@ def main():
     view.loadFinished.connect(lambda ok: loads.append(ok))
     view.resize(1440, 1000)
     view.show()
-    server = create_server("127.0.0.1", 0)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
+    target_url = os.environ.get("PAPER_TEST_URL")
+    server = None
+    if not target_url:
+        server = create_server("127.0.0.1", 0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        target_url = f"http://paper-test.local:{server.server_port}/"
     downloads = []
 
     def download_requested(item):
@@ -156,7 +160,7 @@ def main():
         return json.loads(js("JSON.stringify((() => {const e=document.querySelector('.image-hit');const s=document.querySelector('#canvasScroll');return {x:parseFloat(e.style.left),y:parseFloat(e.style.top),w:parseFloat(e.style.width),h:parseFloat(e.style.height),scrollX:s.scrollLeft,scrollY:s.scrollTop};})())"))
 
     try:
-        view.load(QUrl(f"http://paper-test.local:{server.server_port}/"))
+        view.load(QUrl(target_url))
         wait_for(lambda: bool(loads), "initial document load")
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
@@ -221,7 +225,8 @@ def main():
             assert js("document.querySelector('#subjectiveScoreTotal').textContent") == expected_total
             choose(first_score, '2')
         screenshot('initial-defaults.png')
-        assert js("window.isSecureContext") is False
+        # Local HTTP deliberately exercises the fallback; cloud HTTPS must be secure.
+        assert js("window.isSecureContext") is target_url.startswith("https://")
         assert js("document.querySelectorAll('.zoom-controls button').length") == 2
         assert js("document.querySelector('.workspace').getBoundingClientRect().top") == 0
         assert js("!document.querySelector('.topbar,.workspace-toolbar,#selectedPanel')")
@@ -742,14 +747,18 @@ def main():
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)
+    except Exception:
+        view.grab().save(str(OUTPUT / 'failure.png'))
+        raise
     finally:
         view.close()
         page.deleteLater()
         app.processEvents()
-        server.shutdown()
-        server.server_close()
-        server.renderer.shutdown(wait=True)
-        thread.join()
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+            server.renderer.shutdown(wait=True)
+            thread.join()
 
 
 if __name__ == "__main__":

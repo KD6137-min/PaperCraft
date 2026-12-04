@@ -12,3 +12,7 @@ Thumbs.db
 # 运行时导出与临时文件
 *.tmp
 examples/_generated/
+
+# Host-only cloud settings and private credentials
+deploy/*.env
+deploy/.env*

@@ -24,8 +24,8 @@ def main():
     for source in (root/'app/resources/fonts').glob('LICENSE*'):
         (licenses/source.name).write_bytes(source.read_bytes())
     paths=[root/n for n in ['tools/package_desktop.py','tools/update_answer_card_ppt.py','pytest.ini','run_desktop.py','requirements.txt','requirements-dev.txt','build_desktop.ps1','README.md','docs/桌面离线版.md']]
-    for folder in ['app','web','desktop','tests','docs/schema','docs/teacher-guide']:
-        paths.extend(p for p in (root/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc')
+    for folder in ['app','web','desktop','deploy','tests','docs/schema','docs/teacher-guide']:
+        paths.extend(p for p in (root/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix not in {'.pyc','.pem','.key'} and '.env' not in p.name)
     with zipfile.ZipFile(target/'对应源码.zip','w',zipfile.ZIP_DEFLATED) as out:
         for path in sorted(paths):
             if path.is_file():out.write(path,path.relative_to(root).as_posix())

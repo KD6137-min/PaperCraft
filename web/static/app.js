@@ -1,4 +1,5 @@
 "use strict";
+import {apiUrl} from "./api-path.js";
 import {ensureBlanks, setFillTotal, setBlankScore, addBlank, removeBlank, toggleBlankBreak, resizeBlank, fillBoundaryChange, applyFillBoundary} from "./fill-editor.js";
 import {addTiledPage, removeTiledQuestion, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
 import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
@@ -194,7 +195,7 @@ function scheduleRender(delay = 330) { clearTimeout(renderTimer); renderTimer = 
 function setStatus(value) { $("#status").textContent = value; }
 function fileName(ext) { return (project.course_name || "未命名答题卡").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
 function download(blob, name, projectSave=false) { const url = URL.createObjectURL(blob); if(window.__PAPER_DESKTOP__) desktopDownloads.set(url,{epoch:projectEpoch,revision:project?.revision,projectSave}); const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
-async function api(path, payload, headers = {}) { const response = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(payload)}); if (!response.ok) { const data = await response.json().catch(() => ({})); const error = new Error(data.error || `请求失败 (${response.status})`); error.status = response.status; error.issues = data.issues || []; throw error; } return response; }
+async function api(path, payload, headers = {}) { const response = await fetch(apiUrl(path), {method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(payload)}); if (!response.ok) { const data = await response.json().catch(() => ({})); const error = new Error(data.error || `请求失败 (${response.status})`); error.status = response.status; error.issues = data.issues || []; throw error; } return response; }
 function setBusy(busy) { $(".shell").inert = busy; if(busy) closeActionCard(); }
 function geometryReady() { if (renderedRevision === project?.revision) return true; notify("正在更新布局，请稍候再调整位置。"); return false; }
 
@@ -1164,7 +1165,7 @@ function bindEvents() {
   $("#newProject").addEventListener("click",async () => {
     if(dirty && !confirm("当前项目尚未下载保存，确定新建？")) return;
     setBusy(true);
-    try { const response=await fetch("/api/default"); await replaceProject((await response.json()).project); }
+    try { const response=await fetch(apiUrl("/api/default")); await replaceProject((await response.json()).project); }
     catch(error) { notify(error.message); }
     finally { setBusy(false); }
   });
@@ -1214,7 +1215,7 @@ function setZoom(value) {
   $("#zoomOut").title=`缩小答题卡（当前为适合宽度的 ${zoom}%）`;
 }
 
-async function init() { bindEvents(); try { const response=await fetch("/api/default"); await replaceProject((await response.json()).project); } catch(error) { setStatus("无法连接服务器，请刷新重试"); notify(error.message); } }
+async function init() { bindEvents(); try { const response=await fetch(apiUrl("/api/default")); await replaceProject((await response.json()).project); } catch(error) { setStatus("无法连接服务器，请刷新重试"); notify(error.message); } }
 init();
 
 // Desktop save status is acknowledged only after the native download completes.

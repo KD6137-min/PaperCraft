@@ -445,3 +445,16 @@ test('first non-fill top respects fill minimum but can move down and back up',()
   assert.equal(up.delta,-12);applyFillBoundary(p,blocks,up);
   assert.equal(p.web_tiling.starts.s.y,101);assert.equal(p.subjective_questions[0].fill_height_mm,14);
 });
+
+// A cloud subdirectory must not call the existing website's /api endpoints.
+import {apiUrl} from "../web/static/api-path.js";
+for (const [base, expected] of [
+  ["http://127.0.0.1:8080/api-path.js", "http://127.0.0.1:8080/api/render"],
+  ["https://example.test/answer-card/api-path.js", "https://example.test/answer-card/api/render"],
+  ["https://example.test/school/cards/api-path.js", "https://example.test/school/cards/api/render"],
+]) {
+  test(`API URL stays with its editor: ${base}`, () => {
+    assert.equal(apiUrl("/api/render", base), expected);
+    assert.equal(apiUrl("api/render", base), expected);
+  });
+}
