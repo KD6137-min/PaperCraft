@@ -20,9 +20,12 @@ if (-not $SkipTests) {
     & $Python -m pytest
     if ($LASTEXITCODE -ne 0) { throw '回归测试失败，停止构建' }
 }
+& $Python -m tools.version_metadata
+if ($LASTEXITCODE -ne 0) { throw '版本信息生成失败' }
 $argsBuild = @(
     '--noconfirm', '--clean', '--windowed', '--onedir',
     '--name', '答题卡生成器',
+    '--version-file', (Join-Path $root 'build/windows-version.txt'),
     '--workpath', 'build\desktop-pyinstaller', '--specpath', 'build',
     '--icon', (Join-Path $root 'app\resources\app_icon.ico'),
     '--collect-all', 'pymupdf',

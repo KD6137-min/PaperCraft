@@ -2,6 +2,8 @@
 from pathlib import Path
 from importlib.metadata import distribution
 import zipfile
+import json
+from tools.version_metadata import metadata
 
 
 def main():
@@ -9,9 +11,10 @@ def main():
     target=root/'dist'/'答题卡生成器'
     if not (target/'答题卡生成器.exe').is_file():
         raise RuntimeError('先运行 build_desktop.ps1 生成应用')
+    (target/'版本信息.json').write_text(json.dumps(metadata(),ensure_ascii=False,indent=2),encoding='utf-8')
     (target/'使用说明.txt').write_text((root/'docs/桌面离线版.md').read_text(encoding='utf-8'),encoding='utf-8-sig')
     licenses=target/'第三方许可';licenses.mkdir(exist_ok=True)
-    for name in ['PySide6','PySide6_Addons','PySide6_Essentials','shiboken6','PyMuPDF','qrcode']:
+    for name in ['PySide6','PySide6_Addons','PySide6_Essentials','shiboken6','PyMuPDF','qrcode','cryptography','cffi','pycparser']:
         dist=distribution(name)
         for item in dist.files or []:
             if any(token in item.name.lower() for token in ['license','copying','notice']) and not item.name.endswith(('.py','.pyc')):
@@ -23,7 +26,7 @@ def main():
                     dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(source.read_bytes())
     for source in (root/'app/resources/fonts').glob('LICENSE*'):
         (licenses/source.name).write_bytes(source.read_bytes())
-    paths=[root/n for n in ['tools/package_desktop.py','tools/update_answer_card_ppt.py','pytest.ini','run_desktop.py','requirements.txt','requirements-dev.txt','build_desktop.ps1','README.md','docs/桌面离线版.md']]
+    paths=[root/n for n in ['tools/package_desktop.py','tools/version_metadata.py','tools/update_answer_card_ppt.py','pytest.ini','run_desktop.py','requirements.txt','requirements-desktop.txt','requirements-dev.txt','build_desktop.ps1','README.md','docs/桌面离线版.md']]
     for folder in ['app','web','desktop','deploy','tests','docs/schema','docs/teacher-guide']:
         paths.extend(p for p in (root/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix not in {'.pyc','.pem','.key'} and '.env' not in p.name)
     with zipfile.ZipFile(target/'对应源码.zip','w',zipfile.ZIP_DEFLATED) as out:
