@@ -109,6 +109,30 @@ def install_smoke_test(app, window, output: Path):
             wait_for(lambda:ready() and js("document.querySelector('[data-field=course_name]').value")=='离线验收课程','reopen project')
             assert not js('window.paperDesktop.state().dirty')
             report['checks'].append('project-reopen')
+            # Native draft storage survives a renderer reload / random future loopback port.
+            edited('自动恢复验收')
+            wait_for(lambda:any(r['title']=='自动恢复验收' for r in window.service.server.drafts.list()),'native autosave')
+            records=window.service.server.drafts.list()
+            record=next(r for r in records if r['title']=='自动恢复验收')
+            assert window.service.server.drafts.read(record['id'])['project']['course_name']=='自动恢复验收'
+            js("document.querySelector('#recoverDraft').click()")
+            wait_for(lambda:js("document.querySelector('#recoveryDialog').open"),'recovery list')
+            js("Array.from(document.querySelectorAll('#draftList button')).find(b=>b.textContent.startsWith('自动恢复验收')).click()")
+            wait_for(lambda:not js("document.querySelector('#recoveryDialog').open"),'recover draft')
+            assert js("document.querySelector('[data-field=course_name]').value")=='自动恢复验收'
+            report['checks'].append('native-autosave-and-recovery')
+            window.confirm_discard=lambda:True
+            original_save=window.service.server.drafts.save
+            def disk_full(*args,**kwargs):raise OSError('test disk full')
+            window.service.server.drafts.save=disk_full
+            window.confirm_close_without_draft=lambda:False
+            edited('草稿失败保留编辑')
+            window.close()
+            wait_for(lambda:not window._checking_close,'failed flush cancels exit')
+            assert not window._closing and window.view.isEnabled()
+            assert js("document.querySelector('[data-field=course_name]').value")=='草稿失败保留编辑'
+            window.service.server.drafts.save=original_save
+            report['checks'].append('failed-draft-save-cancels-exit')
             worker_ids=[p.pid for p in window.service.server.renderer._processes.values()]
             window.close()
             wait_for(lambda:window._shutdown_done.is_set(),'local service shutdown',90)

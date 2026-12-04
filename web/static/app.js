@@ -1,4 +1,6 @@
 "use strict";
+import {watchWebUpdates} from "./updates.js";
+import {DraftWriter, browserStore, nativeStore} from "./drafts.js";
 import {apiUrl} from "./api-path.js";
 import {ensureBlanks, setFillTotal, setBlankScore, addBlank, removeBlank, toggleBlankBreak, resizeBlank, fillBoundaryChange, applyFillBoundary} from "./fill-editor.js";
 import {addTiledPage, removeTiledQuestion, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
@@ -10,6 +12,8 @@ const objectiveNames = {single:"单选题",multi:"多选题",judge:"判断题"};
 const defaults = {fill:[2,14],short:[10,45],calculation:[10,58],drawing:[10,58],essay:[15,65],other:[10,45]};
 const minHeights = MIN_QUESTION_HEIGHTS;
 let project = null;
+let drafts = null;
+let draftStore = null;
 let selectedId = null;
 let selectedBlankId = null;
 let listDrag = null;
@@ -190,7 +194,7 @@ function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c =>
 function selectedQuestion() { return project?.subjective_questions.find(q => q.id === selectedId); }
 function section(kind) { return project.objective_sections.find(s => s.kind === kind); }
 function notify(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800); }
-function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); scheduleRender(); }
+function markChanged() { dirty = true; project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); drafts?.changed(project); scheduleRender(); }
 function scheduleRender(delay = 330) { clearTimeout(renderTimer); renderTimer = setTimeout(render, delay); }
 function setStatus(value) { $("#status").textContent = value; }
 function fileName(ext) { return (project.course_name || "未命名答题卡").replace(/[\\/:*?"<>|]/g, "_").slice(0, 50) + ext; }
@@ -828,19 +832,21 @@ async function render() {
     if (serial !== renderSerial) return;
     acceptResult(result);
   } catch (error) { if (serial === renderSerial) {
-    if(snapshot.web_tiling && lastResult) {acceptResult(structuredClone(lastResult));fillFields();}
-    else setStatus("预览更新失败");
-    notify(`调整未生效，已保留原布局：${error.message}`);
+    setStatus("预览未更新 · 编辑内容已保留，可点击重试");
+    $("#retryPreview").hidden=false;
+    notify(`预览更新失败，未回退您的修改：${error.message}`);
   } }
 }
 
 function acceptResult(result) {
+  $("#retryPreview").hidden=true;
   project = structuredClone(result.project); renderedRevision = project.revision;
   if(!selectedQuestion()?.fill_blanks?.some(b=>b.id===selectedBlankId))selectedBlankId=null;
   lastResult = result;
   // Automatic layout is applied once. Later edits use the resulting anchors.
   if(!project.subjective_questions.some(q=>q.slot_page!=null && q.slot_column!=null)) freezeSlots();
   settlePinnedStarts(project,allBlocks());
+  if(dirty)drafts?.changed(project);
   drawPages(result); renderQuestionList(); renderSectionTotals();
   const summary = result.summary;
   setStatus(`${summary.page_count} 页 · ${summary.counts.objective_questions} 道客观题 · ${summary.counts.subjective_questions} 道主观题`);
@@ -864,12 +870,14 @@ function acceptResult(result) {
 }
 
 async function replaceProject(data) {
+  if(project)await drafts?.flush();
   data=structuredClone(data);
   if(!data.web_tiling) data.web_tiling={version:1};
   setBusy(true); clearTimeout(renderTimer); renderSerial++;
   try {
     const response = await api("/api/render", data);
     const result = await response.json();
+    await drafts?.newDocument();
     projectEpoch++;
     selectedId = null; selectionVisible = false; pendingRevealId = null; revealLastPage=false; dirty = false;
     acceptResult(result); fillFields();
@@ -894,7 +902,7 @@ async function autoLayout() {
   clearTimeout(renderTimer); renderSerial++; setBusy(true);
   try {
     const result=await (await api("/api/render",candidate)).json();
-    acceptResult(result); dirty=true;
+    dirty=true; acceptResult(result);
     notify("已完成自动排版，可以继续手动调整。");
   } catch(error) { notify(error.message); }
   finally { setBusy(false); }
@@ -1217,12 +1225,85 @@ function setZoom(value) {
   $("#zoomOut").title=`缩小答题卡（当前为适合宽度的 ${zoom}%）`;
 }
 
-async function init() { bindEvents(); try { const response=await fetch(apiUrl("/api/default")); await replaceProject((await response.json()).project); } catch(error) { setStatus("无法连接服务器，请刷新重试"); notify(error.message); } }
+function draftStatus(state, detail) {
+  const el=$("#draftStatus");el.dataset.state=state;
+  el.textContent=state==="saved"?`本机草稿已保存 ${new Date(detail).toLocaleTimeString()}`:
+    state==="error"?"草稿保存失败，请手动保存项目":"正在保存本机草稿…";
+  el.title=state==="error"?String(detail):"仅保存在这台电脑；不替代手动保存的项目文件";
+}
+async function showRecovery() {
+  const list=$("#draftList");list.replaceChildren();
+  try {
+    const records=await draftStore.list();
+    for(const record of records) {
+      const button=document.createElement("button");button.className="secondary";
+      button.textContent=`${record.title} · ${new Date(record.updated).toLocaleString()}`;
+      button.onclick=async()=>{
+        try {
+          if(project)await drafts.flush();
+          const saved=await draftStore.read(record.id);
+          if(!saved?.project || saved.format!==1)throw new Error("草稿不可用或来自不兼容的新版本");
+          try {await replaceProject(saved.project);}
+          catch(error) {
+            // Even a network outage must not prevent access to the saved editing state.
+            await drafts.newDocument();project=structuredClone(saved.project);projectEpoch++;
+            lastResult=null;renderedRevision=null;selectedId=null;selectionVisible=false;
+            $("#pages").replaceChildren();fillFields();setBusy(false);
+            setStatus("草稿已恢复，预览暂不可用");$("#retryPreview").hidden=false;
+          }
+          dirty=true;drafts.changed(project);await drafts.flush();
+          $("#recoveryDialog").close();notify("已恢复本机草稿。原草稿仍保留。");
+        }catch(error){notify(`恢复失败：${error.message}`);}
+      };list.append(button);
+    }
+    if(!records.length)list.textContent="暂无本机草稿。";
+    $("#recoveryDialog").showModal();
+  } catch(error) {draftStatus("error",error);notify("无法读取草稿，请检查浏览器存储权限或本机磁盘。");}
+}
+async function init() {
+  bindEvents();
+  $("#retryPreview").onclick=()=>render();
+  $("#applyWebUpdate").onclick=async()=>{
+    if(!project || $(".shell").inert || $("#exportPdf").disabled || desktopDownloads.size)return;
+    document.activeElement?.blur();setBusy(true);
+    try {
+      drafts.changed(project);await drafts.flush();
+      sessionStorage.setItem("papercraft-refresh-draft",drafts.id);
+      dirty=false;location.reload();
+    } catch(error){draftStatus("error",error);setBusy(false);notify("草稿未保存，已取消刷新。");}
+  };
+  watchWebUpdates(()=>{$("#applyWebUpdate").hidden=false;});
+  $("#recoverDraft").onclick=showRecovery;
+  $("#closeRecovery").onclick=()=>$("#recoveryDialog").close();
+  $("#retryDraft").onclick=()=>drafts?.flush().catch(()=>{});
+  try {
+    draftStore=window.__PAPER_DESKTOP__?nativeStore():browserStore();
+    drafts=new DraftWriter(draftStore,draftStatus);
+    const records=await draftStore.list();
+    if(records.length) {$("#draftStatus").textContent=`发现 ${records.length} 份本机草稿，可点击恢复`;}
+  } catch(error) {draftStatus("error",error);}
+  try {
+    let refreshId=null;
+    try {refreshId=sessionStorage.getItem("papercraft-refresh-draft");}catch{}
+    const saved=refreshId?await draftStore.read(refreshId):null;
+    if(saved?.project && saved.format===1) {
+      await replaceProject(saved.project);dirty=true;drafts.changed(project);await drafts.flush();
+      sessionStorage.removeItem("papercraft-refresh-draft");notify("已更新页面，并恢复刚才的答题卡。");
+    } else {
+      const response=await fetch(apiUrl("/api/default"));await replaceProject((await response.json()).project);
+    }
+  }
+  catch(error) {setStatus("无法连接排版服务，可尝试恢复本机草稿");notify(error.message);}
+  // This bar is outside the inert editor, so recovery remains usable after network failure.
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")drafts?.flush().catch(()=>{});});
+  window.addEventListener("online",()=>{if(project)render();});
+}
 init();
 
 // Desktop save status is acknowledged only after the native download completes.
 // Cancelling a Save dialog must never clear the unsaved-changes guard.
 if(window.__PAPER_DESKTOP__)window.paperDesktop=Object.freeze({
+  flushDraft:()=>{clearTimeout(renderTimer);renderSerial++;return drafts ? drafts.flush() : Promise.reject(new Error("草稿服务不可用"));},
   state:()=>({dirty,busy:!!document.querySelector('.shell')?.inert || !!document.querySelector('#exportPdf')?.disabled || desktopDownloads.size>0}),
   downloadFinished:(url,success)=>{
     const saved=desktopDownloads.get(url);if(!saved)return;

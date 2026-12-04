@@ -780,6 +780,23 @@ def main():
         choose(f'[data-question-score="{first}"]','1')
         assert blank_scores()==[1,0]
         assert js(f"document.querySelector('.question-row[data-select=\"{first}\"] .blank-score-warning').textContent.includes('0分空')")
+        if server is not None:
+            # Simulate an unavailable preview endpoint without blocking local draft storage.
+            js("(()=>{window.__realFetch=window.fetch; window.fetch=(url,...args)=>String(url).endsWith('/api/render')?Promise.reject(new Error('test-offline')):window.__realFetch(url,...args);})()")
+            js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='断网草稿验收';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+            wait_for(lambda:js("!document.querySelector('#retryPreview').hidden"),'failed preview notice')
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网草稿验收'
+            wait_for(lambda:js("document.querySelector('#draftStatus').dataset.state==='saved'"),'offline IndexedDB save')
+            js("(()=>{window.fetch=window.__realFetch;document.querySelector('#recoverDraft').click();})()")
+            wait_for(lambda:js("document.querySelector('#recoveryDialog').open"),'browser recovery list')
+            js("Array.from(document.querySelectorAll('#draftList button')).find(b=>b.textContent.startsWith('断网草稿验收')).click()")
+            wait_for(lambda:not js("document.querySelector('#recoveryDialog').open"),'browser recovery complete')
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网草稿验收'
+            screenshot('local-draft-recovered.png')
+            # User-selected update persists first and restores automatically after reload.
+            js("(()=>{document.querySelector('#applyWebUpdate').hidden=false;document.querySelector('#applyWebUpdate').click();})()")
+            QTest.qWait(1200)
+            wait_for(lambda:js("document.querySelector('[data-field=course_name]')?.value==='断网草稿验收' && !document.querySelector('.shell').inert"),'safe refresh restores current draft')
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)

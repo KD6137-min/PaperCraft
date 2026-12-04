@@ -8,6 +8,9 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import sys
 import threading
+import time
+
+from app import APP_VERSION
 
 from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
 from PySide6.QtGui import QFont, QIcon
@@ -79,7 +82,7 @@ class DesktopWindow(QMainWindow):
         self._closing = False
         self._shutdown_done = threading.Event()
         self._downloads = set()
-        self.setWindowTitle(TITLE)
+        self.setWindowTitle(f'{TITLE} · {APP_VERSION}')
         self.setWindowIcon(QIcon(str(ROOT / 'app/resources/app_icon.ico')))
         self.resize(1440, 950)
         self.setMinimumSize(1000, 650)
@@ -120,7 +123,7 @@ class DesktopWindow(QMainWindow):
 
     def on_renderer_stopped(self, status, code):
         if not self._closing:
-            self.statusBar().showMessage('编辑页面异常退出，尚未保存的修改可能丢失。请重新启动应用并打开已保存的项目。')
+            self.statusBar().showMessage('编辑页面异常退出。请重新启动后点击“恢复草稿”；最后尚未写入的修改可能丢失。')
             logging.error('Editor renderer stopped: %s %s', status, code)
 
     def choose_save_path(self, name):
@@ -175,8 +178,17 @@ class DesktopWindow(QMainWindow):
         changed()
 
     def confirm_discard(self):
-        box = QMessageBox(QMessageBox.Warning, TITLE, '当前答题卡有未保存的修改。是否不保存并退出？', parent=self)
+        box = QMessageBox(QMessageBox.Warning, TITLE, '当前答题卡尚未手动保存。退出前会尝试保存本机草稿，但草稿不能替代项目文件备份。是否退出？', parent=self)
         leave = box.addButton('不保存并退出', QMessageBox.DestructiveRole)
+        cancel = box.addButton('返回编辑', QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
+        box.exec()
+        return box.clickedButton() == leave
+
+    def confirm_close_without_draft(self):
+        box = QMessageBox(QMessageBox.Warning, TITLE,
+            '本机草稿保存失败，已取消自动更新。建议返回编辑并手动保存项目。仍然退出可能丢失未保存的修改。', parent=self)
+        leave = box.addButton('仍然退出，不安装更新', QMessageBox.DestructiveRole)
         cancel = box.addButton('返回编辑', QMessageBox.RejectRole)
         box.setDefaultButton(cancel)
         box.exec()
@@ -213,7 +225,36 @@ class DesktopWindow(QMainWindow):
             return
         if state.get('dirty', True) and not self.confirm_discard():
             return
-        self.begin_shutdown()
+        if not payload:
+            # A crashed renderer cannot flush; explicit discard may close, but never install an update.
+            self.begin_shutdown()
+            return
+        self.flush_before_close()
+
+    def flush_before_close(self):
+        self._checking_close = True
+        self.view.setEnabled(False)
+        deadline = time.monotonic() + 15
+        self.page.runJavaScript("window.__draftCloseResult=null; window.paperDesktop.flushDraft().then(()=>window.__draftCloseResult='ok').catch(e=>window.__draftCloseResult='error:'+e.message)")
+        self._draft_close_timer = QTimer(self)
+        def checked(value):
+            if not self._checking_close:
+                return
+            if value == 'ok':
+                self._draft_close_timer.stop()
+                self._checking_close = False
+                self._draft_flushed = True
+                self.begin_shutdown()
+            elif value or time.monotonic() > deadline:
+                self._draft_close_timer.stop()
+                self._checking_close = False
+                self.view.setEnabled(True)
+                self.statusBar().showMessage('草稿未保存，已取消退出和更新。请手动保存项目后重试。')
+                if self.confirm_close_without_draft():
+                    self._draft_flushed = False
+                    self.begin_shutdown()
+        self._draft_close_timer.timeout.connect(lambda: self.page.runJavaScript('window.__draftCloseResult', 0, checked))
+        self._draft_close_timer.start(100)
 
     def begin_shutdown(self):
         if self._closing:
@@ -245,11 +286,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     app = QApplication([sys.argv[0]])
     app.setApplicationName('PaperCraftDesktop')
+    app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName('PaperCraft')
     if sys.platform == 'win32':
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('PaperCraft.AnswerCard.Offline')
-    logs = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation)) / 'logs'
+    data_root = (Path(args.smoke_test).resolve() / 'user-data' if args.smoke_test else
+                 Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation)))
+    logs = data_root / 'logs'
     logs.mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(logs / 'desktop.log', maxBytes=1_000_000, backupCount=2, encoding='utf-8')
     logging.basicConfig(level=logging.INFO, handlers=[handler], format='%(asctime)s %(levelname)s %(message)s')
@@ -260,7 +304,7 @@ def main(argv=None):
         font.setFamilies(ui_families())
         font.setPointSize(9)
         app.setFont(font)
-        service = LocalService().start()
+        service = LocalService(draft_root=data_root / 'drafts').start()
         preferences = None
         if args.smoke_test:
             output = Path(args.smoke_test).resolve()
