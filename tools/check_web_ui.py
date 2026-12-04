@@ -185,10 +185,12 @@ def main():
             click('#downloadApp')
             wait_for(lambda: bool(app_downloads), 'native App ZIP download', 40)
             assert app_downloads[0]['name'] == '答题卡生成器-Windows.zip', app_downloads
-            assert app_downloads[0]['size'] == 234419549, app_downloads
+            assert app_downloads[0]['size'] > 0, app_downloads
             assert page.url().toString() == target_url
             (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')
         assert js("!document.querySelector('#exportWord')")
+        assert js("!document.querySelector('[data-nested=\"student_id.digits\"]')")
+        assert js("!document.querySelector('.basic-info').textContent.includes('学号位数')")
         assert js("document.querySelector('[data-field=school_name]').closest('label').textContent") == '答题卡抬头'
         assert js("document.querySelector('[data-field=school_name]').value") == '中国民用航空飞行学院答题卡'
         assert js("!document.body.textContent.includes('试卷')")

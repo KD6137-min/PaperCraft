@@ -899,3 +899,31 @@ def test_assets_support_cloud_subdirectory(http_server):
     with urlopen(http_server + '/api-path.js') as response:
         assert 'javascript' in response.headers['Content-Type']
         assert b'export function apiUrl' in response.read()
+
+
+@pytest.mark.parametrize("digits", [8, 10, 11, 12, 16, None, "old-value"])
+def test_web_student_id_is_fixed_to_eleven_for_legacy_files(digits):
+    from copy import deepcopy
+    from web.model import WebProject
+    data = WebProject.default().to_dict()
+    data["student_id"]["digits"] = digits
+    original = deepcopy(data)
+    project = parse_project(data)
+    assert data == original
+    assert project.student_digits == 11
+    assert project.to_dict()["student_id"]["digits"] == 11
+    assert WebProject.from_dict(project.to_dict()).student_digits == 11
+    student = build_layout(project).pages[0].header.student
+    assert student.digits == 11
+    assert len(student.bubbles) == 110
+    assert len(student.handwrite_rects) == 11
+
+
+def test_web_student_id_control_removed_and_constructor_fixed():
+    from pathlib import Path
+    from web.model import WebProject
+    assert WebProject(student_digits=16).student_digits == 11
+    html = (Path(__file__).resolve().parents[1] / "web/static/index.html").read_text(encoding="utf-8")
+    assert "学号位数" not in html
+    assert 'data-nested="student_id.digits"' not in html
+    assert 'data-field="target_total_score"' in html
