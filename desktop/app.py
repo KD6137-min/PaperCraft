@@ -12,9 +12,9 @@ import time
 
 from app import APP_VERSION
 
-from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
-from PySide6.QtGui import QAction, QFont, QIcon, QDesktopServices
-from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QPushButton, QLabel
+from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt, QSize
+from PySide6.QtGui import QAction, QFont, QIcon, QDesktopServices, QPixmap, QPainter
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QPushButton, QLabel, QWidget, QHBoxLayout, QToolButton
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile,
     QWebEngineScript, QWebEngineSettings, QWebEngineUrlRequestInterceptor,
@@ -25,6 +25,9 @@ from app.i18n import install_translations
 from app.render.fonts import ui_families
 from desktop.service import LocalService
 from desktop.onboarding import install_onboarding
+from desktop.editor_commands import EditorCommands
+from desktop.tour_overlay import MenuTourOverlay
+from PySide6.QtSvg import QSvgRenderer
 
 TITLE = '答题卡生成器 · 离线版'
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,15 +116,17 @@ class DesktopWindow(QMainWindow):
         script.setInjectionPoint(QWebEngineScript.DocumentCreation)
         script.setWorldId(QWebEngineScript.MainWorld)
         script.setRunsOnSubFrames(False)
-        self.onboarding_channel, self.onboarding_preferences, onboarding_script = install_onboarding(self.page, self.prefs)
+        self.editor_commands = EditorCommands(self)
+        self.onboarding_channel, self.onboarding_preferences, onboarding_script = install_onboarding(self.page, self.prefs, self.editor_commands)
         script.setSourceCode("Object.defineProperty(window,'__PAPER_DESKTOP__',{value:true});\n" + onboarding_script)
         self.page.scripts().insert(script)
         self.profile.downloadRequested.connect(self.on_download)
         self.view.loadFinished.connect(self.on_loaded)
         self.page.renderProcessTerminated.connect(self.on_renderer_stopped)
         self.statusBar().showMessage('正在启动本机排版引擎…')
+        file_menu = self.build_editor_menus()
         if storage:
-            files = self.menuBar().addMenu('文件与存储')
+            files = file_menu.addMenu('文件与存储')
             for label, folder in (('打开答题卡文件夹', storage.projects), ('打开导出文件夹', storage.exports),
                                   ('打开软件目录', storage.root)):
                 action = QAction(label, self)
@@ -147,7 +152,84 @@ class DesktopWindow(QMainWindow):
         if updater:
             updater.message.connect(lambda text:self.statusBar().showMessage(text))
             QTimer.singleShot(15000,updater.check)
+        self.editor_commands.stateChanged.connect(self.refresh_editor_actions)
+        self.tour_overlay = MenuTourOverlay(self.menuBar(), {'files': self.file_menu, 'history': self.edit_menu, 'help': help_menu}, self.quick_buttons)
+        self.editor_commands.tourHighlighted.connect(self.tour_overlay.highlight)
+        self.refresh_editor_actions({"busy": True})
         self.view.load(QUrl(service.origin + '/'))
+
+    def build_editor_menus(self):
+        files = self.menuBar().addMenu('文件')
+        edit = self.menuBar().addMenu('编辑')
+        self.file_menu, self.edit_menu = files, edit
+        self.editor_actions = {}
+        for menu, key, label, shortcut in (
+            (files, 'new', '新建', 'Ctrl+N'), (files, 'open', '打开…', 'Ctrl+O'),
+            (files, 'save', '保存', 'Ctrl+S'), (files, 'saveAs', '另存为…', 'Ctrl+Shift+S'),
+            (files, 'pdf', '导出 PDF…', ''), (edit, 'undo', '撤销', 'Ctrl+Z'),
+            (edit, 'redo', '重做', 'Ctrl+Y')):
+            action = QAction(label, self)
+            if shortcut:
+                action.setShortcut(shortcut)
+            action.triggered.connect(lambda _=False, command=key: self.editor_command(command))
+            menu.addAction(action)
+            self.editor_actions[key] = action
+        files.addSeparator()
+        toolbar = QWidget(self.menuBar())
+        row = QHBoxLayout(toolbar)
+        row.setContentsMargins(8, 2, 12, 2)
+        row.setSpacing(4)
+        paths = {
+            'pdf': '<path d="M14 2H6v20h12V6zM14 2v5h5M12 10v7m-3-3 3 3 3-3"/>',
+            'undo': '<path d="m9 5-6 5 6 5M3 10h11a6 6 0 0 1 0 12"/>',
+            'redo': '<path d="m15 5 6 5-6 5m6-5H10a6 6 0 0 0 0 12"/>',
+        }
+        self.quick_buttons = {}
+        for key in ('pdf', 'undo', 'redo'):
+            svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#28624e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths[key] + '</svg>').encode()
+            pix = QPixmap(24, 24)
+            pix.fill(Qt.transparent)
+            painter = QPainter(pix)
+            QSvgRenderer(QByteArray(svg)).render(painter)
+            painter.end()
+            action = self.editor_actions[key]
+            action.setIcon(QIcon(pix))
+            button = QToolButton(toolbar)
+            button.setDefaultAction(action)
+            button.setIconSize(QSize(21, 21))
+            button.setAutoRaise(True)
+            button.setAccessibleName({'pdf': '导出 PDF', 'undo': '撤销', 'redo': '重做'}[key])
+            if key == 'pdf':
+                button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+                action.setIconText('PDF')
+            row.addWidget(button)
+            self.quick_buttons[key] = button
+        self.menuBar().setCornerWidget(toolbar, Qt.TopRightCorner)
+        return files
+
+    def editor_command(self, command):
+        if self._closing:
+            return
+        self.page.runJavaScript(f'Boolean(window.paperDesktop?.command?.({json.dumps(command)}))', 0,
+            lambda accepted: None if accepted else self.statusBar().showMessage('请等待当前操作完成后重试。', 5000))
+
+    def refresh_editor_actions(self, state):
+        blocked = bool(state.get('busy') or state.get('tour'))
+        for key, action in self.editor_actions.items():
+            action.setEnabled(not blocked and (state.get('canUndo', False) if key == 'undo' else state.get('canRedo', False) if key == 'redo' else True))
+        for key, label in (('undo', '撤销'), ('redo', '重做')):
+            detail = state.get(key + 'Label')
+            text = label + ('：' + detail if detail else '')
+            self.editor_actions[key].setToolTip(text + ('（Ctrl+Z）' if key == 'undo' else '（Ctrl+Y）'))
+        self.editor_actions['pdf'].setToolTip('导出 PDF，用于查看和打印')
+        name = self.editor_commands.current_path.name if self.editor_commands.current_path else '未命名答题卡'
+        self.setWindowTitle(name + (' *' if state.get('dirty') else '') + ' — ' + TITLE + ' · ' + APP_VERSION)
+
+
+    def choose_open_path(self):
+        default = str(self.storage.projects) if self.storage else QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
+        path, _ = QFileDialog.getOpenFileName(self, '打开答题卡项目', self.prefs.value('project_directory', default), '答题卡项目 (*.jypaper)')
+        return path
 
     def show_onboarding(self):
         if self._closing:

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TOUR_STEPS, clippedRect, cardPosition, nativeCall} from '../web/static/onboarding.js';
 test('tour is bounded and ends with PDF export',()=>{
-  assert.equal(TOUR_STEPS.length,8);assert.equal(TOUR_STEPS.at(-1).export,true);
+  assert.equal(TOUR_STEPS.length,16);assert.equal(TOUR_STEPS.at(-1).export,true);
   assert.ok(TOUR_STEPS.some(s=>s.text.includes('前 / 后')));
 });
 test('spotlight clips offscreen targets',()=>{
@@ -19,4 +19,13 @@ test('native first-use settings have bounded errors',async()=>{
   assert.equal(await nativeCall({hasSeen:cb=>cb(true)},'hasSeen'),true);
   await assert.rejects(nativeCall({},'hasSeen'));
   await assert.rejects(nativeCall({hasSeen:()=>{}},'hasSeen',[],10),/未响应/);
+});
+
+test('tour teaches native controls and real subjective menus separately',()=>{
+  assert.deepEqual(TOUR_STEPS.filter(s=>s.native).map(s=>s.native),['files','history','help','pdf']);
+  assert.ok(TOUR_STEPS.filter(s=>s.demo).length>=6);
+  assert.ok(TOUR_STEPS.some(s=>s.demo==='fill-menu'));
+  assert.ok(TOUR_STEPS.some(s=>s.demo==='fill-blank'));
+  assert.ok(TOUR_STEPS.some(s=>s.native==='history' && s.text.includes('Ctrl+Z')));
+  assert.ok(TOUR_STEPS.some(s=>s.native==='files' && s.text.includes('.jypaper')));
 });

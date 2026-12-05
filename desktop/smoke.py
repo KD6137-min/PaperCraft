@@ -48,14 +48,27 @@ def install_smoke_test(app, window, output: Path):
             assert window.storage.root.is_relative_to(output)
             assert Path(window.prefs.fileName()) == window.storage.preferences
             assert window.profile.httpCacheType() == type(window.profile).NoCache
-            assert any(action.text() == '文件与存储' for action in window.menuBar().actions())
+            assert [action.text() for action in window.menuBar().actions()] == ['文件','编辑','帮助']
+            assert window.quick_buttons['pdf'].x()<window.quick_buttons['undo'].x()<window.quick_buttons['redo'].x()
             report['checks'].append('organized-storage-and-no-disk-browser-cache')
             wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'first-use tour')
             assert not js('window.paperDesktop.state().dirty')
             window.grab().save(str(output/'onboarding-first.png'))
-            for step in range(8):
+            for step in range(16):
                 assert js("document.querySelector('#onboarding').dataset.step")==str(step)
                 assert js("document.querySelector('#onboarding').contains(document.activeElement)")
+                native = js("document.querySelector('#onboarding').dataset.native")
+                wait_for(lambda:window.tour_overlay.target==(native or 'body'),'native spotlight updated')
+                if native:
+                    assert window.tour_overlay.highlights()
+                    window.grab().save(str(output/f'onboarding-native-{native}.png'))
+                demo = js("document.querySelector('#onboarding').dataset.demo")
+                if demo in ('short-menu', 'fill-menu'):
+                    assert js("!!document.querySelector('.action-card')")
+                    assert js("!document.querySelector('.tour-focus').hidden")
+                    window.grab().save(str(output/f'onboarding-{demo}-{step}.png'))
+                if demo=='fill-blank':
+                    assert js("!!document.querySelector('.blank-hit.selected')")
                 if step==3:
                     js("document.querySelector('#tourBack').click()")
                     assert js("document.querySelector('#onboarding').dataset.step")=='2'
@@ -67,6 +80,8 @@ def install_smoke_test(app, window, output: Path):
             wait_for(lambda:window.onboarding_preferences.hasSeen(),'tour persisted')
             assert not js("!!document.querySelector('#onboarding')")
             assert not js('window.paperDesktop.state().dirty')
+            assert not js("!!document.querySelector('.action-card')")
+            wait_for(lambda:not window.tour_overlay.isVisible(),'native spotlight cleared')
             window.onboarding_action.trigger()
             wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'help restarts tour')
             js("document.querySelector('#tourSkip').click()")
@@ -83,8 +98,18 @@ def install_smoke_test(app, window, output: Path):
             assert window.onboarding_preferences.hasSeen()
             window.resize(1440,950)
             report['checks'].append('first-use-tour-steps-resize-help-and-persistence')
+            assert js("getComputedStyle(document.querySelector('.sidebar-header')).display==='none'")
+            edited('撤销验收')
+            wait_for(lambda:window.editor_actions['undo'].isEnabled(),'native undo enabled')
+            QTest.keyClick(window.view.focusProxy(),Qt.Key_Z,Qt.ControlModifier)
+            wait_for(lambda:ready() and js("document.querySelector('[data-field=course_name]').value")=='' ,'Ctrl+Z restores text')
+            assert not js('window.paperDesktop.state().dirty')
+            wait_for(lambda:window.editor_actions['redo'].isEnabled(),'native redo enabled')
+            window.editor_actions['redo'].trigger()
+            wait_for(lambda:ready() and js("document.querySelector('[data-field=course_name]').value")=='撤销验收','redo restores text')
             edited('离线验收课程')
             assert js('window.paperDesktop.state().dirty')
+            report['checks'].append('native-menu-pdf-order-and-undo-redo')
             confirms=[]
             window.confirm_discard=lambda:confirms.append(True) or False
             window.close()
@@ -114,7 +139,7 @@ def install_smoke_test(app, window, output: Path):
                 window.page.runJavaScript("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='保存期间的新修改';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
                 return str(snapshot)
             window.choose_save_path=save_while_editing
-            js("document.querySelector('#saveProject').click()")
+            js("window.paperDesktop.command('saveAs')")
             wait_for(lambda:snapshot.exists() and not window._downloads,'save with concurrent edit')
             wait_for(lambda:not js('window.paperDesktop.state().busy'),'save callback')
             assert json.loads(snapshot.read_text(encoding='utf-8'))['course_name']=='旧快照'
@@ -135,18 +160,66 @@ def install_smoke_test(app, window, output: Path):
                 assert '保存期间的新修改' in doc[0].get_text()
             report['checks'].append('native-pdf-export')
             window.grab().save(str(output/'desktop.png'))
-            # Open a saved project through the real browser file picker hook.
-            window.page.chooseFiles=lambda mode, old, types:[str(project)]
+            # Open through the native menu and keep its path for subsequent Save.
+            window.choose_open_path=lambda:str(project)
             window.page.javaScriptConfirm=lambda origin,message:True
-            js("document.querySelector('#openProject').scrollIntoView({block:'center'})")
-            QTest.qWait(80)
-            pos=js("(()=>{const r=document.querySelector('#openProject').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
-            QTest.mouseClick(window.view.focusProxy(), Qt.LeftButton, Qt.NoModifier,
-                             QPoint(round(pos[0]),round(pos[1])))
-            QTest.qWait(500)
+            window.editor_actions['open'].trigger()
             wait_for(lambda:ready() and js("document.querySelector('[data-field=course_name]').value")=='离线验收课程','reopen project')
             assert not js('window.paperDesktop.state().dirty')
-            report['checks'].append('project-reopen')
+            assert not js('window.paperDesktop.state().canUndo')
+            assert window.editor_commands.current_path==project
+            report['checks'].append('project-reopen-resets-history-and-keeps-save-path')
+            # Replay from an existing popup: selection, scroll, content and history are restored.
+            js("document.querySelectorAll('.blank-hit')[2].click()")
+            selection=js("document.querySelector('.blank-hit.selected').dataset.blank")
+            scroll=js("[document.querySelector('.sidebar-scroll').scrollTop,document.querySelector('#canvasScroll').scrollTop]")
+            before_state=js('window.paperDesktop.state()')
+            window.onboarding_action.trigger()
+            wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'replay from popup')
+            for _ in range(12):js("document.querySelector('#tourNext').click()")
+            js("document.querySelector('#tourSkip').click()")
+            assert js("document.querySelector('.blank-hit.selected').dataset.blank")==selection
+            assert js("!!document.querySelector('.fill-action-card')")
+            assert js("[document.querySelector('.sidebar-scroll').scrollTop,document.querySelector('#canvasScroll').scrollTop]")==scroll
+            assert js('window.paperDesktop.state()')==before_state
+            # Save uses the current file without asking for a new path.
+            def unexpected_dialog(name):raise AssertionError('Save should reuse the open path')
+            window.choose_save_path=unexpected_dialog
+            js("window.paperDesktop.command('save')")
+            wait_for(lambda:not js('window.paperDesktop.state().busy'),'save after replay')
+            assert json.loads(project.read_text(encoding='utf-8'))==saved
+            report['checks'].append('tour-restores-selection-popup-scroll-and-project')
+            # Exercise actual popup transactions, then undo and redo in the rendered editor.
+            before_blanks=js("document.querySelectorAll('.blank-hit').length")
+            js("document.querySelector('[data-action=blank-add]').click()")
+            wait_for(lambda:ready() and js("document.querySelectorAll('.blank-hit').length")==before_blanks+1,'add blank')
+            js("window.paperDesktop.command('undo')")
+            wait_for(lambda:ready() and js("document.querySelectorAll('.blank-hit').length")==before_blanks,'undo blank')
+            js("window.paperDesktop.command('redo')")
+            wait_for(lambda:ready() and js("document.querySelectorAll('.blank-hit').length")==before_blanks+1,'redo blank')
+            js("(()=>{document.querySelectorAll('.blank-hit')[2].click();document.querySelector('[data-action=delete]').click();document.querySelector('[data-action=delete-confirm]').click();})()")
+            wait_for(lambda:ready() and js("document.querySelectorAll('.blank-hit').length")==before_blanks-1,'delete whole fill question')
+            js("window.paperDesktop.command('undo')")
+            wait_for(lambda:ready() and js("document.querySelectorAll('.blank-hit').length")==before_blanks+1,'undo deleted question with blanks')
+            report['checks'].append('popup-add-blank-delete-question-undo-redo')
+            # A teacher document without subjective questions gets explanations, not demo edits.
+            empty=folder/'无主观题.jypaper'
+            empty_state={**saved,'subjective_questions':[]}
+            empty.write_text(json.dumps(empty_state,ensure_ascii=False),encoding='utf-8')
+            window.choose_open_path=lambda:str(empty)
+            js("window.paperDesktop.command('open')")
+            wait_for(lambda:ready() and not js("document.querySelectorAll('.hit-block').length"),'open no-subjective project')
+            window.onboarding_action.trigger()
+            wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'tour without subjective questions')
+            for _ in range(6):js("document.querySelector('#tourNext').click()")
+            assert '没有可演示' in js("document.querySelector('#tourText').textContent")
+            assert not js("!!document.querySelector('.action-card')")
+            assert not js('window.paperDesktop.state().dirty')
+            js("document.querySelector('#tourSkip').click()")
+            window.choose_open_path=lambda:str(project)
+            js("window.paperDesktop.command('open')")
+            wait_for(lambda:ready() and js("document.querySelectorAll('.blank-hit').length")==before_blanks,'restore full project')
+            report['checks'].append('tour-without-subjective-questions-does-not-add-content')
             # Native draft storage survives a renderer reload / random future loopback port.
             edited('自动恢复验收')
             wait_for(lambda:any(r['title']=='自动恢复验收' for r in window.service.server.drafts.list()),'native autosave')

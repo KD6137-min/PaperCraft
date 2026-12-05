@@ -29,11 +29,13 @@ class OnboardingPreferences(QObject):
         return self.settings.status() == QSettings.NoError
 
 
-def install_onboarding(page, settings):
-    """Expose only two tour methods, never files, settings paths or project data."""
+def install_onboarding(page, settings, editor=None):
+    """Expose tour preferences and optional native editor commands, not arbitrary paths."""
     channel = QWebChannel(page)
     preferences = OnboardingPreferences(settings, channel)
     channel.registerObject('onboarding', preferences)
+    if editor is not None:
+        channel.registerObject('editor', editor)
     page.setWebChannel(channel)
     # Inject the bundled Qt implementation instead of permitting qrc/file/remote
     # scripts through the application's otherwise strict request interceptor.
@@ -43,8 +45,10 @@ def install_onboarding(page, settings):
     source = bytes(resource.readAll()).decode('utf-8')
     resource.close()
     script = source + """
-Object.defineProperty(window, '__paperOnboardingBridge', {value: new Promise(resolve => {
-    new QWebChannel(qt.webChannelTransport, channel => resolve(channel.objects.onboarding));
-})});
+const nativeObjects = new Promise(resolve => {
+    new QWebChannel(qt.webChannelTransport, channel => resolve(channel.objects));
+});
+Object.defineProperty(window, '__paperOnboardingBridge', {value: nativeObjects.then(objects => objects.onboarding)});
+Object.defineProperty(window, '__paperDesktopBridge', {value: nativeObjects.then(objects => objects.editor)});
 """
     return channel, preferences, script

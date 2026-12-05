@@ -25,8 +25,8 @@ jobs:
       - name: Check release version
         if: startsWith(github.ref, 'refs/tags/')
         run: python -m tools.version_metadata --check-tag "${{ github.ref_name }}"
-      - name: Test editor and draft ordering
-        run: node --test tests/web_editor.test.mjs tests/drafts.test.mjs
+      - name: Test editor, history, onboarding and draft ordering
+        run: node --test tests/*.test.mjs
       - name: Run tests (T01-T15)
         run: python -m pytest
       - name: Build and verify offline desktop package
