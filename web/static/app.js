@@ -593,7 +593,7 @@ function drawPages(result) {
       if (block.stem_image_rect) {
         const q = result.project.subjective_questions.find(q => q.id === block.question_id);
         const visual = document.createElement("div"); visual.className = "stem-visual"; visual.style.cssText = rectStyle(block.stem_image_rect, layout.width_mm, layout.height_mm);
-        const stemImage = document.createElement("img"); stemImage.src = `data:${q.stem_image.mime};base64,${q.stem_image.data}`; stemImage.alt = "题干图片"; visual.append(stemImage); page.append(visual);
+        const stemImage = document.createElement("img"); stemImage.src = window.__PAPER_DESKTOP__ && /^local-image:[a-f0-9]{64}$/.test(q.stem_image.data) ? apiUrl('/api/local/images/'+q.stem_image.data.slice(12)) : `data:${q.stem_image.mime};base64,${q.stem_image.data}`; stemImage.alt = "题干图片"; visual.append(stemImage); page.append(visual);
         const imageHit = document.createElement("div"); imageHit.className = "image-hit"; imageHit.dataset.id = block.question_id; imageHit.style.cssText = rectStyle(block.stem_image_rect, layout.width_mm, layout.height_mm);
         for (const corner of ["nw","ne","sw","se"]) { const handle = document.createElement("div"); handle.className = `image-handle ${corner}`; handle.dataset.corner = corner; imageHit.append(handle); }
         imageHit.addEventListener("pointerdown", event => startImageDrag(event, imageHit, visual, page, block, layout));
@@ -1396,7 +1396,20 @@ async function uploadImage(event) {
   const q = project.subjective_questions.find(q => q.id === id), block = allBlocks().get(id);
   if (!q || !block) return;
   if (!["image/png","image/jpeg","image/webp"].includes(file.type)) return notify("请选择 PNG、JPEG 或 WebP 图片。");
-  if (file.size > 6*1024*1024) return notify("单张图片不能超过 6 MB。");
+  if(window.__PAPER_DESKTOP__){
+    if(file.size>128*1024*1024)return notify('App 单张题图超过 128 MB 安全上限，请裁剪后重试。');
+    setBusy(true);clearTimeout(renderTimer);renderSerial++;
+    setStatus('正在导入题图，保留原图并生成预览…');
+    try{
+      const response=await fetch(apiUrl('/api/local/images'),{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Image-References':JSON.stringify(project.subjective_questions.filter(item=>item.id!==id && item.stem_image?.data?.startsWith('local-image:')).map(item=>item.stem_image.data))},body:file});
+      const info=await response.json();if(!response.ok)throw new Error(info.error || '图片导入失败');
+      q.stem_image={data:info.data,mime:info.mime,rect:initialImageRect(info.width,info.height,block.question_rect)};
+      selectedId=id;renderQuestionEditor();markChanged('上传题图');notify('图片已添加。预览使用缩略图，PDF 导出使用原图。');
+    }catch(error){notify(`图片读取失败：${error.message}`);}
+    finally{setBusy(false);scheduleRender(0);}
+    return;
+  }
+  if (file.size > 10*1024*1024) return notify("单张图片不能超过 10 MB。");
   const image = new Image(), url = URL.createObjectURL(file);
   setBusy(true); clearTimeout(renderTimer); renderSerial++;
   try {
@@ -1406,7 +1419,7 @@ async function uploadImage(event) {
     const canvas=document.createElement("canvas"); canvas.width=image.naturalWidth; canvas.height=image.naturalHeight;
     canvas.getContext("2d").drawImage(image,0,0);
     const blob=await new Promise(resolve => canvas.toBlob(resolve,file.type,0.95));
-    if(!blob || blob.size>6*1024*1024) throw new Error("处理后图片超过 6 MB，请压缩图片后再上传。");
+    if(!blob || blob.size>10*1024*1024) throw new Error("处理后图片超过 10 MB，请压缩图片后再上传。");
     const binary=new Uint8Array(await blob.arrayBuffer()); let text="";
     for(let i=0;i<binary.length;i+=32768) text+=String.fromCharCode(...binary.subarray(i,i+32768));
     q.stem_image={data:btoa(text),mime:blob.type,rect:initialImageRect(image.naturalWidth,image.naturalHeight,block.question_rect)};

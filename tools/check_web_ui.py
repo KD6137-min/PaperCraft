@@ -880,6 +880,17 @@ def main():
             page.chosen_file=str(saved_path);click('#openProject');wait_render()
             assert js("document.querySelector('[data-field=course_name]').value")=='断网手动保存验收'
             screenshot('web-manual-save-no-drafts.png')
+        if os.environ.get('PAPER_TEST_LARGE_IMAGE_SAMPLES'):
+            samples=Path(os.environ['PAPER_TEST_LARGE_IMAGE_SAMPLES'])
+            records=json.loads((samples/'图片信息.json').read_text(encoding='utf-8'))
+            qid=js("Array.from(document.querySelectorAll('.question-row')).find(e=>!e.classList.contains('fill-question-row')).dataset.select")
+            open_question_menu(qid);page.chosen_file=str(samples/records[0]['file']);click('[data-action=image]');wait_render()
+            wait_for(lambda:js("!!document.querySelector('.stem-visual img') && document.querySelector('.stem-visual img').naturalWidth>0"),'web image above old 6MB limit')
+            assert js("!document.querySelector('#retryPreview').hidden")==False
+            open_question_menu(qid);page.chosen_file=str(samples/records[1]['file']);click('[data-action=image]')
+            wait_for(lambda:js("document.querySelector('#toast').textContent.includes('10 MB')"),'web rejects above 10MB')
+            assert js("!!document.querySelector('.stem-visual img')")
+            screenshot('web-10mb-image-limit.png')
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)

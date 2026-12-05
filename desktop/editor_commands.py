@@ -9,7 +9,7 @@ from PySide6.QtCore import QObject, QIODevice, QSaveFile, Signal, Slot
 MAX_PROJECT_BYTES = 16 * 1024 * 1024
 
 
-def atomic_project_write(path, content):
+def atomic_project_write(path, content, assets=None):
     data = content.encode('utf-8')
     if len(data) > MAX_PROJECT_BYTES:
         raise ValueError('项目文件不能超过 16 MB')
@@ -18,9 +18,11 @@ def atomic_project_write(path, content):
     file = QSaveFile(str(path))
     if not file.open(QIODevice.WriteOnly):
         raise OSError(file.errorString())
-    if file.write(data) != len(data):
-        file.cancelWriting()
-        raise OSError(file.errorString())
+    try:
+        for chunk in assets.portable_chunks(json.loads(content)) if assets else [data]:
+            if file.write(chunk) != len(chunk):raise OSError(file.errorString())
+    except BaseException:
+        file.cancelWriting();raise
     if not file.commit():
         raise OSError(file.errorString())
 
@@ -66,13 +68,14 @@ class EditorCommands(QObject):
             target = Path(path)
             if target.suffix.lower() != '.jypaper':
                 raise ValueError('请选择 .jypaper 项目文件')
-            atomic_project_write(target, content)
+            assets=getattr(getattr(self.window,'service',None),'assets',None)
+            atomic_project_write(target, content, assets)
             self.current_path = target
             self.window.prefs.setValue('project_directory', str(target.parent))
             self.stateChanged.emit(self.state)
             return {'success': True, 'name': target.name}
-        except (OSError, ValueError, TypeError, AttributeError) as error:
-            return {'success': False, 'error': str(error)}
+        except (OSError, ValueError, TypeError, AttributeError, MemoryError, RecursionError) as error:
+            return {'success': False, 'error': str(error) or '处理项目时内存不足，请关闭其他大型软件后重试'}
 
     @Slot(result='QVariantMap')
     def readProject(self):
@@ -82,16 +85,18 @@ class EditorCommands(QObject):
             if not chosen:
                 return {'success': False, 'cancelled': True}
             path = Path(chosen)
-            if path.stat().st_size > MAX_PROJECT_BYTES:
-                raise ValueError('项目文件不能超过 16 MB')
-            content = path.read_text(encoding='utf-8-sig')
-            if not isinstance(json.loads(content), dict):
-                raise ValueError('项目文件格式无效')
+            assets=getattr(getattr(self.window,'service',None),'assets',None)
+            if assets:
+                content=json.dumps(assets.read_project(path),ensure_ascii=False)
+            else:
+                if path.stat().st_size > MAX_PROJECT_BYTES:raise ValueError('项目文件不能超过 16 MB')
+                content=path.read_text(encoding='utf-8-sig')
+                if not isinstance(json.loads(content),dict):raise ValueError('项目文件格式无效')
             token = uuid4().hex
             self.pending_open = (token, path)
             return {'success': True, 'content': content, 'token': token}
-        except (OSError, ValueError, TypeError) as error:
-            return {'success': False, 'error': str(error)}
+        except (OSError, ValueError, TypeError, MemoryError, RecursionError) as error:
+            return {'success': False, 'error': str(error) or '处理项目时内存不足，请关闭其他大型软件后重试'}
 
     @Slot(str, result=bool)
     def acceptOpen(self, token):

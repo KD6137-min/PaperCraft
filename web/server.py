@@ -36,17 +36,17 @@ from web.presentation import svg_previews, web_pdf_bytes
 
 ASSETS = Path(__file__).with_name("static")
 MAX_BODY = 16 * 1024 * 1024
-MAX_IMAGE = 6 * 1024 * 1024
+MAX_IMAGE = 10 * 1024 * 1024
 MAX_PAGES = 30
 _QT_APP = None
 
 
-def init_renderer() -> None:
+def init_renderer(local_images=False) -> None:
     global _QT_APP
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     _QT_APP = ensure_qt_app()
     ensure_fonts()
-    QImageReader.setAllocationLimit(64)
+    QImageReader.setAllocationLimit(384 if local_images else 64)
 
 
 class RequestError(ValueError):
@@ -70,15 +70,20 @@ def _check_tree(value, depth: int = 0) -> None:
             _check_tree(child, depth + 1)
 
 
-def _validate_image(question) -> None:
+def _validate_image(question, image_root=None) -> None:
     if not question.has_stem_image:
+        return
+    if image_root is not None and question.stem_image_data.startswith('local-image:'):
+        from desktop.image_assets import asset_info
+        info=asset_info(image_root,question.stem_image_data)
+        question.stem_image_mime=info['mime']
         return
     try:
         raw = base64.b64decode(question.stem_image_data, validate=True)
     except (ValueError, UnicodeError) as exc:
         raise RequestError("题干图片数据损坏。") from exc
     if len(raw) > MAX_IMAGE:
-        raise RequestError("单张题干图片不能超过 6 MB。")
+        raise RequestError("单张题干图片不能超过 10 MB。")
     buffer = QBuffer()
     buffer.setData(raw)
     buffer.open(QIODevice.ReadOnly)
@@ -94,7 +99,7 @@ def _validate_image(question) -> None:
     question.stem_image_mime = "image/jpeg" if image_format in ("jpg", "jpeg") else f"image/{image_format}"
 
 
-def parse_project(data: object) -> Project:
+def parse_project(data: object, image_root=None) -> Project:
     if not isinstance(data, dict):
         raise RequestError("项目数据必须是 JSON 对象。")
     _check_tree(data)
@@ -161,7 +166,7 @@ def parse_project(data: object) -> Project:
         if stem.get("rect") is not None and any(not isinstance(v, (int, float)) for v in stem["rect"]):
             raise RequestError("题干图片位置必须是有限数值。")
         if isinstance(stem, dict) and len(str(stem.get("data", ""))) > MAX_IMAGE * 4 // 3 + 16:
-            raise RequestError("单张题干图片不能超过 6 MB。")
+            raise RequestError("单张题干图片不能超过 10 MB。")
         if item.get("slot_page") is not None and not 1 <= int(item["slot_page"]) <= MAX_PAGES:
             raise RequestError("题目所在页须为 1 至 30 页。")
     from web.tiling import validate_tiling
@@ -184,7 +189,7 @@ def parse_project(data: object) -> Project:
     for question in project.subjective_questions:
         if not 0 <= question.score <= 1000 or not 0 < question.height_mm <= 1200 or len(question.hint) > 500:
             raise RequestError("题目分值、题高或提示长度超出范围。")
-        _validate_image(question)
+        _validate_image(question,image_root)
     return project
 
 
@@ -197,8 +202,8 @@ def get_layout(project: Project):
     return layout
 
 
-def render_project(data: object) -> dict:
-    project = parse_project(data)
+def render_project(data: object, image_root=None) -> dict:
+    project = parse_project(data,image_root)
     layout = get_layout(project)
     # The browser paints image overlays, allowing smooth dragging without a
     # server round trip. Export still uses the original project and images.
@@ -220,9 +225,14 @@ def render_project(data: object) -> dict:
     }
 
 
-def export_project_pdf(data: object, allow_warnings: bool) -> bytes:
-    project = parse_project(data)
+def export_project_pdf(data: object, allow_warnings: bool, image_root=None) -> bytes:
+    project = parse_project(data,image_root)
     layout = get_layout(project)
+    if image_root is not None:
+        from desktop.image_assets import asset_paths
+        for question in layout.project.subjective_questions:
+            if question.stem_image_data.startswith('local-image:'):
+                question._stem_image_path=str(asset_paths(image_root,question.stem_image_data)[0])
     _check(layout, allow_warnings)
     try:
         with tempfile.TemporaryDirectory(prefix="jypaper-web-") as folder:
@@ -235,10 +245,10 @@ def export_project_pdf(data: object, allow_warnings: bool) -> bytes:
         _STEM_CACHE.clear()
 
 
-def process_request(path: str, payload: object, allow_warnings: bool = False) -> tuple[int, object]:
+def process_request(path: str, payload: object, allow_warnings: bool = False, image_root=None) -> tuple[int, object]:
     """Return plain data across process boundaries, including validation errors."""
     try:
-        return 200, render_project(payload) if path == "/api/render" else export_project_pdf(payload, allow_warnings)
+        return 200, render_project(payload,image_root) if path == "/api/render" else export_project_pdf(payload, allow_warnings,image_root)
     except ExportBlocked as exc:
         return 422, {"error": str(exc), "issues": [i.to_dict() for i in exc.issues]}
     except ExportWarningRequired as exc:
@@ -336,7 +346,7 @@ class Handler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_BODY:
                 raise RequestError("请求大小超过 16 MB。")
             payload = json.loads(self.rfile.read(length))
-            status, result = self.server.renderer.submit(process_request, path, payload, self.headers.get("X-Allow-Warnings") == "1").result()
+            status, result = self.server.renderer.submit(process_request, path, payload, self.headers.get("X-Allow-Warnings") == "1", self.server.image_root).result()
             if isinstance(result, bytes):
                 self._send(status, result, "application/pdf", "paper.pdf")
             else:
@@ -352,12 +362,13 @@ class Handler(BaseHTTPRequestHandler):
             self.server.render_slots.release()
 
 
-def create_server(host: str, port: int, workers: int = 2, *, handler_class=Handler, app_installer=None) -> ThreadingHTTPServer:
+def create_server(host: str, port: int, workers: int = 2, *, handler_class=Handler, app_installer=None, image_root=None) -> ThreadingHTTPServer:
     from web.downloads import installer_path
     package = installer_path(app_installer)
     server = ThreadingHTTPServer((host, port), handler_class)
     server.app_installer = package
-    server.renderer = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"), initializer=init_renderer)
+    server.image_root = str(image_root) if image_root is not None else None
+    server.renderer = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"), initializer=init_renderer, initargs=(image_root is not None,))
     server.render_slots = BoundedSemaphore(workers * 2)
     return server
 
