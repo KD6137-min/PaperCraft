@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import re
 from pathlib import Path
 import time
 from urllib.error import HTTPError
@@ -22,7 +23,12 @@ def verify(base, output):
             assert json.load(response) == {'status': 'ok'}
         with request('') as response:
             html = response.read().decode('utf-8')
-            assert '答题卡生成器' in html and './app.js' in html
+            assert '答题卡生成器' in html
+            entry = re.search(r'src="(\./(?:assets/[a-f0-9]{24}/)?app\.js)"', html)
+            assert entry, 'Missing editor entry module'
+        with request(entry.group(1)[2:]) as response:
+            assert 'javascript' in response.headers['Content-Type']
+            assert response.read()
         with request('api-path.js') as response:
             assert 'javascript' in response.headers['Content-Type']
         with request('api/default') as response:
