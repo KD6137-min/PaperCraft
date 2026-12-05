@@ -22,7 +22,8 @@ def version(value):
     return tuple(map(int,value.split('.')))
 
 
-def verify_manifest(raw, trusted_public_key, current_version, *, now=None, allow_current=False):
+def verify_manifest(raw, trusted_public_key, current_version, *, now=None, allow_current=False,
+                    platform='windows-x64'):
     if not trusted_public_key:raise ValueError('未配置信任公钥，禁止自动安装')
     if not isinstance(raw,bytes) or len(raw)>65536:raise ValueError('更新清单大小无效')
     envelope=json.loads(raw)
@@ -31,7 +32,9 @@ def verify_manifest(raw, trusted_public_key, current_version, *, now=None, allow
     if len(payload)>32768:raise ValueError('签名内容过大')
     Ed25519PublicKey.from_public_bytes(trusted_public_key).verify(signature,payload)
     data=json.loads(payload)
-    if data['product']!=PRODUCT or data['platform']!='windows-x64' or data['channel']!='stable' or type(data['schema']) is not int or data['schema']!=1:
+    if platform not in ('windows-x64', 'macos-arm64'):
+        raise ValueError('不支持的更新平台')
+    if data['product']!=PRODUCT or data['platform']!=platform or data['channel']!='stable' or type(data['schema']) is not int or data['schema']!=1:
         raise ValueError('更新不适用于当前客户端')
     now=int(time.time()) if now is None else now
     if type(data['issued']) is not int or type(data['expires']) is not int:
@@ -41,7 +44,8 @@ def verify_manifest(raw, trusted_public_key, current_version, *, now=None, allow
     candidate=version(data['version']);current=version(current_version)
     if candidate<current or (candidate==current and not allow_current):raise ValueError('拒绝重复安装或自动降级')
     if version(data['minimum_version'])>version(current_version):raise ValueError('需要先手动升级')
-    expected=DOWNLOAD_ROOT+'answer-card-'+data['version']+'-windows-x64.exe'
+    suffix = 'windows-x64.exe' if platform == 'windows-x64' else 'macos-arm64.dmg'
+    expected=DOWNLOAD_ROOT+'answer-card-'+data['version']+'-'+suffix
     if data['url']!=expected:raise ValueError('更新地址不受信任')
     if type(data['size']) is not int or not 0<data['size']<=MAX_PACKAGE:raise ValueError('更新包大小无效')
     if not re.fullmatch('[0-9a-f]{64}',data['sha256']):raise ValueError('摘要无效')

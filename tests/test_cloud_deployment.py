@@ -78,3 +78,6 @@ def test_client_download_dialog_uses_exact_gateway_routes_not_renderer():
         assert quote(link["download"]) in route
         assert "proxy_pass" not in route
         assert "Cache-Control" in route and "no-cache" in route
+    mac_feed=location.split('location = /answer-card/updates/macos-arm64.json {',1)[1].split('}',1)[0]
+    assert 'alias /srv/downloads/answer-card-updates/macos-arm64.json;' in mac_feed
+    assert 'proxy_pass' not in mac_feed

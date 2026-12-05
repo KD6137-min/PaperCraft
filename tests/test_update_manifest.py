@@ -45,3 +45,21 @@ def test_current_release_can_be_checked_but_not_installed_again():
     data=manifest();key=Ed25519PrivateKey.generate();raw=signed(data,key)
     assert verify_manifest(raw,key.public_key().public_bytes_raw(),'1.1.0',now=1500,allow_current=True)['version']=='1.1.0'
     with pytest.raises(ValueError):verify_manifest(raw,key.public_key().public_bytes_raw(),'1.1.0',now=1500)
+
+
+def test_macos_manifest_is_separate_from_windows_and_hash_checked(tmp_path):
+    key=Ed25519PrivateKey.generate()
+    data={**manifest(), 'platform':'macos-arm64',
+          'url':DOWNLOAD_ROOT+'answer-card-1.1.0-macos-arm64.dmg'}
+    raw=signed(data,key)
+    with pytest.raises(ValueError):
+        verify_manifest(raw,key.public_key().public_bytes_raw(),'1.0.0',now=1500)
+    verified=verify_manifest(raw,key.public_key().public_bytes_raw(),'1.0.0',now=1500,
+                             platform='macos-arm64')
+    package=tmp_path/'ready.dmg';package.write_bytes(b'test')
+    verify_package(package,verified)
+    for change in ({'url':DOWNLOAD_ROOT+'answer-card-1.1.0-windows-x64.exe'},
+                   {'platform':'windows-x64'}, {'url':'https://evil.test/update.dmg'}):
+        with pytest.raises(ValueError):
+            verify_manifest(signed({**data,**change},key),key.public_key().public_bytes_raw(),
+                            '1.0.0',now=1500,platform='macos-arm64')

@@ -135,10 +135,10 @@ class DesktopWindow(QMainWindow):
         help_menu.addAction(self.onboarding_action)
         help_menu.addSeparator()
         about=QAction('关于',self)
-        about.triggered.connect(lambda:QMessageBox.information(self,TITLE,'答题卡生成器 '+APP_VERSION+'\n'+('无需联网即可编辑；联网时后台检查更新，断网不打扰。新版下载完成后，在正常退出时安装。' if updater else '便携/开发版：请通过安装包迁移到安装版。')+'\n草稿保存在本机，请继续手动保存项目备份。'))
+        about.triggered.connect(lambda:QMessageBox.information(self,TITLE,'答题卡生成器 '+APP_VERSION+'\n'+('无需联网即可编辑；联网时后台检查更新，断网不打扰。新版下载完成后，在正常退出时安装。' if updater else ('请将 App 从 DMG 拖到“应用程序”后启动，才能启用自动更新。' if sys.platform == 'darwin' and getattr(sys, 'frozen', False) else '便携/开发版：请通过安装包迁移到安装版。'))+'\n草稿保存在本机，请继续手动保存项目备份。'))
         help_menu.addAction(about)
         check=QAction('检查更新',self)
-        check.triggered.connect(lambda:updater.check(manual=True) if updater else QMessageBox.information(self,TITLE,'当前为便携或开发版，不自动替换此文件夹。使用安装版后可覆盖升级，项目文件无需搬入安装目录。'))
+        check.triggered.connect(lambda:updater.check(manual=True) if updater else QMessageBox.information(self,TITLE,'当前未从受管理的应用程序目录运行，不能自动原地更新。请将 App 从 DMG 拖到“应用程序”后启动。' if sys.platform == 'darwin' and getattr(sys, 'frozen', False) else '当前为便携或开发版，不自动替换此文件夹。使用安装版后可覆盖升级，项目文件无需搬入安装目录。'))
         help_menu.addAction(check)
         if updater:
             updater.message.connect(lambda text:self.statusBar().showMessage(text))
@@ -433,6 +433,12 @@ def main(argv=None, *, running=None, storage=None):
             else:
                 from desktop.updater import UpdateController
                 updater=UpdateController(Path(sys.executable).parent,data_root,cache=storage.updates)
+        if sys.platform == 'darwin' and getattr(sys, 'frozen', False) and not args.smoke_test:
+            from desktop.updater_macos import MacUpdateController, installed_app
+            installed = installed_app(sys.executable)
+            if installed is not None:
+                cache_name = 'macos-system' if installed.parent == Path('/Applications') else 'macos-user'
+                updater = MacUpdateController(installed, storage.updates / cache_name)
         install_translations(app)
         font = QFont()
         font.setFamilies(ui_families())

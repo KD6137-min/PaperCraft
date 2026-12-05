@@ -54,12 +54,27 @@ fi
   --hidden-import PySide6.QtWebEngineCore \
   --hidden-import PySide6.QtWebEngineWidgets \
   --add-data "$ROOT/app/resources:app/resources" \
+  --add-data "$ROOT/desktop/macos_update_helper.sh:desktop" \
   --add-data "$ROOT/web/static:web/static" \
   "$ROOT/run_desktop.py"
 
 APP="$ROOT/dist/答题卡生成器.app"
 EXECUTABLE="$APP/Contents/MacOS/答题卡生成器"
 [[ -x "$EXECUTABLE" ]] || { echo "未生成可执行的 .app" >&2; exit 1; }
+"$PYTHON" - "$APP/Contents/Info.plist" <<'PY'
+import plistlib,sys
+from pathlib import Path
+from app import APP_VERSION
+path=Path(sys.argv[1]);info=plistlib.loads(path.read_bytes())
+info['CFBundleShortVersionString']=APP_VERSION
+info['CFBundleVersion']=APP_VERSION
+path.write_bytes(plistlib.dumps(info))
+PY
+# PyInstaller uses ad-hoc signing for arm64; changing Info.plist requires a
+# final ad-hoc re-sign of the complete bundle. This is NOT Developer ID signing.
+codesign --force --deep --sign - "$APP"
+codesign --verify --deep --strict "$APP"
+[[ -f "$APP/Contents/Frameworks/desktop/macos_update_helper.sh" ]] || { echo "缺少 macOS 更新助手" >&2; exit 1; }
 find "$APP" -name QtWebEngineProcess -type f -perm -111 | grep -q . || { echo "缺少 QtWebEngineProcess" >&2; exit 1; }
 find "$APP" -path '*app/resources/fonts/DroidSansFallbackFull.ttf' -type f | grep -q . || { echo "缺少内置字体" >&2; exit 1; }
 find "$APP" -path '*app/resources/translations/qtbase_zh_CN.qm' -type f | grep -q . || { echo "缺少 Qt 中文翻译" >&2; exit 1; }

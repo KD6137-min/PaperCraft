@@ -26,15 +26,17 @@ def network_open(url):
     return build_opener(NoRedirect()).open(Request(url,headers={'User-Agent':'PaperCraft-Updater/'+APP_VERSION}),timeout=10)
 
 
-def fetch_manifest(opener=network_open):
-    with opener(MANIFEST_URL) as response:
+def fetch_manifest(opener=network_open, *, url=MANIFEST_URL):
+    with opener(url) as response:
         raw=response.read(65537)
         if len(raw)>65536:raise ValueError('更新清单过大')
         return raw
 
 
-def download(manifest,cache,cancelled,*,opener=network_open):
-    target=Path(cache)/'ready.exe';part=Path(cache)/'download.part'
+def download(manifest,cache,cancelled,*,opener=network_open,filename='ready.exe'):
+    if filename not in ('ready.exe', 'ready.dmg'):
+        raise ValueError('更新缓存文件名无效')
+    target=Path(cache)/filename;part=Path(cache)/'download.part'
     if target.exists():
         try:verify_package(target,manifest);return target
         except ValueError:pass

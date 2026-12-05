@@ -47,7 +47,8 @@ def envelope(payload, key):
     return json.dumps({'payload':base64.b64encode(raw).decode(),'signature':base64.b64encode(key.sign(raw)).decode()},indent=2).encode()
 
 
-def sign_package(package, release_version, minimum='1.0.0', *, path=None, now=None):
+def sign_package(package, release_version, minimum='1.0.0', *, path=None, now=None,
+                 platform='windows-x64'):
     from desktop.release_key import PUBLIC_KEY
     version(release_version);version(minimum)
     key=private_key(path)
@@ -56,9 +57,15 @@ def sign_package(package, release_version, minimum='1.0.0', *, path=None, now=No
     digest=hashlib.sha256()
     with package.open('rb') as stream:
         for block in iter(lambda:stream.read(1024*1024),b''):digest.update(block)
-    payload=dict(schema=1,product=PRODUCT,platform='windows-x64',channel='stable',version=release_version,
+    if platform not in ('windows-x64', 'macos-arm64'):
+        raise ValueError('不支持的发行平台')
+    suffix = 'windows-x64.exe' if platform == 'windows-x64' else 'macos-arm64.dmg'
+    expected = 'answer-card-' + release_version + '-' + suffix
+    if package.name != expected:
+        raise ValueError('发行包文件名应为 ' + expected)
+    payload=dict(schema=1,product=PRODUCT,platform=platform,channel='stable',version=release_version,
                  minimum_version=minimum,issued=stamp,expires=stamp+60*86400,size=package.stat().st_size,
-                 sha256=digest.hexdigest(),url=DOWNLOAD_ROOT+'answer-card-'+release_version+'-windows-x64.exe')
+                 sha256=digest.hexdigest(),url=DOWNLOAD_ROOT+expected)
     return envelope(payload,key)
 
 
@@ -68,6 +75,7 @@ def main():
     sub.add_parser('init')
     sign=sub.add_parser('sign');sign.add_argument('package',type=Path);sign.add_argument('--version',required=True)
     sign.add_argument('--minimum',default='1.0.0');sign.add_argument('--output',required=True,type=Path)
+    sign.add_argument('--platform',choices=('windows-x64','macos-arm64'),default='windows-x64')
     args=parser.parse_args()
     if args.action=='init':
         path=key_path();path.parent.mkdir(parents=True,exist_ok=True)
@@ -81,7 +89,7 @@ def main():
         target.write_text(content,encoding='utf-8');print('Public key pinned; encrypted private key:',path)
     else:
         args.output.parent.mkdir(parents=True,exist_ok=True)
-        args.output.write_bytes(sign_package(args.package,args.version,args.minimum));print(args.output)
+        args.output.write_bytes(sign_package(args.package,args.version,args.minimum,platform=args.platform));print(args.output)
 
 
 if __name__=='__main__':main()
