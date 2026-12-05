@@ -1,6 +1,6 @@
 export function commandEnabled(command,state) {
   if(state.tour)return false;
-  if(command==='recoverDraft')return !!state.canRecoverDraft;
+  if(command==='recoverDraft')return false;
   if(command==='about')return true;
   if(state.busy)return false;
   if(command==='undo')return !!state.canUndo;

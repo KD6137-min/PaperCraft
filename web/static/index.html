@@ -13,7 +13,7 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <div class="recovery-bar"><span id="draftStatus" role="status">草稿仅保存在本机</span><button id="recoverDraft" type="button">恢复草稿</button><button id="retryDraft" type="button" title="重试保存本机草稿">保存草稿</button><button id="applyWebUpdate" type="button" hidden>有新版，保存草稿并刷新</button><button id="retryPreview" type="button" hidden>重试预览</button></div>
+  <div class="recovery-bar"><span id="draftStatus" role="status">草稿仅保存在本机</span><button id="recoverDraft" type="button">恢复草稿</button><button id="retryDraft" type="button" title="重试保存本机草稿">保存草稿</button><button id="applyWebUpdate" type="button" hidden>有新版，刷新页面</button><button id="retryPreview" type="button" hidden>重试预览</button></div>
   <dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">恢复本机草稿</h2><p>选择要继续编辑的答题卡。草稿不会上传；请定期手动保存项目文件备份。</p><div id="draftList"></div><button id="closeRecovery" type="button">返回编辑</button></dialog>
   <header id="webToolbar" class="sidebar-header web-toolbar" aria-label="顶部菜单栏" hidden>
     <div class="brand"><img src="./favicon.svg" alt=""><div class="brand-name"><strong title="供学生作答的空白答题卡生成器">答题卡生成器</strong></div>
@@ -24,10 +24,8 @@
         <div id="webFileItems" class="web-menu-items" role="menu" aria-labelledby="webFileMenu" hidden>
           <button id="newProject" role="menuitem" data-web-action="new">新建</button>
           <button id="openProject" role="menuitem" data-web-action="open">打开…</button>
-          <button id="saveProject" role="menuitem" data-web-action="save" title="将项目文件交给浏览器下载，请确认文件已保存">保存<span>Ctrl+S</span></button>
-          <button role="menuitem" data-web-action="saveAs" data-command="saveAs" title="浏览器另存为一份 .jypaper 文件">另存为…<span>Ctrl+Shift+S</span></button>
+          <button id="saveProject" role="menuitem" data-web-action="save" title="将项目文件交给浏览器下载，请确认文件已保存">保存项目…<span>Ctrl+S</span></button>
           <button role="menuitem" data-web-action="pdf" data-command="pdf">导出 PDF…</button>
-          <hr role="separator"><button id="webRecoverDraft" role="menuitem" data-web-action="recoverDraft" data-command="recoverDraft">恢复自动草稿…</button>
         </div>
       </div>
       <div class="web-menu"><button id="webEditMenu" class="web-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="webEditItems">编辑</button>
@@ -49,7 +47,7 @@
       <button id="webRedo" data-web-action="redo" data-command="redo" aria-label="重做" title="重做（Ctrl+Y）" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4.5 4.5L16 14m4-4.5H10a5.5 5.5 0 0 0 0 11h3" fill="none" stroke="#526171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </header>
-  <dialog id="webAboutDialog" class="web-about" aria-labelledby="webAboutTitle"><h2 id="webAboutTitle">答题卡生成器</h2><p id="webAboutVersion"></p><p>供学生作答的空白答题卡生成器，不生成试题。</p><p>网页版的排版与 PDF 生成需要网络；自动草稿保存在当前浏览器中。需要离线使用，请下载 App。</p><form method="dialog"><button>关闭</button></form></dialog>
+  <dialog id="webAboutDialog" class="web-about" aria-labelledby="webAboutTitle"><h2 id="webAboutTitle">答题卡生成器</h2><p id="webAboutVersion"></p><p>供学生作答的空白答题卡生成器，不生成试题。</p><p>网页版的排版与 PDF 生成需要网络；不保存或恢复草稿，请手动保存项目文件。需要离线使用，请下载 App。</p><form method="dialog"><button>关闭</button></form></dialog>
   <div class="shell" inert>
     <aside class="sidebar" id="editorSidebar">
       <div class="sidebar-scroll" tabindex="0" role="region" aria-label="答题卡设置，可上下滚动">

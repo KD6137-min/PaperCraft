@@ -26,9 +26,7 @@ html:not(.desktop-editor) .shell{height:calc(100vh - var(--web-toolbar-height));
 .web-about{max-width:470px;color:#34433d;border:1px solid #dfe7e2;border-radius:12px;padding:26px;line-height:1.7}
 .web-about::backdrop{background:#152b3566}.web-about h2{font-size:20px}.web-about form{text-align:right}.web-about button{padding:8px 22px;border-radius:6px;background:#287d65;color:white}
 html:not(.desktop-editor) #recoverDraft,html:not(.desktop-editor) #retryDraft{display:none}
-html:not(.desktop-editor) #draftStatus:not([data-state="error"]){display:none}
+html:not(.desktop-editor) #draftStatus,html:not(.desktop-editor) #recoveryDialog{display:none}
 html:not(.desktop-editor) .recovery-bar{background:transparent;box-shadow:none;padding:0}
-html:not(.desktop-editor) #draftStatus[data-state="error"]{background:#fff5f3;border:1px solid #efc5be;border-radius:5px;padding:5px 8px}
-html:not(.desktop-editor) .recovery-bar:has(#draftStatus[data-state="error"]) #retryDraft{display:block}
 @media(max-width:760px){.web-toolbar{gap:6px;padding:6px 9px}.web-toolbar .brand-name{display:none}.web-menu-trigger{padding:0 10px}.web-toolbar .brand{gap:4px}.web-quick-actions{padding-left:6px;gap:1px}}
 @media(max-width:500px){.web-toolbar .brand img{display:none}.web-menu-trigger{padding:0 7px}.web-quick-actions button{width:30px}.web-toolbar .app-download{font-size:11px;padding:4px}}

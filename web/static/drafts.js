@@ -1,4 +1,4 @@
-// Local recovery only: browser IndexedDB or the authenticated native loopback service.
+// App-only recovery via the authenticated native loopback service.
 import {apiUrl} from "./api-path.js";
 
 function documentId() {
@@ -34,43 +34,6 @@ export class DraftWriter {
     })();
     try { await this.running; } finally {this.running=null;}
   }
-}
-
-export function browserStore(indexed=indexedDB) {
-  let opened;
-  function db() {
-    if(!opened)opened=new Promise((resolve,reject)=>{
-      const r=indexed.open("papercraft-local-drafts",1);
-      r.onupgradeneeded=()=>r.result.createObjectStore("drafts",{keyPath:"id"});
-      r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();resolve(r.result);};
-      r.onerror=()=>reject(r.error); r.onblocked=()=>reject(new Error("请关闭其他旧版标签页后重试"));
-    });
-    return opened;
-  }
-  async function transaction(mode, action) {
-    const database=await db();
-    return new Promise((resolve,reject)=>{
-      const t=database.transaction("drafts",mode), store=t.objectStore("drafts");
-      let result;
-      action(store,value=>{result=value;});
-      t.oncomplete=()=>resolve(result); t.onerror=()=>reject(t.error); t.onabort=()=>reject(t.error || new Error("草稿保存中断"));
-    });
-  }
-  return {
-    list:()=>transaction("readonly",(s,done)=>{
-      const records=[];s.openCursor().onsuccess=e=>{
-        const cursor=e.target.result;
-        if(!cursor){done(records.sort((a,b)=>b.updated-a.updated));return;}
-        const {id,sequence,updated,title,format}=cursor.value;
-        records.push({id,sequence,updated,title,format});cursor.continue();
-      };
-    }),
-    read:id=>transaction("readonly",(s,done)=>{s.get(id).onsuccess=e=>done(e.target.result);}),
-    save:record=>transaction("readwrite",s=>{s.get(record.id).onsuccess=e=>{
-      const old=e.target.result;
-      if(!old || old.sequence<record.sequence)s.put({...record,previous:old?{...old,previous:undefined}:null});
-    };}),
-  };
 }
 
 export function nativeStore() {

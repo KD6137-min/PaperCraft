@@ -18,7 +18,7 @@ os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", '--disable-gpu --no-proxy-se
 from PySide6.QtCore import QPoint, Qt, QUrl
 from PySide6.QtGui import QImage, QPainter, QColor
 from PySide6.QtTest import QTest
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
+from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication
 
@@ -55,6 +55,17 @@ def main():
     view = QWebEngineView()
     page = Page(profile, view)
     view.setPage(page)
+    storage_probe=QWebEngineScript()
+    storage_probe.setInjectionPoint(QWebEngineScript.DocumentCreation)
+    storage_probe.setWorldId(QWebEngineScript.MainWorld)
+    storage_probe.setSourceCode("""
+      window.__draftStorageAccess=[];
+      const open=IDBFactory.prototype.open;
+      IDBFactory.prototype.open=function(...args){window.__draftStorageAccess.push(['indexedDB',...args]);return open.apply(this,args);};
+      const write=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){if(/draft|refresh-draft/i.test(key))window.__draftStorageAccess.push(['storage',key]);return write.call(this,key,value);};
+    """)
+    page.scripts().insert(storage_probe)
     loads = []
     view.loadFinished.connect(lambda ok: loads.append(ok))
     view.resize(1440, 1000)
@@ -226,6 +237,10 @@ def main():
         click('#webAboutDialog button')
         wait_for(lambda:not js("document.querySelector('#exportPdf').disabled"),'toolbar enabled after about')
         assert js("getComputedStyle(document.querySelector('#recoverDraft')).display")=='none'
+        assert js("!document.querySelector('#webFileItems [data-command=recoverDraft]')")
+        assert js("!document.querySelector('#webFileItems [data-command=saveAs]')")
+        assert js("document.querySelector('#saveProject').textContent.includes('保存项目')")
+        assert js("window.__draftStorageAccess")==[]
         assert js("getComputedStyle(document.querySelector('#retryDraft')).display")=='none'
         assert js("!document.querySelector('#downloadApp').hidden")
         assert js("document.querySelector('.brand #downloadApp').textContent.includes('下载 App')")
@@ -838,23 +853,33 @@ def main():
         assert blank_scores()==[1,0]
         assert js(f"document.querySelector('.question-row[data-select=\"{first}\"] .blank-score-warning').textContent.includes('0分空')")
         if server is not None:
-            # Simulate an unavailable preview endpoint without blocking local draft storage.
+            # Network errors keep only the in-memory design; no browser draft database.
             js("(()=>{window.__realFetch=window.fetch; window.fetch=(url,...args)=>String(url).endsWith('/api/render')?Promise.reject(new Error('test-offline')):window.__realFetch(url,...args);})()")
-            js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='断网草稿验收';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+            js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='断网手动保存验收';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
             wait_for(lambda:js("!document.querySelector('#retryPreview').hidden"),'failed preview notice')
-            assert js("document.querySelector('[data-field=course_name]').value")=='断网草稿验收'
-            wait_for(lambda:js("document.querySelector('#draftStatus').dataset.state==='saved'"),'offline IndexedDB save')
-            js("window.fetch=window.__realFetch")
-            click('[data-command="recoverDraft"]')
-            wait_for(lambda:js("document.querySelector('#recoveryDialog').open"),'browser recovery list')
-            js("Array.from(document.querySelectorAll('#draftList button')).find(b=>b.textContent.startsWith('断网草稿验收')).click()")
-            wait_for(lambda:not js("document.querySelector('#recoveryDialog').open"),'browser recovery complete')
-            assert js("document.querySelector('[data-field=course_name]').value")=='断网草稿验收'
-            screenshot('local-draft-recovered.png')
-            # User-selected update persists first and restores automatically after reload.
+            QTest.qWait(900)
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网手动保存验收'
+            assert js("window.__draftStorageAccess")==[]
+            count=len(downloads);click('#saveProject')
+            wait_for(lambda:len(downloads)>count and downloads[-1][0].isFinished(),'offline manual project download')
+            saved_path=downloads[-1][1]
+            assert json.loads(saved_path.read_text(encoding='utf-8'))['course_name']=='断网手动保存验收'
+            js("window.fetch=window.__realFetch");click('#retryPreview');wait_render()
+            # A cancelled update preserves edits; a confirmed update starts fresh, not from a draft.
+            js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='未保存更新验收';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+            wait_render();page.confirm_result=False
             js("(()=>{document.querySelector('#applyWebUpdate').hidden=false;document.querySelector('#applyWebUpdate').click();})()")
+            assert js("document.querySelector('[data-field=course_name]').value")=='未保存更新验收'
+            assert js("document.title.includes('*')")
+            assert js("window.__draftStorageAccess")==[]
+            page.confirm_result=True
+            js("document.querySelector('#applyWebUpdate').click()")
             QTest.qWait(1200)
-            wait_for(lambda:js("document.querySelector('[data-field=course_name]')?.value==='断网草稿验收' && !document.querySelector('.shell').inert"),'safe refresh restores current draft')
+            wait_for(lambda:js("document.querySelector('[data-field=course_name]')?.value==='' && !document.querySelector('.shell').inert"),'explicit refresh starts fresh without draft recovery')
+            assert js("window.__draftStorageAccess")==[]
+            page.chosen_file=str(saved_path);click('#openProject');wait_render()
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网手动保存验收'
+            screenshot('web-manual-save-no-drafts.png')
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)

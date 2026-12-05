@@ -3,7 +3,7 @@ import {ProjectHistory} from "./history.js";
 import {DesktopTour} from "./onboarding.js";
 import {BrowserToolbar, browserTourBridge} from "./browser-toolbar.js";
 import {watchWebUpdates} from "./updates.js";
-import {DraftWriter, browserStore, nativeStore} from "./drafts.js";
+import {DraftWriter, nativeStore} from "./drafts.js";
 import {apiUrl} from "./api-path.js";
 import {ensureBlanks, setFillTotal, setBlankScore, addBlank, removeBlank, toggleBlankBreak, resizeBlank, fillBoundaryChange, applyFillBoundary} from "./fill-editor.js";
 import {addTiledPage, removeTiledQuestion, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
@@ -19,7 +19,6 @@ const history = new ProjectHistory();
 let nativeSaving = false;
 let exportingPdf = false;
 let webToolbar = null;
-let initializingProject = true;
 let webDocumentName = '未命名答题卡';
 let nativeStateQueued = false;
 let nativeStateSignature = '';
@@ -229,7 +228,7 @@ function recordHistory(label='修改答题卡',mergeKey=null) {
   history.push(project,label,mergeKey);dirty=history.dirty;publishDesktopState();
 }
 function markChanged(label='修改答题卡',mergeKey=null) { recordHistory(label,mergeKey); project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); drafts?.changed(project); scheduleRender(); }
-function draftCommandReady(){return !!drafts && !!draftStore && !nativeSaving && !draftPending && !desktopDownloads.size && (!$('.shell')?.inert || (!window.__PAPER_DESKTOP__ && !project && !initializingProject)) && !onboarding?.active && !document.querySelector('dialog[open]');}
+function draftCommandReady(){return !!window.__PAPER_DESKTOP__ && !!drafts && !!draftStore && !nativeSaving && !draftPending && !desktopDownloads.size && !$('.shell')?.inert && !onboarding?.active && !document.querySelector('dialog[open]');}
 function editorState() {return {canRecoverDraft:draftCommandReady(),dirty,busy:!project || !!$('.shell')?.inert || exportingPdf || desktopDownloads.size>0 || nativeSaving || draftPending || !!document.querySelector('dialog[open]'),
   canUndo:history.canUndo,canRedo:history.canRedo,undoLabel:history.undoLabel,redoLabel:history.redoLabel,tour:!!onboarding?.active};}
 function publishDesktopState() {
@@ -1438,7 +1437,7 @@ async function saveLocalDraft(){
   finally {draftPending=false;publishDesktopState();}
 }
 async function showRecovery() {
-  if(draftPending || $('#recoveryDialog').open)return;
+  if(!window.__PAPER_DESKTOP__ || !draftStore || draftPending || $('#recoveryDialog').open)return;
   draftPending=true;publishDesktopState();
   const list=$("#draftList");list.replaceChildren();
   try {
@@ -1473,41 +1472,30 @@ async function showRecovery() {
 async function init() {
   bindEvents();
   $("#retryPreview").onclick=()=>render();
-  $("#applyWebUpdate").onclick=async()=>{
-    if(!project || $(".shell").inert || $("#exportPdf").disabled || desktopDownloads.size)return;
-    document.activeElement?.blur();setBusy(true);
-    try {
-      drafts.changed(project);await drafts.flush();
-      sessionStorage.setItem("papercraft-refresh-draft",drafts.id);
-      dirty=false;location.reload();
-    } catch(error){draftStatus("error",error);setBusy(false);notify("草稿未保存，已取消刷新。");}
+  $("#applyWebUpdate").onclick=()=>{
+    if(window.__PAPER_DESKTOP__ || editorState().busy || onboarding.active)return;
+    document.activeElement?.blur();
+    if(!confirm("网页不保存草稿。请确认已通过“保存项目”下载需要保留的答题卡，并检查文件已保存。刷新后将重新打开空白答题卡，当前编辑内容不会恢复。是否继续刷新？"))return;
+    dirty=false;location.reload();
   };
   watchWebUpdates(()=>{$("#applyWebUpdate").hidden=false;});
-  $("#recoverDraft").onclick=showRecovery;
-  $("#closeRecovery").onclick=()=>$("#recoveryDialog").close();
-  $("#retryDraft").onclick=saveLocalDraft;
-  $("#recoveryDialog").addEventListener("close",publishDesktopState);
-  try {
-    draftStore=window.__PAPER_DESKTOP__?nativeStore():browserStore();
-    drafts=new DraftWriter(draftStore,draftStatus);
-    const records=await draftStore.list();
-    if(records.length) {$("#draftStatus").textContent=`发现 ${records.length} 份本机草稿，可从文件菜单恢复`;}
-  } catch(error) {draftStatus("error",error);}
-  try {
-    let refreshId=null;
-    try {refreshId=sessionStorage.getItem("papercraft-refresh-draft");}catch{}
-    const saved=refreshId?await draftStore.read(refreshId):null;
-    if(saved?.project && saved.format===1) {
-      await replaceProject(saved.project);history.saved=null;dirty=true;publishDesktopState();drafts.changed(project);await drafts.flush();
-      sessionStorage.removeItem("papercraft-refresh-draft");notify("已更新页面，并恢复刚才的答题卡。");
-    } else {
-      const response=await fetch(apiUrl("/api/default"));await replaceProject((await response.json()).project);
-    }
+  if(window.__PAPER_DESKTOP__){
+    $("#recoverDraft").onclick=showRecovery;
+    $("#closeRecovery").onclick=()=>$("#recoveryDialog").close();
+    $("#retryDraft").onclick=saveLocalDraft;
+    $("#recoveryDialog").addEventListener("close",publishDesktopState);
+    try {
+      draftStore=nativeStore();drafts=new DraftWriter(draftStore,draftStatus);
+      const records=await draftStore.list();
+      if(records.length)$("#draftStatus").textContent=`发现 ${records.length} 份本机草稿，可从文件菜单恢复`;
+    } catch(error) {draftStatus("error",error);}
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")drafts?.flush().catch(()=>{});});
   }
-  catch(error) {setStatus("无法连接排版服务，可尝试恢复本机草稿");notify(error.message);}
-  initializingProject=false;publishDesktopState();
-  // This bar is outside the inert editor, so recovery remains usable after network failure.
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")drafts?.flush().catch(()=>{});});
+  try {
+    const response=await fetch(apiUrl("/api/default"));await replaceProject((await response.json()).project);
+  }
+  catch(error) {setStatus(window.__PAPER_DESKTOP__?"无法连接排版服务，可尝试恢复本机草稿":"无法连接排版服务，请检查网络后刷新页面");notify(error.message);}
+  publishDesktopState();
   window.addEventListener("online",()=>{if(project)render();});
 }
 init();
