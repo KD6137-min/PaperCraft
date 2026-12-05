@@ -59,7 +59,7 @@ def install_smoke_test(app, window, output: Path):
                 assert exc.code==403
             report['checks'].append('private-loopback-and-current-editor')
             assert window.windowTitle() == '未命名答题卡 — 答题卡生成器'
-            assert window.menuBar().actions()[-1].menu().actions()[2].text() == '关于'
+            assert window.tour_overlay.menus['help'].actions()[2].text() == '关于'
             report['checks'].append('concise-title-and-about-menu')
             assert window.storage.root.is_relative_to(output)
             assert Path(window.prefs.fileName()) == window.storage.preferences
