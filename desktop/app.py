@@ -12,9 +12,9 @@ import time
 
 from app import APP_VERSION
 
-from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt, QSize
-from PySide6.QtGui import QAction, QFont, QIcon, QDesktopServices, QPixmap, QPainter
-from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QPushButton, QLabel, QWidget, QHBoxLayout, QToolButton
+from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
+from PySide6.QtGui import QAction, QFont, QIcon, QDesktopServices
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QPushButton, QLabel
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile,
     QWebEngineScript, QWebEngineSettings, QWebEngineUrlRequestInterceptor,
@@ -27,7 +27,7 @@ from desktop.service import LocalService
 from desktop.onboarding import install_onboarding
 from desktop.editor_commands import EditorCommands
 from desktop.tour_overlay import MenuTourOverlay
-from PySide6.QtSvg import QSvgRenderer
+from desktop.quick_actions import LeftQuickActions
 
 TITLE = '答题卡生成器 · 离线版'
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,36 +175,8 @@ class DesktopWindow(QMainWindow):
             menu.addAction(action)
             self.editor_actions[key] = action
         files.addSeparator()
-        toolbar = QWidget(self.menuBar())
-        row = QHBoxLayout(toolbar)
-        row.setContentsMargins(8, 2, 12, 2)
-        row.setSpacing(4)
-        paths = {
-            'pdf': '<path d="M14 2H6v20h12V6zM14 2v5h5M12 10v7m-3-3 3 3 3-3"/>',
-            'undo': '<path d="m9 5-6 5 6 5M3 10h11a6 6 0 0 1 0 12"/>',
-            'redo': '<path d="m15 5 6 5-6 5m6-5H10a6 6 0 0 0 0 12"/>',
-        }
-        self.quick_buttons = {}
-        for key in ('pdf', 'undo', 'redo'):
-            svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#28624e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths[key] + '</svg>').encode()
-            pix = QPixmap(24, 24)
-            pix.fill(Qt.transparent)
-            painter = QPainter(pix)
-            QSvgRenderer(QByteArray(svg)).render(painter)
-            painter.end()
-            action = self.editor_actions[key]
-            action.setIcon(QIcon(pix))
-            button = QToolButton(toolbar)
-            button.setDefaultAction(action)
-            button.setIconSize(QSize(21, 21))
-            button.setAutoRaise(True)
-            button.setAccessibleName({'pdf': '导出 PDF', 'undo': '撤销', 'redo': '重做'}[key])
-            if key == 'pdf':
-                button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-                action.setIconText('PDF')
-            row.addWidget(button)
-            self.quick_buttons[key] = button
-        self.menuBar().setCornerWidget(toolbar, Qt.TopRightCorner)
+        self.quick_toolbar = LeftQuickActions(self.menuBar(), self.editor_actions)
+        self.quick_buttons = self.quick_toolbar.buttons
         return files
 
     def editor_command(self, command):

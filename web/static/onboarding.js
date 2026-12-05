@@ -2,7 +2,7 @@
 export const TOUR_STEPS = [
   {target:'.workspace',title:'这里制作的是空白答题卡',text:'供学生填写答案，不是出题工具。黑框、定位块和二维码用于识别，请保留。左边设置，右边实时预览。'},
   {native:'files',title:'↑ 顶部「文件」：保存可编辑版本',text:'“文件”中可以新建、打开、保存和另存为。保存（Ctrl+S）得到 .jypaper 文件，方便以后继续修改；另存为（Ctrl+Shift+S）另留一份，不覆盖原文件。它不是供打印的 PDF。'},
-  {native:'history',title:'↑ 顶部箭头：撤销与重做',text:'修改错了，点击撤销或按 Ctrl+Z；想恢复刚撤销的修改，点击重做或按 Ctrl+Y。“编辑”菜单也有这两项。没有可撤销的操作时按钮变灰；打开其他文件后不保留上一份的撤销记录。'},
+  {native:'history',title:'↑ 左上方箭头：撤销与重做',text:'修改错了，点击撤销或按 Ctrl+Z；想恢复刚撤销的修改，点击重做或按 Ctrl+Y。“编辑”菜单也有这两项。没有可撤销的操作时按钮变灰；打开其他文件后不保留上一份的撤销记录。'},
   {target:'.basic-info',title:'先填写基本信息',text:'填写抬头、课程、班级和目标总分，右侧会同步更新。左侧菜单可以上下滚动。'},
   {target:'#objectivePanel',title:'设置客观题',text:'新建时提供 20 道单选题。可以调整数量和分值，添加多选、判断，或删除不需要的题型。'},
   {target:'#subjectivePanel .add-row',title:'主观题按位置添加',text:'先选中已有题目，再选择“前 / 后”和题型，最后点击“添加”。题号自动重排；每题和每个填空的分值可在左侧修改。'},
@@ -15,7 +15,7 @@ export const TOUR_STEPS = [
   {target:'.paper-actions',title:'需要时再自动排版',text:'自动排版会覆盖手动调整的高度和位置，操作前会提示确认。新增一页会扩展答题空间。'},
   {target:'#scoreSummary',title:'最后核对总分',text:'这里显示当前总分和目标总分。不足或超出目标时显示红色，导出前记得核对。'},
   {native:'help',title:'↑ 忘记操作时，从「帮助」重看',text:'随时打开顶部“帮助 → 新手引导”重新查看。引导不会修改答题卡；可以点“跳过”或按 Esc 退出，回到刚才的编辑位置。'},
-  {native:'pdf',target:'#exportPdf',title:'↑ 顶部 PDF：最常用的导出入口',text:'点击顶部高亮的“导出 PDF”按钮，选择保存位置，即可得到供学生作答、用于打印的空白答题卡。它在撤销按钮左侧，不必先打开“文件”菜单。要保留可编辑版本，请另外保存 .jypaper。',export:true},
+  {native:'pdf',target:'#exportPdf',title:'↑ 左上方 PDF：最常用的导出入口',text:'点击左上方高亮的红色 PDF 图标，选择保存位置，即可得到供学生作答、用于打印的空白答题卡。它在撤销按钮左侧，不必先打开“文件”菜单。要保留可编辑版本，请另外保存 .jypaper。',export:true},
 ];
 export function clippedRect(rect,width,height,pad=5) {
   if(!rect)return null;
