@@ -64,7 +64,7 @@ def test_client_download_dialog_uses_exact_gateway_routes_not_renderer():
     location = (ROOT / "deploy/nginx-cloud-location.conf").read_text(encoding="utf-8")
     expected={
         "/answer-card/downloads/answer-card-windows.exe":"答题卡生成器-Windows安装版.exe",
-        "/answer-card/downloads/answer-card-macos-arm64.zip":"答题卡生成器-macOS-arm64.zip",
+        "/answer-card/downloads/answer-card-macos-arm64.dmg":"答题卡生成器-macOS-arm64.dmg",
     }
     for link in parser.links:
         url=urlsplit(urljoin("https://47.109.153.33/answer-card/",link["href"]))

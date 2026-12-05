@@ -17,8 +17,8 @@ def macos_package_path(value):
     if value is None:
         return None
     path = Path(value).resolve(strict=True)
-    if not path.is_file() or path.suffix.lower() != '.zip':
-        raise ValueError('请指定已构建的 macOS arm64 ZIP')
+    if not path.is_file() or path.suffix.lower() != '.dmg':
+        raise ValueError('请指定已构建的 macOS arm64 DMG')
     return path
 
 
@@ -54,4 +54,4 @@ def send_installer(handler, *, head=False):
 
 
 def send_macos_package(handler, *, head=False):
-    send_package(handler,getattr(handler.server,'macos_package',None),'answer-card-macos-arm64.zip','答题卡生成器-macOS-arm64.zip',head=head)
+    send_package(handler,getattr(handler.server,'macos_package',None),'answer-card-macos-arm64.dmg','答题卡生成器-macOS-arm64.dmg',head=head)

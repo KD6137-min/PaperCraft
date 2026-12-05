@@ -286,7 +286,7 @@ class Handler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path == "/downloads/answer-card-windows.exe":
             from web.downloads import send_installer
             send_installer(self, head=True)
-        elif urlsplit(self.path).path == "/downloads/answer-card-macos-arm64.zip":
+        elif urlsplit(self.path).path == "/downloads/answer-card-macos-arm64.dmg":
             from web.downloads import send_macos_package
             send_macos_package(self, head=True)
         else:
@@ -298,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
             from web.downloads import send_installer
             send_installer(self)
             return
-        if path == "/downloads/answer-card-macos-arm64.zip":
+        if path == "/downloads/answer-card-macos-arm64.dmg":
             from web.downloads import send_macos_package
             send_macos_package(self)
             return
@@ -388,7 +388,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--app-installer", type=Path, help="本地下载按钮使用的 Windows 安装包；云端可由静态网关提供同路径文件")
-    parser.add_argument("--macos-package", type=Path, help="本地下载按钮使用的 macOS arm64 ZIP")
+    parser.add_argument("--macos-package", type=Path, help="本地下载按钮使用的 macOS arm64 DMG")
     args = parser.parse_args()
     server = create_server(args.host, args.port, args.workers, app_installer=args.app_installer,macos_package=args.macos_package)
     print(f"JYPaper web: http://{args.host}:{args.port}", flush=True)

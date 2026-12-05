@@ -40,16 +40,18 @@ def test_no_default_exposure_or_external_download_redirect():
         assert error.value.code==503
 
 
-def test_configured_macos_zip_uses_dedicated_route(tmp_path):
-    package=tmp_path/'答题卡生成器-macOS-arm64.zip';payload=b'PK\x03\x04mac-app';package.write_bytes(payload)
+def test_configured_macos_dmg_uses_dedicated_route(tmp_path):
+    package=tmp_path/'答题卡生成器-macOS-arm64.dmg';payload=b'mac-disk-image';package.write_bytes(payload)
     with serving(macos=package) as base:
-        url=base+'/downloads/answer-card-macos-arm64.zip'
+        url=base+'/downloads/answer-card-macos-arm64.dmg'
         with urlopen(Request(url,method='HEAD')) as result:
             assert int(result.headers['Content-Length'])==len(payload)
             assert result.read()==b''
         with urlopen(url) as result:
             assert result.read()==payload
-            assert 'macOS-arm64.zip' in result.headers['Content-Disposition']
+            assert 'macOS-arm64.dmg' in result.headers['Content-Disposition']
+        with pytest.raises(HTTPError) as error:urlopen(base+'/downloads/answer-card-macos-arm64.zip')
+        assert error.value.code==404
 
 
 def test_invalid_package_configuration_fails_before_binding(tmp_path):
@@ -57,4 +59,6 @@ def test_invalid_package_configuration_fails_before_binding(tmp_path):
     with pytest.raises(ValueError):installer_path(text)
     with pytest.raises(FileNotFoundError):installer_path(tmp_path/'missing.exe')
     with pytest.raises(ValueError):macos_package_path(text)
-    with pytest.raises(FileNotFoundError):macos_package_path(tmp_path/'missing.zip')
+    old=tmp_path/'old.zip';old.write_bytes(b'PK')
+    with pytest.raises(ValueError):macos_package_path(old)
+    with pytest.raises(FileNotFoundError):macos_package_path(tmp_path/'missing.dmg')

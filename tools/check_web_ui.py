@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 import time
 from pathlib import Path
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QPA_PLATFORM", "cocoa" if sys.platform == "darwin" else "offscreen")
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", '--disable-gpu --no-proxy-server --host-resolver-rules="MAP paper-test.local 127.0.0.1"')
 
 from PySide6.QtCore import QPoint, Qt, QUrl
@@ -73,7 +74,7 @@ def main():
     target_url = os.environ.get("PAPER_TEST_URL")
     server = None
     if not target_url:
-        server = create_server("127.0.0.1", 0, app_installer=os.environ.get("PAPER_TEST_APP_INSTALLER"))
+        server = create_server("127.0.0.1", 0, app_installer=os.environ.get("PAPER_TEST_APP_INSTALLER"), macos_package=os.environ.get("PAPER_TEST_MACOS_PACKAGE"))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         target_url = f"http://paper-test.local:{server.server_port}/"
@@ -81,7 +82,7 @@ def main():
     app_downloads = []
 
     def download_requested(item):
-        if item.downloadFileName().endswith(('.zip','.exe')):
+        if item.downloadFileName().endswith(('.zip','.exe','.dmg')):
             # Confirm a real native attachment, without downloading the entire installer each run.
             app_downloads.append({'name': item.downloadFileName(), 'url': item.url().toString(), 'size': item.totalBytes()})
             item.cancel()
@@ -243,8 +244,8 @@ def main():
         assert js("window.__draftStorageAccess")==[]
         assert js("getComputedStyle(document.querySelector('#retryDraft')).display")=='none'
         assert js("!document.querySelector('#downloadApp').hidden")
-        assert js("document.querySelector('.brand #downloadApp').textContent.includes('下载 App')")
-        assert js("document.querySelector('#downloadApp').download") == "答题卡生成器-安装版.exe"
+        assert js("document.querySelector('.brand #downloadApp').textContent.includes('下载客户端')")
+        assert js("document.querySelector('#clientDownloadDialog a[href$=\".dmg\"]').download") == "答题卡生成器-macOS-arm64.dmg"
         sidebar_width = js("document.documentElement.style.getPropertyValue('--sidebar-width')")
         try:
             for width in (240, 360, 380, 640):
@@ -255,11 +256,19 @@ def main():
             js(f"document.documentElement.style.setProperty('--sidebar-width',{json.dumps(sidebar_width)})")
         if os.environ.get('PAPER_TEST_APP_DOWNLOAD') == '1':
             click('#downloadApp')
-            wait_for(lambda: bool(app_downloads), 'native App installer download', 40)
-            assert app_downloads[0]['name'] == '答题卡生成器-安装版.exe', app_downloads
+            wait_for(lambda: js("document.querySelector('#clientDownloadDialog').open"), 'client download dialog')
+            screenshot('client-download-dialog.png')
+            click('#clientDownloadDialog a[href$=".dmg"]')
+            wait_for(lambda: bool(app_downloads), 'native macOS disk image download', 40)
+            assert app_downloads[0]['name'] == '答题卡生成器-macOS-arm64.dmg', app_downloads
             assert app_downloads[0]['size'] > 0, app_downloads
             assert page.url().toString() == target_url
             (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')
+            click('#clientDownloadDialog form button')
+            if os.environ.get('PAPER_TEST_DOWNLOAD_ONLY') == '1':
+                assert not page.errors, page.errors
+                print('PASS: macOS DMG download dialog and native attachment', flush=True)
+                return
         assert js("!document.querySelector('#exportWord')")
         assert js("!document.querySelector('[data-nested=\"student_id.digits\"]')")
         assert js("!document.querySelector('.basic-info').textContent.includes('学号位数')")

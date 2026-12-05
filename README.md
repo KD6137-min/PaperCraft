@@ -123,7 +123,7 @@ powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 ./build_macos.sh
 ```
 
-生成 `dist/答题卡生成器.app` 和供网页下载的 `dist/答题卡生成器-macOS-arm64.zip`。项目默认保存到 `~/Documents/PaperCraft/我的答题卡`，PDF 默认导出到 `~/Documents/PaperCraft/导出文件`；设置、草稿、日志和临时缓存位于 `~/Library/Application Support/PaperCraft`，不会写入 `.app` 包。macOS 会从当前用户的 `~/Library/Fonts` 或系统的 `/Library/Fonts` 加载已安装的 `simsun.ttc`、`simhei.ttf`；字体文件不复制进应用包，其他 Mac 也需自行安装这两款字体才能得到同样的印刷字体。构建脚本的打包版验收会检查导出的 PDF 确实嵌入 SimSun 和 SimHei。当前构建只面向 Apple Silicon，未使用 Apple Developer ID 证书、未公证，不是可公开分发的通用安装包。
+生成 `dist/答题卡生成器.app` 和供网页下载的 `dist/答题卡生成器-macOS-arm64.dmg`。双击打开 DMG 后，将“答题卡生成器.app”拖到 Applications；首次启动未签名应用时，macOS 可能要求在“系统设置 → 隐私与安全性”中确认。项目默认保存到 `~/Documents/PaperCraft/我的答题卡`，PDF 默认导出到 `~/Documents/PaperCraft/导出文件`；设置、草稿、日志和临时缓存位于 `~/Library/Application Support/PaperCraft`，不会写入 `.app` 包。macOS 会从当前用户的 `~/Library/Fonts` 或系统的 `/Library/Fonts` 加载已安装的 `simsun.ttc`、`simhei.ttf`；字体文件不复制进应用包，其他 Mac 也需自行安装这两款字体才能得到同样的印刷字体。构建脚本的打包版验收会检查导出的 PDF 确实嵌入 SimSun 和 SimHei。当前构建只面向 Apple Silicon，未使用 Apple Developer ID 证书、未公证，不是可公开分发的通用安装包。
 
 ## 已知限制与未验证项
 
