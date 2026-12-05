@@ -123,7 +123,7 @@ powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 ./build_macos.sh
 ```
 
-生成 `dist/答题卡生成器.app` 和供网页下载的 `dist/答题卡生成器-macOS-arm64.zip`。项目默认保存到 `~/Documents/PaperCraft/我的答题卡`，PDF 默认导出到 `~/Documents/PaperCraft/导出文件`；设置、草稿、日志和临时缓存位于 `~/Library/Application Support/PaperCraft`，不会写入 `.app` 包。当前构建只面向 Apple Silicon，未使用 Apple Developer ID 证书、未公证，不是可公开分发的通用安装包。
+生成 `dist/答题卡生成器.app` 和供网页下载的 `dist/答题卡生成器-macOS-arm64.zip`。项目默认保存到 `~/Documents/PaperCraft/我的答题卡`，PDF 默认导出到 `~/Documents/PaperCraft/导出文件`；设置、草稿、日志和临时缓存位于 `~/Library/Application Support/PaperCraft`，不会写入 `.app` 包。macOS 会从当前用户的 `~/Library/Fonts` 或系统的 `/Library/Fonts` 加载已安装的 `simsun.ttc`、`simhei.ttf`；字体文件不复制进应用包，其他 Mac 也需自行安装这两款字体才能得到同样的印刷字体。构建脚本的打包版验收会检查导出的 PDF 确实嵌入 SimSun 和 SimHei。当前构建只面向 Apple Silicon，未使用 Apple Developer ID 证书、未公证，不是可公开分发的通用安装包。
 
 ## 已知限制与未验证项
 
@@ -134,7 +134,7 @@ powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 - 主观题题块不可跨栏/页；超高时拒绝导出并提示调整。题干图片超过 12 MB 不允许上传。
 - 实际学号位数/学校固定规则未确认（默认 11，可配 8–16）。
 - 未实现跨考生散页匹配、通用题库编辑、Word 导出、个性化印刷。
-- 字体：Windows 优先 SimSun/SimHei/Times New Roman；非 Windows 使用随包等价字体。Noto Sans CJK 不用于正文，因为 Qt 6.7.3 嵌入后文本层会把部分汉字映射为兼容部首。
+- 字体：Windows 优先 SimSun/SimHei/Times New Roman；macOS 已安装 SimSun/SimHei 时主动加载，缺失时才使用随包等价字体。Noto Sans CJK 不用于正文，因为 Qt 6.7.3 嵌入后文本层会把部分汉字映射为兼容部首。
 
 ## 许可与第三方
 

@@ -36,8 +36,9 @@ def font_files() -> list[Path]:
 def print_font_files() -> list[Path]:
     """Locate host print fonts explicitly: offscreen Qt may not discover them.
 
-    Do not copy system fonts into the application bundle. Non-Windows servers
-    can supply a separately provisioned font directory via JYPAPER_FONT_DIR.
+    Do not copy system fonts into the application bundle. On macOS, load
+    installed user/system print fonts explicitly so spawned renderers see them.
+    Other non-Windows servers can supply JYPAPER_FONT_DIR.
     """
     paths: list[Path] = []
     if sys.platform == "win32":
@@ -46,6 +47,10 @@ def print_font_files() -> list[Path]:
         local = os.environ.get("LOCALAPPDATA")
         if local:
             folders.append(Path(local) / "Microsoft" / "Windows" / "Fonts")
+        paths.extend(folder / name for folder in folders for name in _PRINT_FONT_NAMES
+                     if (folder / name).is_file())
+    elif sys.platform == "darwin":
+        folders = [Path.home() / "Library" / "Fonts", Path("/Library/Fonts")]
         paths.extend(folder / name for folder in folders for name in _PRINT_FONT_NAMES
                      if (folder / name).is_file())
     configured = os.environ.get("JYPAPER_FONT_DIR")
@@ -114,7 +119,7 @@ def ensure_fonts() -> str:
 def body_families() -> list[str]:
     """模板正文字体链：Times New Roman + 宋体（SimSun）。
 
-    Windows 使用系统 Times New Roman / SimSun；其他平台回退到随包的
+    Windows 和 macOS 使用已安装的 SimSun；缺失时回退到随包的
     Liberation Serif（Times 度量兼容）与 AR PL UMing（宋体风格）。
     """
     return [

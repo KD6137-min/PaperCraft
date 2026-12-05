@@ -39,6 +39,18 @@ def test_configured_print_fonts_work_without_windows(monkeypatch, tmp_path):
     assert {path.name for path in fonts.print_font_files()} == {"song.TTC", "hei.ttf", "latin.otf"}
 
 
+def test_macos_print_fonts_include_installed_user_files(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("JYPAPER_FONT_DIR", raising=False)
+    folder = tmp_path / "Library" / "Fonts"
+    folder.mkdir(parents=True)
+    expected = [folder / "simsun.ttc", folder / "simhei.ttf"]
+    for path in expected:
+        path.touch()
+    assert fonts.print_font_files()[:2] == expected
+
+
 def test_missing_configured_directory_is_reported(monkeypatch, tmp_path, caplog):
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setenv("JYPAPER_FONT_DIR", str(tmp_path / "missing"))

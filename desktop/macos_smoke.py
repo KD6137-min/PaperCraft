@@ -35,10 +35,12 @@ def install_macos_smoke_test(app,window,output:Path):
             assert window.storage.root.is_relative_to(output)
             report['checks'].append('offline-qt-webengine-editor-and-isolated-storage')
 
-            from app.render.fonts import font_files,resources_dir
+            from app.render.fonts import font_files,print_font_files,resources_dir
             resources=resources_dir()
             assert (resources/'translations/qtbase_zh_CN.qm').is_file()
             assert any(path.name=='DroidSansFallbackFull.ttf' for path in font_files())
+            installed={path.name.lower() for path in print_font_files()}
+            assert {'simsun.ttc','simhei.ttf'} <= installed, installed
             report['checks'].append('bundled-fonts-and-qt-translations')
 
             headers={'X-Desktop-Token':window.service.token,'Content-Type':'application/json',
@@ -54,8 +56,15 @@ def install_macos_smoke_test(app,window,output:Path):
             document=fitz.open(stream=pdf,filetype='pdf')
             assert document.page_count>=1 and 'macOS 冻结版 PDF 验收' in ''.join(page.get_text() for page in document)
             assert document[0].rect.width>0 and document[0].rect.height>0
+            embedded={font[3] for page in document for font in page.get_fonts()}
+            assert {'SimSun','SimHei'} <= embedded, embedded
+            spans=[span for block in document[0].get_text('dict')['blocks']
+                   for line in block.get('lines',[]) for span in line['spans']]
+            for label,family in ((project['school_name'],'SimSun'),('选择题','SimHei')):
+                selected=[span for span in spans if label in span['text']]
+                assert selected and all(span['font']==family for span in selected), (label,selected)
             document.close()
-            report['checks'].append('frozen-pymupdf-and-pdf-export')
+            report['checks'].append('frozen-pdf-export-embeds-simsun-and-simhei')
 
             window.grab().save(str(output/'macos-editor.png'))
             report['checks'].append('native-window-rendered')
