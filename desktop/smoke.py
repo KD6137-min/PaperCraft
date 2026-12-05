@@ -45,6 +45,11 @@ def install_smoke_test(app, window, output: Path):
             except HTTPError as exc:
                 assert exc.code==403
             report['checks'].append('private-loopback-and-current-editor')
+            assert window.storage.root.is_relative_to(output)
+            assert Path(window.prefs.fileName()) == window.storage.preferences
+            assert window.profile.httpCacheType() == type(window.profile).NoCache
+            assert any(action.text() == '文件与存储' for action in window.menuBar().actions())
+            report['checks'].append('organized-storage-and-no-disk-browser-cache')
             edited('离线验收课程')
             assert js('window.paperDesktop.state().dirty')
             confirms=[]
