@@ -3,6 +3,31 @@ from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, QTimer, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QToolButton, QWidget
+from app.render.fonts import ui_families
+
+
+# Scoped to the desktop menu, never the answer card's print fonts.
+MENU_STYLE = """
+QMenuBar {
+    background: #f8faf9; color: #34433d;
+    font-size: 15px; font-weight: 500;
+    padding: 5px 8px 6px 8px; spacing: 4px;
+    border-bottom: 1px solid #dfe7e2;
+}
+QMenuBar::item {
+    background: transparent; padding: 6px 14px; border-radius: 6px;
+}
+QMenuBar::item:selected { background: #e7efea; }
+QMenuBar::item:pressed { background: #dce9e1; }
+QMenu {
+    background: #ffffff; color: #34433d; font-size: 14px;
+    padding: 6px; border: 1px solid #dfe7e2;
+}
+QMenu::item { padding: 7px 28px 7px 12px; border-radius: 4px; }
+QMenu::item:selected { background: #e7efea; }
+QMenu::item:disabled { color: #a6b1aa; }
+QMenu::separator { height: 1px; background: #e7ece9; margin: 5px 6px; }
+"""
 
 
 # Original geometry, not copied from an office vendor's icon assets.
@@ -37,13 +62,17 @@ class LeftQuickActions(QWidget):
     def __init__(self, menu_bar, actions):
         super().__init__(menu_bar)
         self.menu_bar = menu_bar
+        font = menu_bar.font()
+        font.setFamilies(ui_families())
+        menu_bar.setFont(font)
+        menu_bar.setStyleSheet(MENU_STYLE)
         self._queued = False
         row = QHBoxLayout(self)
         row.setContentsMargins(8, 2, 4, 2)
         row.setSpacing(4)
         separator = QFrame(self)
-        separator.setFixedSize(1, 18)
-        separator.setStyleSheet('background: #d9dee4;')
+        separator.setFixedSize(1, 20)
+        separator.setStyleSheet('background: #d6dfd9;')
         row.addWidget(separator)
         row.addSpacing(5)
         self.buttons = {}
@@ -52,15 +81,15 @@ class LeftQuickActions(QWidget):
             action.setIcon(quick_icon(key))
             button = QToolButton(self)
             button.setDefaultAction(action)
-            button.setIconSize(QSize(24, 24))
-            button.setFixedSize(34, 34)
+            button.setIconSize(QSize(22, 22))
+            button.setFixedSize(32, 32)
             button.setToolButtonStyle(Qt.ToolButtonIconOnly)
             button.setAutoRaise(True)
             button.setAccessibleName(label)
-            button.setStyleSheet('QToolButton {border: 0; border-radius: 5px; background: transparent;} QToolButton:hover:enabled {background: #e8edf2;} QToolButton:pressed:enabled {background: #dae2ea;} QToolButton:focus {border: 1px solid #83ac9c;}')
+            button.setStyleSheet('QToolButton {border: 0; border-radius: 6px; background: transparent;} QToolButton:hover:enabled {background: #e7efea;} QToolButton:pressed:enabled {background: #dce9e1;} QToolButton:focus {border: 1px solid #83ac9c;}')
             row.addWidget(button)
             self.buttons[key] = button
-        menu_bar.setMinimumHeight(self.sizeHint().height())
+        menu_bar.setMinimumHeight(max(44, self.sizeHint().height()))
         menu_bar.installEventFilter(self)
         self.queue_position()
         self.show()
@@ -79,6 +108,10 @@ class LeftQuickActions(QWidget):
     def position_after_menus(self):
         self._queued = False
         bar = self.menu_bar
-        right = max((bar.actionGeometry(a).right() + 1 for a in bar.actions() if a.isVisible()), default=0)
+        rects = [bar.actionGeometry(a) for a in bar.actions() if a.isVisible()]
+        right = max((rect.right() + 1 for rect in rects), default=0)
         size = self.sizeHint()
-        self.setGeometry(right + 4, max(0, (bar.height() - size.height()) // 2), size.width(), size.height())
+        # Native menu items may not occupy the full menu-bar height. Align to
+        # their actual center rather than placing buttons on a separate baseline.
+        center = rects[0].top() + rects[0].height() / 2 if rects else bar.height() / 2
+        self.setGeometry(right + 6, max(0, round(center - size.height() / 2)), size.width(), size.height())

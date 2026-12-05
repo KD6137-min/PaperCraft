@@ -52,6 +52,11 @@ def install_smoke_test(app, window, output: Path):
             assert window.quick_buttons['pdf'].x()<window.quick_buttons['undo'].x()<window.quick_buttons['redo'].x()
             assert window.quick_toolbar.x()>window.menuBar().actionGeometry(window.menuBar().actions()[-1]).right()
             assert window.quick_toolbar.geometry().right()<window.width()//2
+            menu_rect=window.menuBar().actionGeometry(window.menuBar().actions()[0])
+            assert window.menuBar().font().pixelSize()==15
+            for button in window.quick_buttons.values():
+                top=button.mapTo(window.menuBar(),QPoint()).y()
+                assert abs(top+button.height()/2-menu_rect.y()-menu_rect.height()/2)<=1
             report['checks'].append('organized-storage-and-no-disk-browser-cache')
             wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'first-use tour')
             assert not js('window.paperDesktop.state().dirty')

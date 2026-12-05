@@ -1,3 +1,4 @@
+from PySide6.QtCore import QPoint
 from PySide6.QtGui import QAction
 from desktop.quick_actions import LeftQuickActions, quick_icon
 from PySide6.QtWidgets import QMainWindow
@@ -63,5 +64,32 @@ def test_left_quick_actions_follow_added_menus_and_retain_actions(qapp):
         assert not toolbar.buttons['pdf'].isEnabled()
         assert toolbar.buttons['pdf'].accessibleName()=='导出 PDF'
         assert not quick_icon('pdf').pixmap(48,48).isNull()
+    finally:
+        window.close()
+
+
+def test_menu_text_and_icons_are_centered_and_readable(qapp):
+    window = QMainWindow()
+    bar = window.menuBar()
+    for label in ('文件', '编辑', '帮助'):
+        bar.addMenu(label)
+    actions = {key: QAction(key, window) for key in ('pdf', 'undo', 'redo')}
+    toolbar = LeftQuickActions(bar, actions)
+    window.show()
+    try:
+        for width in (1000, 1440, 1100):
+            window.resize(width, 700)
+            qapp.processEvents()
+            assert bar.font().pixelSize() == 15
+            assert bar.height() >= 44
+            item = bar.actionGeometry(bar.actions()[0])
+            center = item.y() + item.height() / 2
+            # Balanced top/bottom breathing room, allowing the one-pixel divider.
+            assert abs(item.top() - (bar.height() - item.y() - item.height())) <= 3
+            for button in toolbar.buttons.values():
+                top = button.mapTo(bar, QPoint()).y()
+                assert abs(top + button.height() / 2 - center) <= 1
+                assert top >= 0 and top + button.height() < bar.height()
+                assert button.iconSize().width() == 22
     finally:
         window.close()
