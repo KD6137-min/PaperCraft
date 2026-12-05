@@ -5,6 +5,7 @@ import tempfile
 import uuid
 import pytest
 from desktop.storage_layout import StorageLayout, installed_layout, select_layout, TempSession, migrate_drafts, remove_tree
+from desktop.update_storage import CacheLock
 from desktop.drafts import DraftStore
 from desktop.release_config import PRODUCT
 
@@ -18,7 +19,7 @@ def installed(tmp_path):
 
 def test_installed_paths_stay_inside_selected_root(tmp_path):
     layout=installed(tmp_path)
-    chosen=select_layout(layout.program/'答题卡生成器.exe',frozen=True)
+    chosen=select_layout(layout.program/'答题卡生成器.exe',frozen=True,platform='win32')
     assert chosen==layout
     for path in (layout.projects,layout.exports,layout.preferences,layout.cache,layout.logs,layout.drafts,layout.updates):
         assert path.is_relative_to(layout.root)
@@ -41,7 +42,6 @@ def test_development_storage_does_not_use_system_appdata(tmp_path):
     assert layout.exports==tmp_path/'导出文件'
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows cache locks and junctions")
 def test_temp_directory_redirect_and_active_session_protection(tmp_path):
     layout=installed(tmp_path); before=os.environ.get('TEMP')
     session=TempSession(layout.cache)
@@ -54,7 +54,6 @@ def test_temp_directory_redirect_and_active_session_protection(tmp_path):
     assert not session.path.exists() and os.environ.get('TEMP')==before
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows cache locks and junctions")
 def test_only_marked_abandoned_sessions_are_cleaned(tmp_path):
     base=tmp_path/'sessions';base.mkdir()
     stale=base/uuid.uuid4().hex;stale.mkdir();(stale/'.papercraft-session').write_text(PRODUCT)
@@ -145,7 +144,6 @@ def test_remembered_internal_defaults_are_redirected_without_moving_files(tmp_pa
     assert paper.read_bytes()==b'keep original'
 
 
-@pytest.mark.skipif(os.name != 'nt', reason='Windows session locks')
 def test_automatic_startup_and_exit_cleanup_never_touches_teacher_files_or_drafts(tmp_path):
     layout=StorageLayout.at(tmp_path/'internal').with_documents(tmp_path/'PaperCraft').prepare()
     kept=[layout.projects/'试卷.jypaper',layout.exports/'试卷.pdf',layout.drafts/'草稿.json',layout.preferences]
@@ -163,3 +161,23 @@ def test_automatic_startup_and_exit_cleanup_never_touches_teacher_files_or_draft
     finally:session.close()
     assert not session.path.exists()
     assert all(path.read_bytes()==b'keep' for path in kept)
+
+
+def test_cache_lock_is_cross_platform_and_exclusive(tmp_path):
+    first=CacheLock(tmp_path)
+    try:
+        with pytest.raises(RuntimeError):CacheLock(tmp_path)
+    finally:first.__exit__(None,None,None)
+    with CacheLock(tmp_path):pass
+
+
+def test_frozen_macos_uses_user_library_and_documents_not_app_bundle(tmp_path):
+    bundle=tmp_path/'Applications/答题卡生成器.app/Contents/MacOS/答题卡生成器'
+    home=tmp_path/'Users/teacher'
+    layout=select_layout(bundle,frozen=True,platform='darwin',home=home)
+    assert layout.root==home/'Library/Application Support/PaperCraft'
+    assert layout.projects==home/'Documents/PaperCraft/我的答题卡'
+    assert layout.exports==home/'Documents/PaperCraft/导出文件'
+    for path in (layout.data,layout.drafts,layout.logs,layout.cache,layout.preferences):
+        assert path.is_relative_to(home/'Library/Application Support/PaperCraft')
+        assert not path.is_relative_to(bundle.parents[2])

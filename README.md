@@ -1,6 +1,6 @@
-# 简阅 · 答题卡生成器（云端在线版 / Windows 离线版）
+# 简阅 · 答题卡生成器（云端在线版 / Windows 与 macOS 离线版）
 
-> 新版离线桌面 App：运行 `python run_desktop.py`，Windows 构建使用 `build_desktop.ps1`。复用当前网页编辑器，不是旧版 Widgets 界面。见 [桌面离线版说明](docs/桌面离线版.md)。
+> 新版离线桌面 App：运行 `python run_desktop.py`，Windows 构建使用 `build_desktop.ps1`，Apple Silicon macOS 构建使用 `./build_macos.sh`。复用当前网页编辑器，不是旧版 Widgets 界面。见 [桌面离线版说明](docs/桌面离线版.md)。
 
 > 云端版本使用独立的 `/answer-card/` HTTPS 路径；部署、回滚和字体差异见 [云端部署说明](docs/云端部署.md)。
 
@@ -114,6 +114,16 @@ powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 ```
 
 生成 `dist\JianYuePaperDesigner\`（onedir，推荐）或单文件 exe；脚本包含依赖安装、测试（可 `-SkipTests`）、Qt 插件与字体资源收集、版本信息。GitHub Actions 配置见 `.github/workflows/build-windows.yml`；若未在 Windows 上实际运行，不得视为已交付可用 EXE。
+
+## macOS 打包（Apple Silicon）
+
+```bash
+/opt/homebrew/bin/python3.11 -m venv .venv-macos
+.venv-macos/bin/python -m pip install -r requirements-dev.txt
+./build_macos.sh
+```
+
+生成 `dist/答题卡生成器.app` 和供网页下载的 `dist/答题卡生成器-macOS-arm64.zip`。项目默认保存到 `~/Documents/PaperCraft/我的答题卡`，PDF 默认导出到 `~/Documents/PaperCraft/导出文件`；设置、草稿、日志和临时缓存位于 `~/Library/Application Support/PaperCraft`，不会写入 `.app` 包。当前构建只面向 Apple Silicon，未使用 Apple Developer ID 证书、未公证，不是可公开分发的通用安装包。
 
 ## 已知限制与未验证项
 

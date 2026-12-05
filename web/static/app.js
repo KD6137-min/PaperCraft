@@ -1211,6 +1211,7 @@ function bindEvents() {
 
   // Desktop mode is already installed and blocks external navigation.
   $("#downloadApp").hidden = !!window.__PAPER_DESKTOP__;
+  $("#downloadApp").addEventListener("click",()=>$("#clientDownloadDialog").showModal());
   bindSidebarResize();
   bindQuestionSorting();
   bindZoomDock();

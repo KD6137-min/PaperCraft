@@ -286,6 +286,9 @@ class Handler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path == "/downloads/answer-card-windows.exe":
             from web.downloads import send_installer
             send_installer(self, head=True)
+        elif urlsplit(self.path).path == "/downloads/answer-card-macos-arm64.zip":
+            from web.downloads import send_macos_package
+            send_macos_package(self, head=True)
         else:
             self.send_error(404)
 
@@ -294,6 +297,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/downloads/answer-card-windows.exe":
             from web.downloads import send_installer
             send_installer(self)
+            return
+        if path == "/downloads/answer-card-macos-arm64.zip":
+            from web.downloads import send_macos_package
+            send_macos_package(self)
             return
         if path == "/health":
             self._json(200, {"status": "ok"})
@@ -362,11 +369,13 @@ class Handler(BaseHTTPRequestHandler):
             self.server.render_slots.release()
 
 
-def create_server(host: str, port: int, workers: int = 2, *, handler_class=Handler, app_installer=None, image_root=None) -> ThreadingHTTPServer:
-    from web.downloads import installer_path
+def create_server(host: str, port: int, workers: int = 2, *, handler_class=Handler, app_installer=None, macos_package=None, image_root=None) -> ThreadingHTTPServer:
+    from web.downloads import installer_path,macos_package_path
     package = installer_path(app_installer)
+    mac_package = macos_package_path(macos_package)
     server = ThreadingHTTPServer((host, port), handler_class)
     server.app_installer = package
+    server.macos_package = mac_package
     server.image_root = str(image_root) if image_root is not None else None
     server.renderer = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"), initializer=init_renderer, initargs=(image_root is not None,))
     server.render_slots = BoundedSemaphore(workers * 2)
@@ -379,8 +388,9 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--app-installer", type=Path, help="本地下载按钮使用的 Windows 安装包；云端可由静态网关提供同路径文件")
+    parser.add_argument("--macos-package", type=Path, help="本地下载按钮使用的 macOS arm64 ZIP")
     args = parser.parse_args()
-    server = create_server(args.host, args.port, args.workers, app_installer=args.app_installer)
+    server = create_server(args.host, args.port, args.workers, app_installer=args.app_installer,macos_package=args.macos_package)
     print(f"JYPaper web: http://{args.host}:{args.port}", flush=True)
     try:
         server.serve_forever()

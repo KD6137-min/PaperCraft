@@ -4,12 +4,12 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 import pytest
 from web.server import create_server
-from web.downloads import installer_path
+from web.downloads import installer_path,macos_package_path
 
 
 @contextmanager
-def serving(package=None):
-    server=create_server('127.0.0.1',0,app_installer=package)
+def serving(package=None,macos=None):
+    server=create_server('127.0.0.1',0,app_installer=package,macos_package=macos)
     thread=Thread(target=server.serve_forever,daemon=True);thread.start()
     try:yield f'http://127.0.0.1:{server.server_port}'
     finally:
@@ -40,7 +40,21 @@ def test_no_default_exposure_or_external_download_redirect():
         assert error.value.code==503
 
 
+def test_configured_macos_zip_uses_dedicated_route(tmp_path):
+    package=tmp_path/'答题卡生成器-macOS-arm64.zip';payload=b'PK\x03\x04mac-app';package.write_bytes(payload)
+    with serving(macos=package) as base:
+        url=base+'/downloads/answer-card-macos-arm64.zip'
+        with urlopen(Request(url,method='HEAD')) as result:
+            assert int(result.headers['Content-Length'])==len(payload)
+            assert result.read()==b''
+        with urlopen(url) as result:
+            assert result.read()==payload
+            assert 'macOS-arm64.zip' in result.headers['Content-Disposition']
+
+
 def test_invalid_package_configuration_fails_before_binding(tmp_path):
     text=tmp_path/'secret.txt';text.write_text('private')
     with pytest.raises(ValueError):installer_path(text)
     with pytest.raises(FileNotFoundError):installer_path(tmp_path/'missing.exe')
+    with pytest.raises(ValueError):macos_package_path(text)
+    with pytest.raises(FileNotFoundError):macos_package_path(tmp_path/'missing.zip')

@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import uuid
+import sys
 from desktop.release_config import PRODUCT
 
 PROGRAM = '程序文件'
@@ -80,10 +81,11 @@ class StorageLayout:
     def preferences(self): return self.data / '设置' / 'preferences.ini'
 
     def prepare(self):
-        identity = os.environ.get('USERDOMAIN', '') + '\\' + os.environ.get('USERNAME', '')
+        identity = (os.environ.get('USERDOMAIN', '') + '\\' + os.environ.get('USERNAME', '')
+                    if os.name == 'nt' else str(os.getuid()))
         owner = checked(self.preferences.parent / 'owner.txt')
         if owner.exists() and owner.read_text(encoding='utf-8') != identity:
-            raise ValueError('该软件目录属于另一位 Windows 用户，请为自己安装一份')
+            raise ValueError('该软件数据目录属于另一位系统用户')
         for path in (self.projects, self.exports, self.drafts, self.logs, self.updates,
                      self.cache, self.preferences.parent):
             checked(path).mkdir(parents=True, exist_ok=True)
@@ -104,11 +106,23 @@ def installed_layout(program):
     return None
 
 
-def select_layout(executable, *, frozen, smoke=None, development_root=None, preview=None):
+def macos_layout(home=None):
+    """Use per-user writable macOS folders; never write beside the .app executable."""
+    home = checked(Path(home) if home is not None else Path.home())
+    data_root = home / 'Library' / 'Application Support' / 'PaperCraft'
+    documents = home / 'Documents' / 'PaperCraft'
+    return StorageLayout.at(data_root).with_documents(documents)
+
+
+def select_layout(executable, *, frozen, smoke=None, development_root=None, preview=None,
+                  platform=None, home=None):
     if preview and (smoke or frozen):
         raise ValueError('交互预览不能与隔离测试或正式安装混用')
     if smoke:
         return StorageLayout.at(Path(smoke) / 'isolated-storage').prepare()
+    platform = platform or sys.platform
+    if frozen and platform == 'darwin':
+        return macos_layout(home).prepare()
     program = Path(executable).absolute().parent
     layout = installed_layout(program) if frozen else None
     if layout:

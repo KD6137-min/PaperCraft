@@ -17,7 +17,7 @@
   <dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">恢复本机草稿</h2><p>选择要继续编辑的答题卡。草稿不会上传；请定期手动保存项目文件备份。</p><div id="draftList"></div><button id="closeRecovery" type="button">返回编辑</button></dialog>
   <header id="webToolbar" class="sidebar-header web-toolbar" aria-label="顶部菜单栏" hidden>
     <div class="brand"><img src="./favicon.svg" alt=""><div class="brand-name"><strong title="供学生作答的空白答题卡生成器">答题卡生成器</strong></div>
-      <a id="downloadApp" class="app-download" href="./downloads/answer-card-windows.exe" download="答题卡生成器-安装版.exe" aria-label="下载 Windows 桌面 App" title="下载最新版 Windows 安装包；已安装时可在原位置覆盖更新" hidden><span data-icon="download" aria-hidden="true"></span>下载 App</a>
+      <button id="downloadApp" class="app-download" type="button" aria-haspopup="dialog" aria-controls="clientDownloadDialog" hidden><span data-icon="download" aria-hidden="true"></span>下载客户端</button>
     </div>
     <nav class="web-menus" aria-label="应用菜单">
       <div class="web-menu"><button id="webFileMenu" class="web-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="webFileItems">文件</button>
@@ -47,7 +47,8 @@
       <button id="webRedo" data-web-action="redo" data-command="redo" aria-label="重做" title="重做（Ctrl+Y）" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4.5 4.5L16 14m4-4.5H10a5.5 5.5 0 0 0 0 11h3" fill="none" stroke="#526171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </header>
-  <dialog id="webAboutDialog" class="web-about" aria-labelledby="webAboutTitle"><h2 id="webAboutTitle">答题卡生成器</h2><p id="webAboutVersion"></p><p>供学生作答的空白答题卡生成器，不生成试题。</p><p>网页版的排版与 PDF 生成需要网络；不保存或恢复草稿，请手动保存项目文件。需要离线使用，请下载 App。</p><form method="dialog"><button>关闭</button></form></dialog>
+  <dialog id="clientDownloadDialog" class="web-about client-download" aria-labelledby="clientDownloadTitle"><h2 id="clientDownloadTitle">下载客户端</h2><p>请选择这台电脑使用的版本。</p><div class="client-download-options"><a href="./downloads/answer-card-windows.exe" download="答题卡生成器-Windows安装版.exe"><strong>Windows 版</strong><span>Windows 10/11 x64 安装包</span></a><a href="./downloads/answer-card-macos-arm64.zip" download="答题卡生成器-macOS-arm64.zip"><strong>macOS 版</strong><span>Apple Silicon（arm64）未签名应用</span></a></div><form method="dialog"><button>关闭</button></form></dialog>
+  <dialog id="webAboutDialog" class="web-about" aria-labelledby="webAboutTitle"><h2 id="webAboutTitle">答题卡生成器</h2><p id="webAboutVersion"></p><p>供学生作答的空白答题卡生成器，不生成试题。</p><p>网页版的排版与 PDF 生成需要网络；不保存或恢复草稿，请手动保存项目文件。需要离线使用，请下载客户端。</p><form method="dialog"><button>关闭</button></form></dialog>
   <div class="shell" inert>
     <aside class="sidebar" id="editorSidebar">
       <div class="sidebar-scroll" tabindex="0" role="region" aria-label="答题卡设置，可上下滚动">

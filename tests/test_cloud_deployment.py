@@ -49,31 +49,32 @@ def test_gateway_install_keeps_inode_and_restores_rejected_config(tmp_path, monk
     assert calls[-1][-2:] == ["-s", "reload"]
 
 
-def test_app_download_uses_exact_gateway_route_not_renderer():
+def test_client_download_dialog_uses_exact_gateway_routes_not_renderer():
     from html.parser import HTMLParser
     from urllib.parse import urlsplit, quote, urljoin
     class Links(HTMLParser):
-        attrs = None
+        links = []
         def handle_starttag(self, tag, attrs):
-            if tag == "a" and dict(attrs).get("id") == "downloadApp":
-                self.attrs = dict(attrs)
+            values=dict(attrs)
+            if tag == "a" and values.get("href", "").startswith("./downloads/"):
+                self.links.append(values)
     parser = Links()
     parser.feed((ROOT / "web/static/index.html").read_text(encoding="utf-8"))
-    link = parser.attrs
-    assert link is not None
-    url = urlsplit(urljoin("https://47.109.153.33/answer-card/", link["href"]))
-    assert url.scheme == "https" and url.netloc == "47.109.153.33"
-    assert url.path == "/answer-card/downloads/answer-card-windows.exe"
-    assert link["download"] == "答题卡生成器-安装版.exe"
-    assert "Windows" in link["aria-label"]
-    assert not urlsplit(link["href"]).netloc
-    assert urljoin("http://127.0.0.1:8080/",link["href"]) == "http://127.0.0.1:8080/downloads/answer-card-windows.exe"
-    assert link.get("target", "_self") == "_self"
+    assert len(parser.links)==2
     location = (ROOT / "deploy/nginx-cloud-location.conf").read_text(encoding="utf-8")
-    route = location.split("location = " + url.path + " {", 1)[1].split("}", 1)[0]
-    assert "alias /srv/downloads/answer-card-windows.exe;" in route
-    assert "default_type application/octet-stream;" in route
-    assert "Content-Disposition" in route and "attachment;" in route
-    assert quote(link["download"]) in route
-    assert "proxy_pass" not in route
-    assert "Cache-Control" in route and "no-cache" in route
+    expected={
+        "/answer-card/downloads/answer-card-windows.exe":"答题卡生成器-Windows安装版.exe",
+        "/answer-card/downloads/answer-card-macos-arm64.zip":"答题卡生成器-macOS-arm64.zip",
+    }
+    for link in parser.links:
+        url=urlsplit(urljoin("https://47.109.153.33/answer-card/",link["href"]))
+        assert url.scheme=="https" and url.netloc=="47.109.153.33"
+        assert link["download"]==expected[url.path]
+        assert not urlsplit(link["href"]).netloc
+        assert link.get("target","_self")=="_self"
+        route=location.split("location = "+url.path+" {",1)[1].split("}",1)[0]
+        assert "alias /srv/downloads/" in route
+        assert "Content-Disposition" in route and "attachment;" in route
+        assert quote(link["download"]) in route
+        assert "proxy_pass" not in route
+        assert "Cache-Control" in route and "no-cache" in route

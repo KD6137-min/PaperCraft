@@ -90,6 +90,10 @@ class DesktopWindow(QMainWindow):
         self._shutdown_done = threading.Event()
         self._downloads = set()
         self.setWindowTitle(TITLE)
+        if sys.platform == 'darwin':
+            # The editor's quick actions share the in-window menu bar. A native
+            # global macOS menu has no usable geometry for those controls.
+            self.menuBar().setNativeMenuBar(False)
         self.setWindowIcon(QIcon(str(ROOT / 'app/resources/app_icon.ico')))
         self.resize(1440, 950)
         self.setMinimumSize(1000, 650)
@@ -422,7 +426,7 @@ def main(argv=None, *, running=None, storage=None):
         if sys.platform == 'win32' and running is None and not args.smoke_test:
             from desktop.windows_lifecycle import register_running
             running=register_running(probe=bool(args.smoke_test))
-        if getattr(sys,'frozen',False) and not args.smoke_test:
+        if sys.platform == 'win32' and getattr(sys,'frozen',False) and not args.smoke_test:
             from desktop.update_storage import installation
             try:installation(Path(sys.executable).parent)
             except (ValueError,OSError):pass
@@ -442,8 +446,12 @@ def main(argv=None, *, running=None, storage=None):
             preferences.setValue('layout_initialized', True)
         window = DesktopWindow(service, settings=preferences, updater=updater, storage=storage)
         if args.smoke_test:
-            from desktop.smoke import install_smoke_test
-            install_smoke_test(app, window, Path(args.smoke_test))
+            if sys.platform == 'darwin':
+                from desktop.macos_smoke import install_macos_smoke_test
+                install_macos_smoke_test(app, window, Path(args.smoke_test))
+            else:
+                from desktop.smoke import install_smoke_test
+                install_smoke_test(app, window, Path(args.smoke_test))
         window.show()
         result = app.exec()
         # Delete the page before its profile (Qt WebEngine lifetime requirement).

@@ -52,17 +52,26 @@ def write_state(cache,state):
 
 class CacheLock:
     def __init__(self,cache):
-        import msvcrt
         Path(cache).mkdir(parents=True,exist_ok=True)
         self.stream=(Path(cache)/'update.lock').open('a+b')
         try:
-            if os.fstat(self.stream.fileno()).st_size==0:self.stream.write(b'0');self.stream.flush()
-            self.stream.seek(0);msvcrt.locking(self.stream.fileno(),msvcrt.LK_NBLCK,1)
+            if os.name == 'nt':
+                import msvcrt
+                if os.fstat(self.stream.fileno()).st_size==0:self.stream.write(b'0');self.stream.flush()
+                self.stream.seek(0);msvcrt.locking(self.stream.fileno(),msvcrt.LK_NBLCK,1)
+            else:
+                import fcntl
+                fcntl.flock(self.stream.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
         except OSError:self.stream.close();raise RuntimeError('另一个窗口正在处理更新')
     def __enter__(self):return self
     def __exit__(self,*args):
-        import msvcrt
-        self.stream.seek(0);msvcrt.locking(self.stream.fileno(),msvcrt.LK_UNLCK,1);self.stream.close()
+        if os.name == 'nt':
+            import msvcrt
+            self.stream.seek(0);msvcrt.locking(self.stream.fileno(),msvcrt.LK_UNLCK,1)
+        else:
+            import fcntl
+            fcntl.flock(self.stream.fileno(),fcntl.LOCK_UN)
+        self.stream.close()
 
 
 def registry_snapshot():
