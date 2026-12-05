@@ -62,6 +62,9 @@ def install_smoke_test(app, window, output: Path):
             assert Path(window.prefs.fileName()) == window.storage.preferences
             assert window.profile.httpCacheType() == type(window.profile).NoCache
             assert [action.text() for action in window.menuBar().actions()] == ['文件','编辑','帮助']
+            assert all(action.menu() is None for action in window.file_menu.actions())
+            assert [action.text() for action in window.file_menu.actions() if not action.isSeparator()]==['新建','打开…','保存','另存为…','导出 PDF…','恢复自动草稿…','打开我的答题卡','打开导出文件']
+            assert 'saveDraft' not in window.editor_actions
             assert window.quick_buttons['pdf'].x()<window.quick_buttons['undo'].x()<window.quick_buttons['redo'].x()
             assert window.quick_toolbar.x()>window.menuBar().actionGeometry(window.menuBar().actions()[-1]).right()
             assert window.quick_toolbar.geometry().right()<window.width()//2
@@ -99,7 +102,7 @@ def install_smoke_test(app, window, output: Path):
                     window.grab().save(str(output/f'onboarding-click-{step}.png'))
                     if step==3:
                         click_tour('[data-tour-side=before]')
-                        assert js("document.querySelector('.position-switch').dataset.position")=='before'
+                        wait_for(lambda:js("document.querySelector('.position-switch').dataset.position")=='before','insertion side click processed')
                     elif step==4:
                         # Keyboard selection in the modal proxy, not an edit to the document.
                         click_tour('#tourSelect');QTest.qWait(100)
@@ -110,6 +113,8 @@ def install_smoke_test(app, window, output: Path):
                         assert js("!!document.querySelector('#newQuestionKind').value")
                         assert not js("document.querySelector('#addQuestion').disabled")
                     else:click_tour()
+                    if step!=9:
+                        wait_for(lambda:js("document.querySelector('#onboarding').dataset.step")==str(step+1),'interactive guide click processed')
                     if step==2:
                         assert js("!!document.querySelector('.question-row.active')")
                     if step==5:
@@ -345,24 +350,25 @@ def install_smoke_test(app, window, output: Path):
             assert window.service.server.drafts.read(record['id'])['project']['course_name']=='自动恢复验收'
             assert js("getComputedStyle(document.querySelector('#recoverDraft')).display")=='none'
             assert js("getComputedStyle(document.querySelector('#retryDraft')).display")=='none'
-            wait_for(lambda:window.editor_actions['saveDraft'].isEnabled(),'save draft menu ready')
+            assert js("getComputedStyle(document.querySelector('#draftStatus')).display")=='none'
+            assert not js("window.paperDesktop.command('saveDraft')")
             window.file_menu.popup(window.menuBar().mapToGlobal(QPoint(menu_rect.left(),menu_rect.bottom()+1)))
             QTest.qWait(150);window.file_menu.grab().save(str(output/'file-menu-drafts.png'));window.file_menu.hide()
-            window.editor_actions['saveDraft'].trigger()
-            wait_for(lambda:not js('window.paperDesktop.state().busy'),'manual draft flush')
             wait_for(lambda:window.editor_actions['recoverDraft'].isEnabled(),'recover draft menu ready')
             window.editor_actions['recoverDraft'].trigger()
             wait_for(lambda:js("document.querySelector('#recoveryDialog').open"),'recovery list')
             js("Array.from(document.querySelectorAll('#draftList button')).find(b=>b.textContent.startsWith('自动恢复验收')).click()")
             wait_for(lambda:not js("document.querySelector('#recoveryDialog').open"),'recover draft')
             assert js("document.querySelector('[data-field=course_name]').value")=='自动恢复验收'
-            report['checks'].append('native-file-menu-manual-draft-autosave-and-recovery')
+            report['checks'].append('flat-file-menu-automatic-drafts-and-recovery')
             window.confirm_discard=lambda:True
             original_save=window.service.server.drafts.save
             def disk_full(*args,**kwargs):raise OSError('test disk full')
             window.service.server.drafts.save=disk_full
             window.confirm_close_without_draft=lambda:False
             edited('草稿失败保留编辑')
+            wait_for(lambda:js("document.querySelector('#draftStatus').dataset.state")=='error','visible automatic draft failure')
+            assert js("getComputedStyle(document.querySelector('#draftStatus')).display")!='none'
             window.close()
             wait_for(lambda:not window._checking_close,'failed flush cancels exit')
             assert not window._closing and window.view.isEnabled()

@@ -65,7 +65,7 @@ def test_draft_command_availability_is_bridged_without_filesystem_paths(qapp,tmp
     bridge=EditorCommands(Window(tmp_path))
     bridge.updateState(json.dumps({'busy':True,'canSaveDraft':False,'canRecoverDraft':True,'path':'C:/ignore'}))
     assert bridge.state['busy'] and bridge.state['canRecoverDraft']
-    assert not bridge.state['canSaveDraft']
+    assert 'canSaveDraft' not in bridge.state
     assert 'path' not in bridge.state
     bridge.updateState('{}')
     assert not bridge.state['canRecoverDraft']

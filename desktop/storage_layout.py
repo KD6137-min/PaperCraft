@@ -1,7 +1,7 @@
 """Explicit per-user storage; never silently falls back to a different drive."""
 from __future__ import annotations
 import configparser
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import os
 from pathlib import Path
@@ -49,6 +49,25 @@ class StorageLayout:
         root = checked(root)
         return cls(root, root / PROGRAM, root / DATA, root / '我的答题卡', root / '导出文件')
 
+    def with_documents(self, root):
+        """Keep internal data in place while exposing teacher files under a stable root."""
+        root = checked(root)
+        return replace(self, projects=root / '我的答题卡', exports=root / '导出文件')
+
+    def document_folder(self, remembered=None, *, pdf=False):
+        default = self.exports if pdf else self.projects
+        if not remembered:
+            return default
+        try:
+            candidate = Path(remembered)
+            legacy = self.root / ('导出文件' if pdf else '我的答题卡')
+            # Only replace the old internal default. Keep explicit external choices.
+            if default != legacy and candidate.is_relative_to(legacy):
+                return default
+            return candidate if candidate.is_absolute() and candidate.is_dir() else default
+        except (OSError, ValueError, TypeError):
+            return default
+
     @property
     def drafts(self): return self.data / '草稿'
     @property
@@ -85,16 +104,21 @@ def installed_layout(program):
     return None
 
 
-def select_layout(executable, *, frozen, smoke=None, development_root=None):
+def select_layout(executable, *, frozen, smoke=None, development_root=None, preview=None):
+    if preview and (smoke or frozen):
+        raise ValueError('交互预览不能与隔离测试或正式安装混用')
     if smoke:
         return StorageLayout.at(Path(smoke) / 'isolated-storage').prepare()
     program = Path(executable).absolute().parent
     layout = installed_layout(program) if frozen else None
     if layout:
         return layout.prepare()
-    # Portable copies and local development also keep their data beside the program.
-    root = program if frozen else Path(development_root) / 'build' / 'desktop-local'
-    return StorageLayout.at(root).prepare()
+    if frozen:
+        return StorageLayout.at(program).prepare()
+    # Teacher files live at ./PaperCraft; development/preview settings and caches stay put.
+    source_root = checked(development_root)
+    data_root = Path(preview) / 'isolated-storage' if preview else source_root / 'build' / 'desktop-local'
+    return StorageLayout.at(data_root).with_documents(source_root).prepare()
 
 
 class TempSession:

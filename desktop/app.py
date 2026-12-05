@@ -14,7 +14,7 @@ from app import APP_VERSION
 
 from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
 from PySide6.QtGui import QAction, QFont, QIcon, QDesktopServices
-from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QPushButton, QLabel
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile,
     QWebEngineScript, QWebEngineSettings, QWebEngineUrlRequestInterceptor,
@@ -125,19 +125,6 @@ class DesktopWindow(QMainWindow):
         self.page.renderProcessTerminated.connect(self.on_renderer_stopped)
         self.statusBar().showMessage('正在启动本机排版引擎…')
         file_menu = self.build_editor_menus()
-        if storage:
-            files = file_menu.addMenu('文件与存储')
-            for label, folder in (('打开答题卡文件夹', storage.projects), ('打开导出文件夹', storage.exports),
-                                  ('打开软件目录', storage.root)):
-                action = QAction(label, self)
-                action.triggered.connect(lambda _=False, path=folder: QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))))
-                files.addAction(action)
-            manage = QAction('管理恢复草稿', self)
-            manage.triggered.connect(self.manage_drafts)
-            files.addAction(manage)
-            clean = QAction('清理临时缓存（不删除草稿）', self)
-            clean.triggered.connect(self.clean_cache)
-            files.addAction(clean)
         help_menu=self.menuBar().addMenu('帮助')
         self.onboarding_action = QAction('新手引导', self)
         self.onboarding_action.triggered.connect(self.show_onboarding)
@@ -175,12 +162,20 @@ class DesktopWindow(QMainWindow):
             menu.addAction(action)
             self.editor_actions[key] = action
         files.addSeparator()
-        for key, label in (('saveDraft', '保存本机草稿'), ('recoverDraft', '恢复本机草稿…')):
+        for key, label in (('recoverDraft', '恢复自动草稿…'),):
             action = QAction(label, self)
             action.triggered.connect(lambda _=False, command=key: self.editor_command(command))
             files.addAction(action)
             self.editor_actions[key] = action
-        files.addSeparator()
+        self.folder_actions = {}
+        if self.storage:
+            files.addSeparator()
+            for key, label, folder in (('projects', '打开我的答题卡', self.storage.projects),
+                                       ('exports', '打开导出文件', self.storage.exports)):
+                action = QAction(label, self)
+                action.triggered.connect(lambda _=False, path=folder: self.open_document_folder(path))
+                files.addAction(action)
+                self.folder_actions[key] = action
         self.quick_toolbar = LeftQuickActions(self.menuBar(), self.editor_actions)
         self.quick_buttons = self.quick_toolbar.buttons
         return files
@@ -194,10 +189,12 @@ class DesktopWindow(QMainWindow):
     def refresh_editor_actions(self, state):
         blocked = bool(state.get('busy') or state.get('tour'))
         for key, action in self.editor_actions.items():
-            if key in ('saveDraft', 'recoverDraft'):
-                action.setEnabled(bool(state.get('canSaveDraft' if key == 'saveDraft' else 'canRecoverDraft')) and not state.get('tour'))
+            if key == 'recoverDraft':
+                action.setEnabled(bool(state.get('canRecoverDraft')) and not state.get('tour'))
                 continue
             action.setEnabled(not blocked and (state.get('canUndo', False) if key == 'undo' else state.get('canRedo', False) if key == 'redo' else True))
+        for action in self.folder_actions.values():
+            action.setEnabled(not state.get('tour'))
         for key, label in (('undo', '撤销'), ('redo', '重做')):
             detail = state.get(key + 'Label')
             text = label + ('：' + detail if detail else '')
@@ -209,7 +206,8 @@ class DesktopWindow(QMainWindow):
 
     def choose_open_path(self):
         default = str(self.storage.projects) if self.storage else QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
-        path, _ = QFileDialog.getOpenFileName(self, '打开答题卡项目', self.prefs.value('project_directory', default), '答题卡项目 (*.jypaper)')
+        folder = self.storage.document_folder(self.prefs.value('project_directory')) if self.storage else self.prefs.value('project_directory', default)
+        path, _ = QFileDialog.getOpenFileName(self, '打开答题卡项目', str(folder), '答题卡项目 (*.jypaper)')
         return path
 
     def show_onboarding(self):
@@ -220,38 +218,13 @@ class DesktopWindow(QMainWindow):
                 self.statusBar().showMessage('请先完成当前操作，等待预览加载后再打开新手引导。', 6000)
         self.page.runJavaScript('Boolean(window.paperDesktop?.startOnboarding?.())', 0, checked)
 
-    def clean_cache(self):
-        from desktop.storage_layout import TempSession
+    def open_document_folder(self, folder):
         try:
-            sessions = self.storage.cache / 'sessions'
-            if sessions.exists(): TempSession.cleanup(sessions)
-            QMessageBox.information(self, TITLE, '已清理不再使用的临时缓存。正在使用的文件、答题卡和恢复草稿不会删除。')
-        except (OSError, ValueError) as error:
-            QMessageBox.warning(self, TITLE, '暂时无法清理：' + str(error))
-
-    def manage_drafts(self):
-        dialog = QDialog(self); dialog.setWindowTitle('管理恢复草稿'); dialog.resize(620, 400)
-        layout = QVBoxLayout(dialog)
-        layout.addWidget(QLabel('恢复请使用“文件 → 恢复本机草稿”。删除不会影响已保存的 .jypaper。\n正在使用的草稿受保护；未保存内容的最后一份草稿请勿删除。'))
-        items = QListWidget(dialog); layout.addWidget(items)
-        def reload():
-            items.clear()
-            for record in self.service.server.drafts.list():
-                stamp = time.strftime('%Y-%m-%d %H:%M', time.localtime(record['updated'] / 1000))
-                row = QListWidgetItem(stamp + '  ' + record['title'])
-                row.setData(Qt.UserRole, record['id']); items.addItem(row)
-        def delete():
-            row = items.currentItem()
-            if row is None: return
-            if QMessageBox.question(dialog, '删除恢复草稿', '确定删除选中的草稿及其上一份备份？此操作不能撤销。',
-                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes: return
-            try:
-                self.service.server.drafts.delete(row.data(Qt.UserRole))
-                reload()
-            except (OSError, ValueError, RuntimeError) as error:
-                QMessageBox.warning(dialog, TITLE, str(error))
-        button = QPushButton('删除选中的草稿', dialog); button.clicked.connect(delete); layout.addWidget(button)
-        reload(); dialog.exec()
+            folder.mkdir(parents=True, exist_ok=True)
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder))):
+                raise OSError('系统未能打开文件夹')
+        except OSError as error:
+            QMessageBox.warning(self, TITLE, '暂时无法打开文件夹：' + str(error))
 
     def on_loaded(self, ok):
         if self._closing:
@@ -271,7 +244,8 @@ class DesktopWindow(QMainWindow):
         suffix = Path(name).suffix.lower()
         filters = {'.pdf': 'PDF 文件 (*.pdf)', '.jypaper': '答题卡项目 (*.jypaper)'}
         default = (self.storage.exports if suffix == '.pdf' else self.storage.projects) if self.storage else QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
-        folder = self.prefs.value('pdf_directory' if suffix == '.pdf' else 'project_directory', str(default))
+        remembered = self.prefs.value('pdf_directory' if suffix == '.pdf' else 'project_directory')
+        folder = self.storage.document_folder(remembered, pdf=suffix == '.pdf') if self.storage else remembered or default
         path, _ = QFileDialog.getSaveFileName(self, '保存 PDF' if suffix == '.pdf' else '保存答题卡项目',
                                              str(Path(folder) / name), filters[suffix])
         if path and not path.lower().endswith(suffix):

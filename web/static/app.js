@@ -224,7 +224,7 @@ function recordHistory(label='修改答题卡',mergeKey=null) {
 }
 function markChanged(label='修改答题卡',mergeKey=null) { recordHistory(label,mergeKey); project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); drafts?.changed(project); scheduleRender(); }
 function draftCommandReady(){return !!drafts && !!draftStore && !nativeSaving && !draftPending && !desktopDownloads.size && !$('.shell')?.inert && !onboarding?.active && !document.querySelector('dialog[open]');}
-function editorState() {return {canSaveDraft:!!project && draftCommandReady(),canRecoverDraft:draftCommandReady(),dirty,busy:!project || !!$('.shell')?.inert || !!$('#exportPdf')?.disabled || desktopDownloads.size>0 || nativeSaving || draftPending || !!document.querySelector('dialog[open]'),
+function editorState() {return {canRecoverDraft:draftCommandReady(),dirty,busy:!project || !!$('.shell')?.inert || !!$('#exportPdf')?.disabled || desktopDownloads.size>0 || nativeSaving || draftPending || !!document.querySelector('dialog[open]'),
   canUndo:history.canUndo,canRedo:history.canRedo,undoLabel:history.undoLabel,redoLabel:history.redoLabel,tour:!!onboarding?.active};}
 function publishDesktopState() {
   if(!window.__PAPER_DESKTOP__ || nativeStateQueued)return;
@@ -281,10 +281,10 @@ async function openNativeProject() {
   finally{nativeSaving=false;publishDesktopState();}
 }
 function desktopCommand(command) {
-  if(command==='saveDraft' || command==='recoverDraft'){
-    if(!draftCommandReady() || (command==='saveDraft' && !project))return false;
+  if(command==='recoverDraft'){
+    if(!draftCommandReady())return false;
     document.activeElement?.blur();
-    if(command==='saveDraft')saveLocalDraft();else showRecovery();return true;
+    showRecovery();return true;
   }
   if(editorState().busy || onboarding?.active)return false;
   document.activeElement?.blur();

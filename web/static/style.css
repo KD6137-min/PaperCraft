@@ -288,3 +288,8 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 .fill-action-card .blank-card-score[hidden]{display:none}
 
 .desktop-editor #recoverDraft,.desktop-editor #retryDraft{display:none}
+
+/* Automatic drafts are quiet in the desktop app; failures and preview retry stay visible. */
+.desktop-editor #draftStatus:not([data-state="error"]){display:none}
+.desktop-editor .recovery-bar{background:transparent;box-shadow:none;padding:0}
+.desktop-editor #draftStatus[data-state="error"]{background:#fff5f3;border:1px solid #efc5be;border-radius:5px;padding:5px 8px}
