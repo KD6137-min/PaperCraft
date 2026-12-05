@@ -9,7 +9,7 @@ import base64
 import hashlib
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QImageReader, QPainter, QPen
 
 from app.layout.types import LayoutResult, PageLayout
 from app.model.template_spec import PaperSpec
@@ -35,6 +35,17 @@ def _stem_image(question) -> QImage | None:
     data = getattr(question, "stem_image_data", "")
     if not data:
         return None
+    original=getattr(question,'_stem_image_path',None)
+    if original:
+        key='local:'+data
+        image=_STEM_CACHE.get(key)
+        if image is None:
+            # Never retain every full-resolution photo in the renderer at once.
+            _STEM_CACHE.clear()
+            reader=QImageReader(original);reader.setAutoTransform(True);image=reader.read()
+            if image.isNull():raise ValueError('题图原图读取失败或内存不足，已取消导出')
+            _STEM_CACHE[key]=image
+        return image
     key = hashlib.sha256(data.encode("ascii", "ignore")).hexdigest()
     image = _STEM_CACHE.get(key)
     if image is None:

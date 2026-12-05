@@ -25,3 +25,6 @@ deploy/.env*
 # Teacher-created local projects and PDFs are not source files.
 /我的答题卡/
 /导出文件/
+
+# Generated manual image test fixtures
+/题图测试素材/
