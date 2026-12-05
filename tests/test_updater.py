@@ -161,3 +161,59 @@ def test_organized_layout_update_targets_base_and_keeps_documents(tmp_path, monk
     assert (layout.projects/'teacher.jypaper').read_bytes()==b'keep'
     assert not (cache/'validation').exists()
     assert (cache/'rollback.zip').exists() and not (cache/'ready.exe').exists()
+
+
+@pytest.mark.parametrize('manual', [False, True])
+def test_network_failure_is_silent_unless_manually_requested(tmp_path, monkeypatch, manual):
+    controller = updater.UpdateController(installed(tmp_path / 'app'), tmp_path / 'data')
+    messages = []
+    controller.message.connect(messages.append)
+    calls = []
+    def offline():
+        calls.append(True)
+        raise OSError('private network diagnostic')
+    monkeypatch.setattr(updater, 'fetch_manifest', offline)
+    controller._check(manual)
+    if manual:
+        assert messages == ['正在检查更新…', '暂时无法检查更新，请稍后重试；不影响编辑和保存。']
+    else:
+        assert messages == []
+    state = update_storage.read_state(controller.cache)
+    assert state['failures'] == 1 and state['next_check'] > time.time()
+    controller._check(False)
+    assert len(calls) == 1  # No repeated network requests during backoff.
+
+
+@pytest.mark.parametrize('manual', [False, True])
+def test_current_version_only_notifies_manual_checks(tmp_path, monkeypatch, manual):
+    controller = updater.UpdateController(installed(tmp_path / 'app'), tmp_path / 'data')
+    messages = []
+    controller.message.connect(messages.append)
+    monkeypatch.setattr(updater, 'fetch_manifest', lambda: b'fixture')
+    monkeypatch.setattr(updater, 'verify_manifest', lambda *a, **kw: {'version': updater.APP_VERSION})
+    controller._check(manual)
+    assert messages == (['正在检查更新…', '当前已是最新版本 ' + updater.APP_VERSION] if manual else [])
+    assert update_storage.read_state(controller.cache)['status'] == 'current'
+
+
+@pytest.mark.parametrize('fails', [False, True])
+def test_automatic_update_only_notifies_after_successful_download(tmp_path, monkeypatch, fails):
+    controller = updater.UpdateController(installed(tmp_path / 'app'), tmp_path / 'data')
+    messages = []
+    controller.message.connect(messages.append)
+    monkeypatch.setattr(updater, 'fetch_manifest', lambda: b'verified fixture')
+    monkeypatch.setattr(updater, 'verify_manifest', lambda *a, **kw: {'version': '1.2.0'})
+    def download(*args):
+        if fails:
+            raise OSError('connection interrupted')
+        (controller.cache / 'ready.exe').write_bytes(b'package')
+    monkeypatch.setattr(updater, 'download', download)
+    monkeypatch.setattr(updater.subprocess, 'Popen', lambda *a, **kw: pytest.fail('must not install while editing'))
+    controller._check(False)
+    if fails:
+        assert messages == []
+        assert update_storage.read_state(controller.cache).get('status') != 'ready'
+    else:
+        assert messages == ['新版 1.2.0 已下载；正常退出后安装，不影响当前编辑']
+        assert update_storage.read_state(controller.cache)['status'] == 'ready'
+        assert (controller.cache / 'ready.json').read_bytes() == b'verified fixture'

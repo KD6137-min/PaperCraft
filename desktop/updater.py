@@ -80,16 +80,18 @@ class UpdateController(QObject):
                     else:
                         self.message.emit('更新已就绪，将在正常退出后安装');return
                 if not manual and state.get('next_check',0)>now:return
-                self.message.emit('正在后台检查更新…')
+                if manual:self.message.emit('正在检查更新…')
                 raw=fetch_manifest()
                 data=verify_manifest(raw,PUBLIC_KEY,APP_VERSION,allow_current=True)
                 state.update(next_check=now+CHECK_INTERVAL,failures=0)
                 if data['version']==APP_VERSION:
                     for name in ('ready.exe','ready.json','download.part'): (self.cache/name).unlink(missing_ok=True)
-                    state['status']='current';write_state(self.cache,state);self.message.emit('当前已是最新版本 '+APP_VERSION);return
+                    state['status']='current';write_state(self.cache,state)
+                    if manual:self.message.emit('当前已是最新版本 '+APP_VERSION)
+                    return
                 if not manual and state.get('failed_version')==data['version']:
                     write_state(self.cache,state)
-                    self.message.emit('上次更新未成功，已保留原版；可手动检查后重试');return
+                    return  # An automatic check must not repeat a previous failure notice.
                 download(data,self.cache,self.cancel.is_set)
                 atomic_write(self.cache/'ready.json',raw)
                 state.update(status='ready',version=data['version'],updated=now,failed_version=None)
@@ -103,7 +105,7 @@ class UpdateController(QObject):
                     state.update(failures=failures,next_check=int(time.time())+min(CHECK_INTERVAL,1800*2**(failures-1)))
                     write_state(self.cache,state)
             except Exception:pass
-            if manual:self.message.emit('暂时无法更新，编辑不受影响：'+str(error))
+            if manual:self.message.emit('暂时无法检查更新，请稍后重试；不影响编辑和保存。')
     def stop(self):
         self.closing=True;self.cancel.set()
     def join(self):

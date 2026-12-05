@@ -29,7 +29,7 @@ from desktop.editor_commands import EditorCommands
 from desktop.tour_overlay import MenuTourOverlay
 from desktop.quick_actions import LeftQuickActions
 
-TITLE = '答题卡生成器 · 离线版'
+TITLE = '答题卡生成器'
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -89,7 +89,7 @@ class DesktopWindow(QMainWindow):
         self._closing = False
         self._shutdown_done = threading.Event()
         self._downloads = set()
-        self.setWindowTitle(f'{TITLE} · {APP_VERSION}')
+        self.setWindowTitle(TITLE)
         self.setWindowIcon(QIcon(str(ROOT / 'app/resources/app_icon.ico')))
         self.resize(1440, 950)
         self.setMinimumSize(1000, 650)
@@ -130,8 +130,8 @@ class DesktopWindow(QMainWindow):
         self.onboarding_action.triggered.connect(self.show_onboarding)
         help_menu.addAction(self.onboarding_action)
         help_menu.addSeparator()
-        about=QAction('关于 · '+APP_VERSION,self)
-        about.triggered.connect(lambda:QMessageBox.information(self,TITLE,'答题卡生成器 '+APP_VERSION+'\n'+('安装版：更新在后台下载，正常退出后安装。' if updater else '便携/开发版：请通过安装包迁移到安装版。')+'\n草稿保存在本机，请继续手动保存项目备份。'))
+        about=QAction('关于',self)
+        about.triggered.connect(lambda:QMessageBox.information(self,TITLE,'答题卡生成器 '+APP_VERSION+'\n'+('无需联网即可编辑；联网时后台检查更新，断网不打扰。新版下载完成后，在正常退出时安装。' if updater else '便携/开发版：请通过安装包迁移到安装版。')+'\n草稿保存在本机，请继续手动保存项目备份。'))
         help_menu.addAction(about)
         check=QAction('检查更新',self)
         check.triggered.connect(lambda:updater.check(manual=True) if updater else QMessageBox.information(self,TITLE,'当前为便携或开发版，不自动替换此文件夹。使用安装版后可覆盖升级，项目文件无需搬入安装目录。'))
@@ -201,7 +201,7 @@ class DesktopWindow(QMainWindow):
             self.editor_actions[key].setToolTip(text + ('（Ctrl+Z）' if key == 'undo' else '（Ctrl+Y）'))
         self.editor_actions['pdf'].setToolTip('导出 PDF，用于查看和打印')
         name = self.editor_commands.current_path.name if self.editor_commands.current_path else '未命名答题卡'
-        self.setWindowTitle(name + (' *' if state.get('dirty') else '') + ' — ' + TITLE + ' · ' + APP_VERSION)
+        self.setWindowTitle(name + (' *' if state.get('dirty') else '') + ' — ' + TITLE)
 
 
     def choose_open_path(self):
@@ -229,7 +229,7 @@ class DesktopWindow(QMainWindow):
     def on_loaded(self, ok):
         if self._closing:
             return
-        self.statusBar().showMessage('离线运行 · 项目和题图仅在本机处理' if ok else '页面加载失败，请关闭后重新启动应用。')
+        self.statusBar().showMessage('项目和题图仅在本机处理' if ok else '页面加载失败，请关闭后重新启动应用。')
         if ok and self.updater:
             from desktop.update_storage import read_state
             if read_state(self.updater.cache).get('status')=='failed':
