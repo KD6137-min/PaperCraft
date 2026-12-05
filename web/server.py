@@ -272,8 +272,19 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status: int, data: dict) -> None:
         self._send(status, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
+    def do_HEAD(self) -> None:
+        if urlsplit(self.path).path == "/downloads/answer-card-windows.exe":
+            from web.downloads import send_installer
+            send_installer(self, head=True)
+        else:
+            self.send_error(404)
+
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
+        if path == "/downloads/answer-card-windows.exe":
+            from web.downloads import send_installer
+            send_installer(self)
+            return
         if path == "/health":
             self._json(200, {"status": "ok"})
             return
@@ -341,8 +352,11 @@ class Handler(BaseHTTPRequestHandler):
             self.server.render_slots.release()
 
 
-def create_server(host: str, port: int, workers: int = 2, *, handler_class=Handler) -> ThreadingHTTPServer:
+def create_server(host: str, port: int, workers: int = 2, *, handler_class=Handler, app_installer=None) -> ThreadingHTTPServer:
+    from web.downloads import installer_path
+    package = installer_path(app_installer)
     server = ThreadingHTTPServer((host, port), handler_class)
+    server.app_installer = package
     server.renderer = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"), initializer=init_renderer)
     server.render_slots = BoundedSemaphore(workers * 2)
     return server
@@ -353,8 +367,9 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=2)
+    parser.add_argument("--app-installer", type=Path, help="本地下载按钮使用的 Windows 安装包；云端可由静态网关提供同路径文件")
     args = parser.parse_args()
-    server = create_server(args.host, args.port, args.workers)
+    server = create_server(args.host, args.port, args.workers, app_installer=args.app_installer)
     print(f"JYPaper web: http://{args.host}:{args.port}", flush=True)
     try:
         server.serve_forever()

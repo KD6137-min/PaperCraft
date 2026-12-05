@@ -1,0 +1,34 @@
+/* Browser chrome mirrors native menus without pretending to own local folders. */
+:root{--web-toolbar-height:54px}
+html:not(.desktop-editor) .shell{height:calc(100vh - var(--web-toolbar-height));height:calc(100dvh - var(--web-toolbar-height))}
+.web-toolbar{display:flex;align-items:center;gap:16px;height:54px;padding:6px 14px;background:#f8faf9;border-bottom:1px solid #dfe7e2;position:relative;z-index:45;flex:none}
+.web-toolbar[hidden],.desktop-editor .web-toolbar{display:none}
+.web-toolbar .brand{margin:0;gap:9px;flex:none}
+.web-toolbar .brand img{width:27px;height:27px}
+.web-toolbar .brand strong{font-size:15px;letter-spacing:0;font-weight:600}
+.web-toolbar .app-download{font-size:12px;height:30px;margin-left:3px}
+.web-menus{display:flex;align-items:center;gap:3px;height:100%}
+.web-menu{position:relative}
+.web-menu-trigger{font-size:15px;font-weight:500;background:transparent;color:#34433d;border-radius:6px;height:36px;padding:0 14px;white-space:nowrap}
+.web-menu-trigger:hover,.web-menu-trigger[aria-expanded="true"]{background:#e7efea}
+.web-menu-items{position:absolute;left:0;top:calc(100% + 5px);min-width:226px;padding:6px;background:white;border:1px solid #dfe7e2;border-radius:8px;box-shadow:0 8px 28px #18302620;z-index:60}
+.web-menu-items[hidden]{display:none}
+.web-menu-items button{display:flex;align-items:center;justify-content:space-between;width:100%;gap:26px;padding:9px 10px;border-radius:5px;background:transparent;color:#34433d;text-align:left;font-size:14px;white-space:nowrap}
+.web-menu-items button span{font-size:12px;color:#7c8a82}
+.web-menu-items button:hover:not(:disabled),.web-menu-items button:focus-visible{background:#e7efea}
+.web-menu-items button:disabled{color:#a6b1aa;cursor:default}
+.web-menu-items hr{border:0;border-top:1px solid #e7ece9;margin:5px 6px}
+.web-quick-actions{display:flex;align-items:center;gap:4px;border-left:1px solid #dfe7e2;padding-left:12px}
+.web-quick-actions button{width:34px;height:34px;padding:5px;border-radius:6px;background:transparent;display:grid;place-items:center}
+.web-quick-actions button:hover:not(:disabled){background:#e7efea}
+.web-quick-actions button:disabled{opacity:.42;cursor:default}
+.web-quick-actions svg{width:24px;height:24px}
+.web-about{max-width:470px;color:#34433d;border:1px solid #dfe7e2;border-radius:12px;padding:26px;line-height:1.7}
+.web-about::backdrop{background:#152b3566}.web-about h2{font-size:20px}.web-about form{text-align:right}.web-about button{padding:8px 22px;border-radius:6px;background:#287d65;color:white}
+html:not(.desktop-editor) #recoverDraft,html:not(.desktop-editor) #retryDraft{display:none}
+html:not(.desktop-editor) #draftStatus:not([data-state="error"]){display:none}
+html:not(.desktop-editor) .recovery-bar{background:transparent;box-shadow:none;padding:0}
+html:not(.desktop-editor) #draftStatus[data-state="error"]{background:#fff5f3;border:1px solid #efc5be;border-radius:5px;padding:5px 8px}
+html:not(.desktop-editor) .recovery-bar:has(#draftStatus[data-state="error"]) #retryDraft{display:block}
+@media(max-width:760px){.web-toolbar{gap:6px;padding:6px 9px}.web-toolbar .brand-name{display:none}.web-menu-trigger{padding:0 10px}.web-toolbar .brand{gap:4px}.web-quick-actions{padding-left:6px;gap:1px}}
+@media(max-width:500px){.web-toolbar .brand img{display:none}.web-menu-trigger{padding:0 7px}.web-quick-actions button{width:30px}.web-toolbar .app-download{font-size:11px;padding:4px}}

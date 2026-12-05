@@ -1,6 +1,7 @@
 "use strict";
 import {ProjectHistory} from "./history.js";
 import {DesktopTour} from "./onboarding.js";
+import {BrowserToolbar, browserTourBridge} from "./browser-toolbar.js";
 import {watchWebUpdates} from "./updates.js";
 import {DraftWriter, browserStore, nativeStore} from "./drafts.js";
 import {apiUrl} from "./api-path.js";
@@ -16,6 +17,10 @@ const minHeights = MIN_QUESTION_HEIGHTS;
 let project = null;
 const history = new ProjectHistory();
 let nativeSaving = false;
+let exportingPdf = false;
+let webToolbar = null;
+let initializingProject = true;
+let webDocumentName = '未命名答题卡';
 let nativeStateQueued = false;
 let nativeStateSignature = '';
 let inputSession = 0;
@@ -50,8 +55,9 @@ let cancelZoomDrag = null;
 let suppressZoomClickUntil = 0;
 let tourSelection=null;
 let tourDemo=null;
-const onboarding = window.__PAPER_DESKTOP__ ? new DesktopTour({
-  ready:()=>!!project && renderedRevision===project.revision && !nativeSaving && !draftPending && !$(".shell").inert && !$("#exportPdf").disabled && !desktopDownloads.size && !!$(".paper-page") && !document.querySelector('dialog[open]'),
+const onboarding = new DesktopTour({
+  bridge:window.__PAPER_DESKTOP__?window.__paperOnboardingBridge:Promise.resolve(browserTourBridge()),
+  ready:()=>!!project && renderedRevision===project.revision && !nativeSaving && !draftPending && !$(".shell").inert && !exportingPdf && !desktopDownloads.size && !!$(".paper-page") && !document.querySelector('dialog[open]'),
   notify, changed:publishDesktopState,
   beforeStart:()=>{cancelDrag?.();tourSelection={selectedId,selectedBlankId,selectionVisible,menu:menuState,insertSide:$(".position-switch").dataset.position,insertKind:$("#newQuestionKind").value};closeActionCard();$("#autoLayoutConfirm").hidden=true;},
   prepareStep:prepareTourStep, activateStep:activateTourStep,
@@ -63,7 +69,7 @@ const onboarding = window.__PAPER_DESKTOP__ ? new DesktopTour({
       $("#newQuestionKind").value=tourSelection.insertKind;$("#addQuestion").disabled=!tourSelection.insertKind;
       ({selectedId,selectedBlankId,selectionVisible}=tourSelection);renderQuestionList();drawSelection();if(tourSelection.menu)showActionCard(tourSelection.menu.id,tourSelection.menu.point);tourSelection=null;}
   },
-}) : null;
+});
 
 function zoomDockBounds() {
   const workspace=$(".workspace"), canvas=$("#canvasScroll");
@@ -223,14 +229,15 @@ function recordHistory(label='修改答题卡',mergeKey=null) {
   history.push(project,label,mergeKey);dirty=history.dirty;publishDesktopState();
 }
 function markChanged(label='修改答题卡',mergeKey=null) { recordHistory(label,mergeKey); project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); drafts?.changed(project); scheduleRender(); }
-function draftCommandReady(){return !!drafts && !!draftStore && !nativeSaving && !draftPending && !desktopDownloads.size && !$('.shell')?.inert && !onboarding?.active && !document.querySelector('dialog[open]');}
-function editorState() {return {canRecoverDraft:draftCommandReady(),dirty,busy:!project || !!$('.shell')?.inert || !!$('#exportPdf')?.disabled || desktopDownloads.size>0 || nativeSaving || draftPending || !!document.querySelector('dialog[open]'),
+function draftCommandReady(){return !!drafts && !!draftStore && !nativeSaving && !draftPending && !desktopDownloads.size && (!$('.shell')?.inert || (!window.__PAPER_DESKTOP__ && !project && !initializingProject)) && !onboarding?.active && !document.querySelector('dialog[open]');}
+function editorState() {return {canRecoverDraft:draftCommandReady(),dirty,busy:!project || !!$('.shell')?.inert || exportingPdf || desktopDownloads.size>0 || nativeSaving || draftPending || !!document.querySelector('dialog[open]'),
   canUndo:history.canUndo,canRedo:history.canRedo,undoLabel:history.undoLabel,redoLabel:history.redoLabel,tour:!!onboarding?.active};}
 function publishDesktopState() {
-  if(!window.__PAPER_DESKTOP__ || nativeStateQueued)return;
+  if(nativeStateQueued)return;
   nativeStateQueued=true;
   queueMicrotask(async()=>{
     nativeStateQueued=false;
+    if(!window.__PAPER_DESKTOP__){webToolbar?.sync(editorState());document.title=webDocumentName+(dirty?' *':'')+' — 答题卡生成器';return;}
     const signature=JSON.stringify(editorState());
     if(signature===nativeStateSignature)return;
     try {const bridge=await window.__paperDesktopBridge;if(bridge){bridge.updateState(signature);nativeStateSignature=signature;}}
@@ -258,7 +265,7 @@ async function saveProjectFile(saveAs=false) {
   if(editorState().busy || onboarding?.active)return;
   document.activeElement?.blur();history.breakGroup();
   const content=JSON.stringify(project,null,2)+'\n',snapshot=history.capture(project),epoch=projectEpoch;
-  if(!window.__PAPER_DESKTOP__){download(new Blob([content],{type:'application/json'}),fileName('.jypaper'),true);history.markSaved(snapshot);dirty=history.dirty;notify('项目文件已下载。');return;}
+  if(!window.__PAPER_DESKTOP__){try{const name=fileName('.jypaper');download(new Blob([content],{type:'application/json'}),name,true);history.markSaved(snapshot);dirty=history.dirty;webDocumentName=name;notify('项目已交给浏览器下载，请确认文件已保存。');}finally{history.releaseSnapshot(snapshot);publishDesktopState();}return;}
   nativeSaving=true;publishDesktopState();
   try {
     const result=await desktopCall('saveProject',content,saveAs);
@@ -290,7 +297,7 @@ function desktopCommand(command) {
   document.activeElement?.blur();
   if(command==='undo' || command==='redo')return restoreHistory(command);
   if(command==='save' || command==='saveAs'){saveProjectFile(command==='saveAs');return true;}
-  if(command==='open'){openNativeProject();return true;}
+  if(command==='open'){if(window.__PAPER_DESKTOP__)openNativeProject();else $('#projectFile').click();return true;}
   if(command==='new'){$('#newProject').click();return true;}
   if(command==='pdf'){exportPdf();return true;}
   return false;
@@ -1040,7 +1047,7 @@ async function replaceProject(data) {
     const response = await api("/api/render", data);
     const result = await response.json();
     await drafts?.newDocument();
-    projectEpoch++;
+    projectEpoch++;webDocumentName='未命名答题卡';
     selectedId = null; selectionVisible = false; pendingRevealId = null; revealLastPage=false; dirty = false;
     acceptResult(result,{reset:true}); fillFields();
     if(window.__PAPER_DESKTOP__)await desktopCall('newDocument');
@@ -1178,7 +1185,7 @@ function performAction(action) {
 }
 
 async function exportPdf(allowWarnings = false, snapshot = structuredClone(project)) {
-  $("#exportPdf").disabled = true;publishDesktopState();
+  exportingPdf=true;$("#exportPdf").disabled = true;publishDesktopState();
   setStatus("正在生成 PDF…");
   const name = fileName(".pdf");
   try { const response = await api("/api/pdf",snapshot,{"X-Allow-Warnings":allowWarnings ? "1" : "0"}); const blob = await response.blob(); download(blob,name); if(!window.__PAPER_DESKTOP__)notify("PDF 已下载。"); }
@@ -1187,10 +1194,22 @@ async function exportPdf(allowWarnings = false, snapshot = structuredClone(proje
     if(error.status===409 && !allowWarnings && (!visibleIssues.length || confirm(`${visibleIssues.map(i=>i.message).join("\n")}\n\n继续导出 PDF？`))) return await exportPdf(true,snapshot);
     notify([error.message,...visibleIssues.map(i=>i.message)].join("；"));
   }
-  finally { $("#exportPdf").disabled = false; publishDesktopState();scheduleRender(0); }
+  finally { exportingPdf=false;$("#exportPdf").disabled = false; publishDesktopState();scheduleRender(0); }
+}
+
+async function browserCommand(command){
+  if(command==='tour'){if(!onboarding.start())notify('请等待预览加载后再打开新手引导。');return;}
+  if(command==='about'){
+    $('#webAboutVersion').textContent='网页版';$('#webAboutDialog').showModal();publishDesktopState();
+    try{const response=await fetch(apiUrl('/version.json'));if(response.ok){const info=await response.json();$('#webAboutVersion').textContent='版本 '+info.version;}}catch{}
+    return;
+  }
+  if(!desktopCommand(command))notify('请等待当前操作完成后重试。');
 }
 
 function bindEvents() {
+  if(!window.__PAPER_DESKTOP__){webToolbar=new BrowserToolbar($('#webToolbar'),browserCommand);$('#webAboutDialog').addEventListener('close',publishDesktopState);}
+
   // Desktop mode is already installed and blocks external navigation.
   $("#downloadApp").hidden = !!window.__PAPER_DESKTOP__;
   bindSidebarResize();
@@ -1340,7 +1359,7 @@ function bindEvents() {
     const file=event.target.files[0]; event.target.value="";
     if(!file || (dirty && !confirm("当前项目尚未下载保存，确定打开其他项目？"))) return;
     if(file.size>16*1024*1024) return notify("项目文件不能超过 16 MB。");
-    try { await replaceProject(JSON.parse((await file.text()).replace(/^\uFEFF/,""))); notify("项目已打开。"); }
+    try { await replaceProject(JSON.parse((await file.text()).replace(/^\uFEFF/,""))); webDocumentName=file.name;publishDesktopState();notify("项目已打开。"); }
     catch(error) { notify(`打开失败：${error.message}`); }
   });
   $("#newProject").addEventListener("click",async () => {
@@ -1472,7 +1491,7 @@ async function init() {
     draftStore=window.__PAPER_DESKTOP__?nativeStore():browserStore();
     drafts=new DraftWriter(draftStore,draftStatus);
     const records=await draftStore.list();
-    if(records.length) {$("#draftStatus").textContent=`发现 ${records.length} 份本机草稿，${window.__PAPER_DESKTOP__?"可从文件菜单恢复":"可点击恢复"}`;}
+    if(records.length) {$("#draftStatus").textContent=`发现 ${records.length} 份本机草稿，可从文件菜单恢复`;}
   } catch(error) {draftStatus("error",error);}
   try {
     let refreshId=null;
@@ -1486,7 +1505,7 @@ async function init() {
     }
   }
   catch(error) {setStatus("无法连接排版服务，可尝试恢复本机草稿");notify(error.message);}
-  publishDesktopState();
+  initializingProject=false;publishDesktopState();
   // This bar is outside the inert editor, so recovery remains usable after network failure.
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")drafts?.flush().catch(()=>{});});
   window.addEventListener("online",()=>{if(project)render();});

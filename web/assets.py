@@ -6,7 +6,7 @@ from app import APP_VERSION
 
 ASSET_ROOT = Path(__file__).resolve().parent / 'static'
 ASSET_NAMES = ('app.js', 'api-path.js', 'drafts.js', 'updates.js', 'editor-core.js',
-               'tiled-editor.js', 'fill-editor.js', 'history.js', 'onboarding.js', 'onboarding.css', 'style.css', 'favicon.svg')
+               'tiled-editor.js', 'fill-editor.js', 'history.js', 'browser-toolbar.js', 'toolbar.css', 'onboarding.js', 'onboarding.css', 'style.css', 'favicon.svg')
 API_PROTOCOL = 1
 
 
