@@ -1,4 +1,5 @@
 "use strict";
+import {DesktopTour} from "./onboarding.js";
 import {watchWebUpdates} from "./updates.js";
 import {DraftWriter, browserStore, nativeStore} from "./drafts.js";
 import {apiUrl} from "./api-path.js";
@@ -39,6 +40,10 @@ let preferredSidebarWidth = DEFAULT_SIDEBAR_WIDTH;
 let zoomDock = {edge:"right", ratio:0};
 let cancelZoomDrag = null;
 let suppressZoomClickUntil = 0;
+const onboarding = window.__PAPER_DESKTOP__ ? new DesktopTour({
+  ready:()=>!!project && !$(".shell").inert && !$("#exportPdf").disabled && !desktopDownloads.size && !!$(".paper-page") && !document.querySelector('dialog[open]'),
+  notify, beforeStart:()=>{cancelDrag?.();closeActionCard();$("#autoLayoutConfirm").hidden=true;},
+}) : null;
 
 function zoomDockBounds() {
   const workspace=$(".workspace"), canvas=$("#canvasScroll");
@@ -882,7 +887,7 @@ async function replaceProject(data) {
     selectedId = null; selectionVisible = false; pendingRevealId = null; revealLastPage=false; dirty = false;
     acceptResult(result); fillFields();
     $("#canvasScroll").scrollTo(0,0);
-  } finally { setBusy(false); }
+  } finally { setBusy(false); onboarding?.considerAutoStart(); }
 }
 
 function currentBlock() {
@@ -1303,6 +1308,7 @@ init();
 // Desktop save status is acknowledged only after the native download completes.
 // Cancelling a Save dialog must never clear the unsaved-changes guard.
 if(window.__PAPER_DESKTOP__)window.paperDesktop=Object.freeze({
+  startOnboarding:()=>onboarding?.start() || false,
   flushDraft:()=>{clearTimeout(renderTimer);renderSerial++;return drafts ? drafts.flush() : Promise.reject(new Error("草稿服务不可用"));},
   state:()=>({dirty,busy:!!document.querySelector('.shell')?.inert || !!document.querySelector('#exportPdf')?.disabled || desktopDownloads.size>0}),
   downloadFinished:(url,success)=>{

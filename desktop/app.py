@@ -24,6 +24,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from app.i18n import install_translations
 from app.render.fonts import ui_families
 from desktop.service import LocalService
+from desktop.onboarding import install_onboarding
 
 TITLE = '答题卡生成器 · 离线版'
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,7 +113,8 @@ class DesktopWindow(QMainWindow):
         script.setInjectionPoint(QWebEngineScript.DocumentCreation)
         script.setWorldId(QWebEngineScript.MainWorld)
         script.setRunsOnSubFrames(False)
-        script.setSourceCode("Object.defineProperty(window,'__PAPER_DESKTOP__',{value:true});")
+        self.onboarding_channel, self.onboarding_preferences, onboarding_script = install_onboarding(self.page, self.prefs)
+        script.setSourceCode("Object.defineProperty(window,'__PAPER_DESKTOP__',{value:true});\n" + onboarding_script)
         self.page.scripts().insert(script)
         self.profile.downloadRequested.connect(self.on_download)
         self.view.loadFinished.connect(self.on_loaded)
@@ -132,6 +134,10 @@ class DesktopWindow(QMainWindow):
             clean.triggered.connect(self.clean_cache)
             files.addAction(clean)
         help_menu=self.menuBar().addMenu('帮助')
+        self.onboarding_action = QAction('新手引导', self)
+        self.onboarding_action.triggered.connect(self.show_onboarding)
+        help_menu.addAction(self.onboarding_action)
+        help_menu.addSeparator()
         about=QAction('关于 · '+APP_VERSION,self)
         about.triggered.connect(lambda:QMessageBox.information(self,TITLE,'答题卡生成器 '+APP_VERSION+'\n'+('安装版：更新在后台下载，正常退出后安装。' if updater else '便携/开发版：请通过安装包迁移到安装版。')+'\n草稿保存在本机，请继续手动保存项目备份。'))
         help_menu.addAction(about)
@@ -142,6 +148,14 @@ class DesktopWindow(QMainWindow):
             updater.message.connect(lambda text:self.statusBar().showMessage(text))
             QTimer.singleShot(15000,updater.check)
         self.view.load(QUrl(service.origin + '/'))
+
+    def show_onboarding(self):
+        if self._closing:
+            return
+        def checked(started):
+            if not started and not self._closing:
+                self.statusBar().showMessage('请先完成当前操作，等待预览加载后再打开新手引导。', 6000)
+        self.page.runJavaScript('Boolean(window.paperDesktop?.startOnboarding?.())', 0, checked)
 
     def clean_cache(self):
         from desktop.storage_layout import TempSession

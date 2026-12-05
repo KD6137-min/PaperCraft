@@ -50,6 +50,39 @@ def install_smoke_test(app, window, output: Path):
             assert window.profile.httpCacheType() == type(window.profile).NoCache
             assert any(action.text() == '文件与存储' for action in window.menuBar().actions())
             report['checks'].append('organized-storage-and-no-disk-browser-cache')
+            wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'first-use tour')
+            assert not js('window.paperDesktop.state().dirty')
+            window.grab().save(str(output/'onboarding-first.png'))
+            for step in range(8):
+                assert js("document.querySelector('#onboarding').dataset.step")==str(step)
+                assert js("document.querySelector('#onboarding').contains(document.activeElement)")
+                if step==3:
+                    js("document.querySelector('#tourBack').click()")
+                    assert js("document.querySelector('#onboarding').dataset.step")=='2'
+                    js("document.querySelector('#tourNext').click()")
+                    window.resize(1050,720);QTest.qWait(100)
+                    assert js("(()=>{const r=document.querySelector('.tour-card').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()")
+                    window.grab().save(str(output/'onboarding-subjective.png'))
+                js("document.querySelector('#tourNext').click()")
+            wait_for(lambda:window.onboarding_preferences.hasSeen(),'tour persisted')
+            assert not js("!!document.querySelector('#onboarding')")
+            assert not js('window.paperDesktop.state().dirty')
+            window.onboarding_action.trigger()
+            wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'help restarts tour')
+            js("document.querySelector('#tourSkip').click()")
+            reloaded=[]
+            on_reload=lambda ok:reloaded.append(ok)
+            window.view.loadFinished.connect(on_reload)
+            window.view.reload()
+            wait_for(lambda:bool(reloaded),'new document load',90)
+            window.view.loadFinished.disconnect(on_reload)
+            assert reloaded[-1]
+            wait_for(ready,'reload after tour',90)
+            QTest.qWait(300)
+            assert not js("!!document.querySelector('#onboarding[open]')")
+            assert window.onboarding_preferences.hasSeen()
+            window.resize(1440,950)
+            report['checks'].append('first-use-tour-steps-resize-help-and-persistence')
             edited('离线验收课程')
             assert js('window.paperDesktop.state().dirty')
             confirms=[]

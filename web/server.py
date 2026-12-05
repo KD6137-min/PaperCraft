@@ -296,6 +296,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"project": WebProject.default().to_dict()})
             return
         names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/drafts.js": "drafts.js", "/updates.js": "updates.js", "/api-path.js": "api-path.js", "/editor-core.js": "editor-core.js", "/tiled-editor.js": "tiled-editor.js", "/fill-editor.js": "fill-editor.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
+        names.update({"/" + name: name for name in ASSET_NAMES})
         name = names.get(path)
         if name is None:
             self.send_error(404)
