@@ -59,3 +59,13 @@ def test_oversized_and_nonobject_projects_are_rejected(qapp,tmp_path):
     assert not bridge.saveProject('[]',False)['success']
     assert not bridge.saveProject('{"data":"'+'x'*16777216+'"}',False)['success']
     assert not Path(window.path).exists()
+
+
+def test_draft_command_availability_is_bridged_without_filesystem_paths(qapp,tmp_path):
+    bridge=EditorCommands(Window(tmp_path))
+    bridge.updateState(json.dumps({'busy':True,'canSaveDraft':False,'canRecoverDraft':True,'path':'C:/ignore'}))
+    assert bridge.state['busy'] and bridge.state['canRecoverDraft']
+    assert not bridge.state['canSaveDraft']
+    assert 'path' not in bridge.state
+    bridge.updateState('{}')
+    assert not bridge.state['canRecoverDraft']

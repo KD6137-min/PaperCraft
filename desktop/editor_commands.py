@@ -42,7 +42,7 @@ class EditorCommands(QObject):
             return
         try:
             value = json.loads(payload)
-            self.state = {key: bool(value.get(key)) for key in ('dirty','busy','canUndo','canRedo','tour')}
+            self.state = {key: bool(value.get(key)) for key in ('dirty','busy','canUndo','canRedo','tour','canSaveDraft','canRecoverDraft')}
             self.state.update({key: str(value.get(key, ''))[:80] for key in ('undoLabel','redoLabel')})
         except (ValueError, TypeError, AttributeError):
             return

@@ -1,11 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TOUR_STEPS, clippedRect, cardPosition, nativeCall, leaderGeometry, needsTargetAction} from '../web/static/onboarding.js';
-test('tour has only six specialist steps, with no routine file-menu walkthrough',()=>{
-  assert.equal(TOUR_STEPS.length,6);
-  assert.deepEqual(TOUR_STEPS.map(s=>s.id),['insert','pick-question','question-menu','resize','fill','layout']);
-  assert.ok(TOUR_STEPS.some(s=>s.text.includes('前 / 后')));
+import {TOUR_STEPS, clippedRect, cardPosition, nativeCall, leaderGeometry, needsTargetAction, stepProgress} from '../web/static/onboarding.js';
+test('tour welcomes first, includes objective questions and four focused insertion substeps',()=>{
+  assert.equal(TOUR_STEPS[0].welcome,true);
+  assert.equal(stepProgress(TOUR_STEPS[0]),'');
+  assert.equal(TOUR_STEPS[1].target,'#objectivePanel');
+  const insert=TOUR_STEPS.filter(s=>s.group===2);
+  assert.deepEqual(insert.map(s=>s.id),['insert-position','insert-side','insert-kind','insert-add']);
+  assert.deepEqual(insert.map(s=>s.substep),[1,2,3,4]);
+  assert.ok(insert.every(s=>s.interactive && s.advanceOnAction && stepProgress(s)==='2 / 7'));
+  assert.equal(insert[1].control,'position');assert.equal(insert[2].control,'select');
   assert.equal(TOUR_STEPS.some(s=>s.native || s.export),false);
+  assert.equal(stepProgress(TOUR_STEPS.at(-1)),'7 / 7');
 });
 test('spotlight clips offscreen targets',()=>{
   assert.equal(clippedRect({left:-300,top:0,right:-20,bottom:100},1000,700),null);

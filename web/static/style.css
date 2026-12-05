@@ -283,3 +283,8 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 
 /* Native file menu and quick actions replace only the desktop sidebar header. */
 .desktop-editor .sidebar-header{display:none}
+
+.fill-action-card .blank-card-score{grid-area:2 / 1}
+.fill-action-card .blank-card-score[hidden]{display:none}
+
+.desktop-editor #recoverDraft,.desktop-editor #retryDraft{display:none}

@@ -175,6 +175,12 @@ class DesktopWindow(QMainWindow):
             menu.addAction(action)
             self.editor_actions[key] = action
         files.addSeparator()
+        for key, label in (('saveDraft', '保存本机草稿'), ('recoverDraft', '恢复本机草稿…')):
+            action = QAction(label, self)
+            action.triggered.connect(lambda _=False, command=key: self.editor_command(command))
+            files.addAction(action)
+            self.editor_actions[key] = action
+        files.addSeparator()
         self.quick_toolbar = LeftQuickActions(self.menuBar(), self.editor_actions)
         self.quick_buttons = self.quick_toolbar.buttons
         return files
@@ -188,6 +194,9 @@ class DesktopWindow(QMainWindow):
     def refresh_editor_actions(self, state):
         blocked = bool(state.get('busy') or state.get('tour'))
         for key, action in self.editor_actions.items():
+            if key in ('saveDraft', 'recoverDraft'):
+                action.setEnabled(bool(state.get('canSaveDraft' if key == 'saveDraft' else 'canRecoverDraft')) and not state.get('tour'))
+                continue
             action.setEnabled(not blocked and (state.get('canUndo', False) if key == 'undo' else state.get('canRedo', False) if key == 'redo' else True))
         for key, label in (('undo', '撤销'), ('redo', '重做')):
             detail = state.get(key + 'Label')
@@ -223,7 +232,7 @@ class DesktopWindow(QMainWindow):
     def manage_drafts(self):
         dialog = QDialog(self); dialog.setWindowTitle('管理恢复草稿'); dialog.resize(620, 400)
         layout = QVBoxLayout(dialog)
-        layout.addWidget(QLabel('恢复请使用编辑页面中的“恢复草稿”。删除不会影响已保存的 .jypaper。\n正在使用的草稿受保护；未保存内容的最后一份草稿请勿删除。'))
+        layout.addWidget(QLabel('恢复请使用“文件 → 恢复本机草稿”。删除不会影响已保存的 .jypaper。\n正在使用的草稿受保护；未保存内容的最后一份草稿请勿删除。'))
         items = QListWidget(dialog); layout.addWidget(items)
         def reload():
             items.clear()
