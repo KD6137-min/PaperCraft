@@ -9,6 +9,11 @@ from PIL import Image, ImageDraw
 
 WIDTH, HEIGHT = 820, 500
 APP_NAME = "答题卡生成器.app"
+ICON_SIZE = 128
+LABEL_HEIGHT = 28
+# Finder adds a filename below each icon. Centre the entire icon+label block,
+# not just the icon itself, in the disk image's visible content.
+ICON_Y = (HEIGHT - LABEL_HEIGHT) // 2
 
 
 def render_background(path: Path, *, scale: int = 1) -> None:
@@ -34,7 +39,7 @@ def render_background(path: Path, *, scale: int = 1) -> None:
             pixels[x, y] = blend(left, middle, tx * 2) if tx < 0.5 else blend(middle, right, (tx - 0.5) * 2)
     draw = ImageDraw.Draw(image)
     for x in (367, 415):
-        points = ((x, 248), (x + 27, 280), (x, 312))
+        points = ((x, ICON_Y - 32), (x + 27, ICON_Y), (x, ICON_Y + 32))
         for offset, colour, width in ((3, "#B5D4EB", 15), (0, "#FFFFFF", 8)):
             scaled = tuple((round(px * s), round((py + offset) * s)) for px, py in points)
             draw.line(scaled, fill=colour, width=width * s, joint="curve")
@@ -66,9 +71,9 @@ def build_dmg(app: Path, output: Path) -> None:
                 "background": str(background),
                 "window_rect": ((120, 120), (WIDTH, HEIGHT)),
                 "default_view": "icon-view",
-                "icon_size": 128,
+                "icon_size": ICON_SIZE,
                 "text_size": 14,
-                "icon_locations": {APP_NAME: (225, 280), "Applications": (595, 280)},
+                "icon_locations": {APP_NAME: (225, ICON_Y), "Applications": (595, ICON_Y)},
                 "show_toolbar": False,
                 "show_status_bar": False,
                 "show_sidebar": False,
