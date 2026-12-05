@@ -369,6 +369,11 @@ def _draw_section_headers(painter: QPainter, page: PageLayout) -> None:
                   align="right", max_width_mm=r.w * 0.35)
 
 
+def _objective_option_label(kind: str, value: str) -> str:
+    # Presentation only: keep stored values, option indices and recognition geometry unchanged.
+    return {"对": "√", "错": "×"}.get(value, value) if kind == "judge" else value
+
+
 def _draw_objective(painter: QPainter, page: PageLayout, spec: PaperSpec) -> None:
     for row in page.objective_rows:
         x0 = row.rect.x
@@ -387,7 +392,7 @@ def _draw_objective(painter: QPainter, page: PageLayout, spec: PaperSpec) -> Non
             cx, cy = bubble.center
             _brackets(painter, cx, cy, spec.objective_bubble_w_mm, spec.objective_bubble_h_mm,
                       GRAY, 0.17)
-            _text(painter, cx, cy, bubble.value, 7.2, align="center", color=DARK,
+            _text(painter, cx, cy, _objective_option_label(q.kind, bubble.value), 7.2, align="center", color=DARK,
                   template=True)
     for row in page.objective_rows:
         for m in page.markers:

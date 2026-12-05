@@ -18,12 +18,13 @@ os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", '--disable-gpu --no-proxy-se
 from PySide6.QtCore import QPoint, Qt, QUrl
 from PySide6.QtGui import QImage, QPainter, QColor
 from PySide6.QtTest import QTest
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
+from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication
 
 from web.server import create_server
 from app.model.project import Project
+from app import APP_VERSION
 
 OUTPUT = Path(os.environ.get("PAPER_TEST_OUTPUT", Path(__file__).resolve().parents[1] / "build" / "web-smoke")).resolve()
 
@@ -54,6 +55,17 @@ def main():
     view = QWebEngineView()
     page = Page(profile, view)
     view.setPage(page)
+    storage_probe=QWebEngineScript()
+    storage_probe.setInjectionPoint(QWebEngineScript.DocumentCreation)
+    storage_probe.setWorldId(QWebEngineScript.MainWorld)
+    storage_probe.setSourceCode("""
+      window.__draftStorageAccess=[];
+      const open=IDBFactory.prototype.open;
+      IDBFactory.prototype.open=function(...args){window.__draftStorageAccess.push(['indexedDB',...args]);return open.apply(this,args);};
+      const write=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){if(/draft|refresh-draft/i.test(key))window.__draftStorageAccess.push(['storage',key]);return write.call(this,key,value);};
+    """)
+    page.scripts().insert(storage_probe)
     loads = []
     view.loadFinished.connect(lambda ok: loads.append(ok))
     view.resize(1440, 1000)
@@ -61,7 +73,7 @@ def main():
     target_url = os.environ.get("PAPER_TEST_URL")
     server = None
     if not target_url:
-        server = create_server("127.0.0.1", 0)
+        server = create_server("127.0.0.1", 0, app_installer=os.environ.get("PAPER_TEST_APP_INSTALLER"))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         target_url = f"http://paper-test.local:{server.server_port}/"
@@ -69,8 +81,8 @@ def main():
     app_downloads = []
 
     def download_requested(item):
-        if item.downloadFileName().endswith('.zip'):
-            # Confirm a real native attachment, without downloading 224 MB each run.
+        if item.downloadFileName().endswith(('.zip','.exe')):
+            # Confirm a real native attachment, without downloading the entire installer each run.
             app_downloads.append({'name': item.downloadFileName(), 'url': item.url().toString(), 'size': item.totalBytes()})
             item.cancel()
             return
@@ -110,6 +122,9 @@ def main():
         return QPoint(round(rect["x"] + (dx if dx is not None else rect["w"] / 2)), round(rect["y"] + (dy if dy is not None else rect["h"] / 2)))
 
     def click(selector, dx=None, dy=None):
+        menu = js(f"document.querySelector({json.dumps(selector)})?.closest('[role=menu]')?.id")
+        if menu and js(f"document.getElementById({json.dumps(menu)}).hidden"):
+            js(f"document.querySelector('[aria-controls={menu}]').click()")
         QTest.mouseClick(view.focusProxy(), Qt.LeftButton, Qt.NoModifier, point(selector, dx, dy))
         QTest.qWait(40)
 
@@ -170,9 +185,66 @@ def main():
         wait_for(lambda: bool(loads), "initial document load")
         wait_for(lambda: js("!!document.querySelector('#status')"), "document")
         wait_for(ready, "initial preview")
+        wait_for(lambda:js("document.querySelector('#onboarding')?.dataset.stepId==='welcome'"),'browser first-use welcome')
+        screenshot('browser-welcome.png')
+        tour_steps=[]
+        for _ in range(25):
+            if not js("!!document.querySelector('#onboarding')"):break
+            step=js("document.querySelector('#onboarding').dataset.stepId");tour_steps.append(step)
+            if step in ('question-menu','fill'):screenshot('browser-tour-'+step+'.png')
+            if js("document.querySelector('#onboarding').dataset.awaiting==='true'"):
+                if js("!document.querySelector('#tourSelect').hidden"):
+                    js("(()=>{const e=document.querySelector('#tourSelect');e.value='short';e.dispatchEvent(new Event('change',{bubbles:true}));})()")
+                elif js("!document.querySelector('#tourChoices').hidden"):click('#tourChoices button')
+                else:click('#tourHotspot')
+            else:click('#tourNext')
+        wait_for(lambda:not js("!!document.querySelector('#onboarding')"),'browser tour completed')
+        assert {'objective','insert-position','insert-side','insert-kind','insert-add','pick-question','question-menu','resize','fill','layout'}.issubset(set(tour_steps)),tour_steps
+        assert js("localStorage.getItem('papercraft.onboarding.v1')")=='seen'
+        assert not js("document.title.includes('*')")
+        assert js("document.querySelectorAll('.question-row').length")==9
+        click('#webFileMenu');screenshot('browser-file-menu.png')
+        QTest.keyClick(view.focusProxy(),Qt.Key_Escape)
+        wait_for(lambda:js("document.querySelector('#webFileItems').hidden"), "Escape closes file menu")
+        assert js("document.activeElement.id")=='webFileMenu'
+        js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='网页撤销验收';e.dispatchEvent(new Event('input',{bubbles:true}));e.blur();})()")
+        wait_render();click('#webUndo');wait_render()
+        assert js("document.querySelector('[data-field=course_name]').value")==''
+        assert not js("document.querySelector('#webRedo').disabled")
+        click('#webRedo');wait_render()
+        assert js("document.querySelector('[data-field=course_name]').value")=='网页撤销验收'
+        QTest.keyClick(view.focusProxy(),Qt.Key_Z,Qt.ControlModifier);wait_render()
+        assert js("document.querySelector('[data-field=course_name]').value")==''
+        click('#webStartTour');wait_for(lambda:js("!!document.querySelector('#onboarding')"),'help restarts browser guide');click('#tourSkip')
+        wait_for(lambda:not js("document.querySelector('#exportPdf').disabled"),'toolbar enabled after tour')
+        screenshot('browser-desktop-parity.png')
+        # Toolbar stays within the viewport on laptops and compact browser windows.
+        original_size=view.size()
+        try:
+            for width in (1280, 800, 600, 390):
+                view.resize(width,900);QTest.qWait(150)
+                assert js("(() => {const a=document.querySelector('#webToolbar').getBoundingClientRect(),b=document.querySelector('#webRedo').getBoundingClientRect();return a.left>=0 && b.right<=innerWidth && b.top>=a.top && b.bottom<=a.bottom})()"),width
+                screenshot(f'browser-toolbar-{width}.png')
+        finally:
+            view.resize(original_size);QTest.qWait(150)
+        click('#webFileMenu')
+        QTest.keyClick(view.focusProxy(),Qt.Key_Down)
+        wait_for(lambda:js("document.activeElement.id==='newProject'"),'file menu keyboard focus')
+        QTest.keyClick(view.focusProxy(),Qt.Key_Escape)
+        wait_for(lambda:js("document.querySelector('#webFileItems').hidden"),'keyboard menu dismissal')
+        click('[data-command="about"]')
+        wait_for(lambda:js("document.querySelector('#webAboutVersion').textContent") == "版本 "+APP_VERSION,'web version shown')
+        click('#webAboutDialog button')
+        wait_for(lambda:not js("document.querySelector('#exportPdf').disabled"),'toolbar enabled after about')
+        assert js("getComputedStyle(document.querySelector('#recoverDraft')).display")=='none'
+        assert js("!document.querySelector('#webFileItems [data-command=recoverDraft]')")
+        assert js("!document.querySelector('#webFileItems [data-command=saveAs]')")
+        assert js("document.querySelector('#saveProject').textContent.includes('保存项目')")
+        assert js("window.__draftStorageAccess")==[]
+        assert js("getComputedStyle(document.querySelector('#retryDraft')).display")=='none'
         assert js("!document.querySelector('#downloadApp').hidden")
         assert js("document.querySelector('.brand #downloadApp').textContent.includes('下载 App')")
-        assert js("document.querySelector('#downloadApp').download") == "答题卡生成器-Windows.zip"
+        assert js("document.querySelector('#downloadApp').download") == "答题卡生成器-安装版.exe"
         sidebar_width = js("document.documentElement.style.getPropertyValue('--sidebar-width')")
         try:
             for width in (240, 360, 380, 640):
@@ -183,8 +255,8 @@ def main():
             js(f"document.documentElement.style.setProperty('--sidebar-width',{json.dumps(sidebar_width)})")
         if os.environ.get('PAPER_TEST_APP_DOWNLOAD') == '1':
             click('#downloadApp')
-            wait_for(lambda: bool(app_downloads), 'native App ZIP download', 40)
-            assert app_downloads[0]['name'] == '答题卡生成器-Windows.zip', app_downloads
+            wait_for(lambda: bool(app_downloads), 'native App installer download', 40)
+            assert app_downloads[0]['name'] == '答题卡生成器-安装版.exe', app_downloads
             assert app_downloads[0]['size'] > 0, app_downloads
             assert page.url().toString() == target_url
             (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -264,9 +336,9 @@ def main():
         # Local HTTP deliberately exercises the fallback; cloud HTTPS must be secure.
         assert js("window.isSecureContext") is target_url.startswith("https://")
         assert js("document.querySelectorAll('.zoom-controls button').length") == 2
-        assert js("document.querySelector('.workspace').getBoundingClientRect().top") == 0
+        assert js("document.querySelector('.workspace').getBoundingClientRect().top") == js("document.querySelector('#webToolbar').getBoundingClientRect().height")
         assert js("!document.querySelector('.topbar,.workspace-toolbar,#selectedPanel')")
-        assert js("document.querySelector('.sidebar').contains(document.querySelector('#exportPdf'))")
+        assert js("document.querySelector('#webToolbar').contains(document.querySelector('#exportPdf'))")
         view.resize(1440,650)
         QTest.qWait(100)
         assert js("getComputedStyle(document.querySelector('.sidebar-scroll'),'::-webkit-scrollbar').display") != 'none'
@@ -280,7 +352,7 @@ def main():
         assert js("Math.abs(document.querySelector('.paper-page').clientWidth - (document.querySelector('#canvasScroll').clientWidth - 24)) < 2")
         assert js("document.querySelectorAll('.paper-page').length") == 3
         assert js("document.querySelector('.brand strong').textContent") == '答题卡生成器'
-        assert js('document.title') == '答题卡生成器'
+        assert js('document.title').endswith(' — 答题卡生成器')
         assert js("document.querySelector('meta[name=description]').content.includes('供学生作答的空白答题卡生成器')")
         assert js("document.querySelector('[data-field=exam_duration_min]').value") == '120'
         assert js("document.querySelector('[data-field=target_total_score]').value") == '100'
@@ -780,6 +852,34 @@ def main():
         choose(f'[data-question-score="{first}"]','1')
         assert blank_scores()==[1,0]
         assert js(f"document.querySelector('.question-row[data-select=\"{first}\"] .blank-score-warning').textContent.includes('0分空')")
+        if server is not None:
+            # Network errors keep only the in-memory design; no browser draft database.
+            js("(()=>{window.__realFetch=window.fetch; window.fetch=(url,...args)=>String(url).endsWith('/api/render')?Promise.reject(new Error('test-offline')):window.__realFetch(url,...args);})()")
+            js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='断网手动保存验收';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+            wait_for(lambda:js("!document.querySelector('#retryPreview').hidden"),'failed preview notice')
+            QTest.qWait(900)
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网手动保存验收'
+            assert js("window.__draftStorageAccess")==[]
+            count=len(downloads);click('#saveProject')
+            wait_for(lambda:len(downloads)>count and downloads[-1][0].isFinished(),'offline manual project download')
+            saved_path=downloads[-1][1]
+            assert json.loads(saved_path.read_text(encoding='utf-8'))['course_name']=='断网手动保存验收'
+            js("window.fetch=window.__realFetch");click('#retryPreview');wait_render()
+            # A cancelled update preserves edits; a confirmed update starts fresh, not from a draft.
+            js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='未保存更新验收';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+            wait_render();page.confirm_result=False
+            js("(()=>{document.querySelector('#applyWebUpdate').hidden=false;document.querySelector('#applyWebUpdate').click();})()")
+            assert js("document.querySelector('[data-field=course_name]').value")=='未保存更新验收'
+            assert js("document.title.includes('*')")
+            assert js("window.__draftStorageAccess")==[]
+            page.confirm_result=True
+            js("document.querySelector('#applyWebUpdate').click()")
+            QTest.qWait(1200)
+            wait_for(lambda:js("document.querySelector('[data-field=course_name]')?.value==='' && !document.querySelector('.shell').inert"),'explicit refresh starts fresh without draft recovery')
+            assert js("window.__draftStorageAccess")==[]
+            page.chosen_file=str(saved_path);click('#openProject');wait_render()
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网手动保存验收'
+            screenshot('web-manual-save-no-drafts.png')
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)

@@ -16,3 +16,12 @@ examples/_generated/
 # Host-only cloud settings and private credentials
 deploy/*.env
 deploy/.env*
+
+# Private release signing material must never enter source control.
+*.dpapi
+*.pfx
+*.p12
+
+# Teacher-created local projects and PDFs are not source files.
+/我的答题卡/
+/导出文件/

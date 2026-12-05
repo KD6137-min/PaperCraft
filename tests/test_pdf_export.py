@@ -164,7 +164,7 @@ def test_even_page_has_no_name_student_area(tmp_path: Path, qapp) -> None:
         doc.close()
 
 
-def test_judge_options_are_true_false(tmp_path: Path, qapp) -> None:
+def test_judge_options_keep_semantics_and_render_symbols(tmp_path: Path, qapp) -> None:
     project = Project.default()
     project.set_objective_count("judge", 3)
     project.target_total_score = project.total_score
@@ -176,6 +176,6 @@ def test_judge_options_are_true_false(tmp_path: Path, qapp) -> None:
     bundle = export_pdf_only(layout, tmp_path / "judge.pdf", allow_warnings=True)
     doc = fitz.open(bundle.pdf.path)
     try:
-        assert "对" in doc[0].get_text() and "错" in doc[0].get_text()
+        assert "√" in doc[0].get_text() and "×" in doc[0].get_text()
     finally:
         doc.close()
