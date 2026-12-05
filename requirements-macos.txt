@@ -1,0 +1,2 @@
+-r requirements-dev.txt
+dmgbuild==2.0.0

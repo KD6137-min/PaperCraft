@@ -119,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 
 ```bash
 /opt/homebrew/bin/python3.11 -m venv .venv-macos
-.venv-macos/bin/python -m pip install -r requirements-dev.txt
+.venv-macos/bin/python -m pip install -r requirements-macos.txt
 ./build_macos.sh
 ```
 

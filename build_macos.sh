@@ -18,7 +18,7 @@ done
 
 if [[ ! -x "$PYTHON" ]]; then
   echo "找不到 Python 3.11：$PYTHON" >&2
-  echo "请先运行：/opt/homebrew/bin/python3.11 -m venv .venv-macos && .venv-macos/bin/python -m pip install -r requirements-dev.txt" >&2
+  echo "请先运行：/opt/homebrew/bin/python3.11 -m venv .venv-macos && .venv-macos/bin/python -m pip install -r requirements-macos.txt" >&2
   exit 1
 fi
 
@@ -28,7 +28,7 @@ if sys.version_info[:2] != (3,11):
     raise SystemExit('macOS 构建必须使用 Python 3.11')
 if platform.machine() != 'arm64':
     raise SystemExit('当前脚本为本机 Apple Silicon 构建，Python 必须是 arm64')
-import PyInstaller,fitz
+import PyInstaller,fitz,dmgbuild
 from PySide6 import QtWebEngineWidgets
 print('构建环境：Python',sys.version.split()[0],platform.machine())
 PY
@@ -80,16 +80,12 @@ PY
 fi
 
 DMG="$ROOT/dist/答题卡生成器-macOS-arm64.dmg"
-DMG_STAGE="$(mktemp -d "$ROOT/build/macos-dmg-XXXXXX")"
 DMG_TEMP="$ROOT/dist/.答题卡生成器-macOS-arm64-building.dmg"
 cleanup_dmg() {
-  rm -rf "$DMG_STAGE"
   rm -f "$DMG_TEMP"
 }
 trap cleanup_dmg EXIT
-ditto "$APP" "$DMG_STAGE/答题卡生成器.app"
-ln -s /Applications "$DMG_STAGE/Applications"
-hdiutil create -volname "答题卡生成器" -srcfolder "$DMG_STAGE" -format UDZO -imagekey zlib-level=9 "$DMG_TEMP"
+"$PYTHON" -m tools.create_macos_dmg "$APP" "$DMG_TEMP"
 hdiutil verify "$DMG_TEMP"
 mv -f "$DMG_TEMP" "$DMG"
 echo "构建完成：$APP"
