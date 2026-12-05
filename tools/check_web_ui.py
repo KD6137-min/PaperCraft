@@ -69,8 +69,8 @@ def main():
     app_downloads = []
 
     def download_requested(item):
-        if item.downloadFileName().endswith('.zip'):
-            # Confirm a real native attachment, without downloading 224 MB each run.
+        if item.downloadFileName().endswith(('.zip','.exe')):
+            # Confirm a real native attachment, without downloading the entire installer each run.
             app_downloads.append({'name': item.downloadFileName(), 'url': item.url().toString(), 'size': item.totalBytes()})
             item.cancel()
             return
@@ -172,7 +172,7 @@ def main():
         wait_for(ready, "initial preview")
         assert js("!document.querySelector('#downloadApp').hidden")
         assert js("document.querySelector('.brand #downloadApp').textContent.includes('下载 App')")
-        assert js("document.querySelector('#downloadApp').download") == "答题卡生成器-Windows.zip"
+        assert js("document.querySelector('#downloadApp').download") == "答题卡生成器-安装版.exe"
         sidebar_width = js("document.documentElement.style.getPropertyValue('--sidebar-width')")
         try:
             for width in (240, 360, 380, 640):
@@ -183,8 +183,8 @@ def main():
             js(f"document.documentElement.style.setProperty('--sidebar-width',{json.dumps(sidebar_width)})")
         if os.environ.get('PAPER_TEST_APP_DOWNLOAD') == '1':
             click('#downloadApp')
-            wait_for(lambda: bool(app_downloads), 'native App ZIP download', 40)
-            assert app_downloads[0]['name'] == '答题卡生成器-Windows.zip', app_downloads
+            wait_for(lambda: bool(app_downloads), 'native App installer download', 40)
+            assert app_downloads[0]['name'] == '答题卡生成器-安装版.exe', app_downloads
             assert app_downloads[0]['size'] > 0, app_downloads
             assert page.url().toString() == target_url
             (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -780,6 +780,23 @@ def main():
         choose(f'[data-question-score="{first}"]','1')
         assert blank_scores()==[1,0]
         assert js(f"document.querySelector('.question-row[data-select=\"{first}\"] .blank-score-warning').textContent.includes('0分空')")
+        if server is not None:
+            # Simulate an unavailable preview endpoint without blocking local draft storage.
+            js("(()=>{window.__realFetch=window.fetch; window.fetch=(url,...args)=>String(url).endsWith('/api/render')?Promise.reject(new Error('test-offline')):window.__realFetch(url,...args);})()")
+            js("(()=>{const e=document.querySelector('[data-field=course_name]');e.value='断网草稿验收';e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+            wait_for(lambda:js("!document.querySelector('#retryPreview').hidden"),'failed preview notice')
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网草稿验收'
+            wait_for(lambda:js("document.querySelector('#draftStatus').dataset.state==='saved'"),'offline IndexedDB save')
+            js("(()=>{window.fetch=window.__realFetch;document.querySelector('#recoverDraft').click();})()")
+            wait_for(lambda:js("document.querySelector('#recoveryDialog').open"),'browser recovery list')
+            js("Array.from(document.querySelectorAll('#draftList button')).find(b=>b.textContent.startsWith('断网草稿验收')).click()")
+            wait_for(lambda:not js("document.querySelector('#recoveryDialog').open"),'browser recovery complete')
+            assert js("document.querySelector('[data-field=course_name]').value")=='断网草稿验收'
+            screenshot('local-draft-recovered.png')
+            # User-selected update persists first and restores automatically after reload.
+            js("(()=>{document.querySelector('#applyWebUpdate').hidden=false;document.querySelector('#applyWebUpdate').click();})()")
+            QTest.qWait(1200)
+            wait_for(lambda:js("document.querySelector('[data-field=course_name]')?.value==='断网草稿验收' && !document.querySelector('.shell').inert"),'safe refresh restores current draft')
         assert not page.errors,page.errors
         print('PASS: editor, images, scores, save/PDF, tiled moves, fill-group distribution, shared-edge drag/cancel, dynamic snapping, multiple continuations and terminal-page retraction',flush=True)
         print(f'Artifacts: {OUTPUT}',flush=True)

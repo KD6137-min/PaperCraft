@@ -27,17 +27,52 @@ def patch_config(original, zones, location):
     return original
 
 
+def release_location(location, backend=None, static=False):
+    if backend is not None:
+        if not re.fullmatch(r"papercraft-[a-z0-9-]+:8080", backend):
+            raise ValueError("只允许独立的答题卡后端")
+        location = location.replace('set $papercraft_backend papercraft-api:8080;',
+                                    'set $papercraft_backend '+backend+';')
+    if static:
+        extra = """
+    # Versioned assets stay available to already-open editors.
+    location ^~ /answer-card/assets/ {
+        alias /srv/downloads/papercraft-web/assets/;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff always;
+    }
+    location = /answer-card/ {
+        alias /srv/downloads/papercraft-web/index.html;
+        default_type text/html;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'" always;
+    }
+    location = /answer-card/index.html { return 308 /answer-card/; }
+    location = /answer-card/version.json {
+        alias /srv/downloads/papercraft-web/version.json;
+        default_type application/json;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+    }
+"""
+        location = location.replace('    # END PAPERCRAFT CLOUD LOCATION',extra+'    # END PAPERCRAFT CLOUD LOCATION')
+    return location
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--container", required=True)
     parser.add_argument("--backups", required=True, type=Path)
+    parser.add_argument("--backend")
+    parser.add_argument("--static", action="store_true")
     args = parser.parse_args()
     original = args.config.read_bytes()
     folder = Path(__file__).resolve().parent
     candidate = patch_config(original.decode("utf-8"),
                              (folder / "nginx-cloud-zones.conf").read_text(),
-                             (folder / "nginx-cloud-location.conf").read_text()).encode("utf-8")
+                             release_location((folder / "nginx-cloud-location.conf").read_text(), args.backend, args.static)).encode("utf-8")
     if candidate == original:
         print("Cloud route already matches; no changes")
         return

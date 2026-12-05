@@ -14,7 +14,7 @@ def main():
     paths = [root / name for name in names]
     for folder in ("app", "web", "deploy"):
         paths.extend(p for p in (root / folder).rglob("*")
-                     if p.is_file() and "__pycache__" not in p.parts and p.suffix not in {".pyc", ".pem", ".key"} and ".env" not in p.name)
+                     if p.is_file() and "__pycache__" not in p.parts and p.suffix not in {".pyc", ".pem", ".key", ".dpapi", ".pfx", ".p12"} and ".env" not in p.name)
     with tarfile.open(target, "w:gz") as archive:
         for path in sorted(paths):
             archive.add(path, arcname=path.relative_to(root).as_posix(), recursive=False)

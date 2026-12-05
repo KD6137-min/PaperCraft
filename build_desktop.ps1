@@ -20,9 +20,12 @@ if (-not $SkipTests) {
     & $Python -m pytest
     if ($LASTEXITCODE -ne 0) { throw '回归测试失败，停止构建' }
 }
+& $Python -m tools.version_metadata
+if ($LASTEXITCODE -ne 0) { throw '版本信息生成失败' }
 $argsBuild = @(
     '--noconfirm', '--clean', '--windowed', '--onedir',
     '--name', '答题卡生成器',
+    '--version-file', (Join-Path $root 'build/windows-version.txt'),
     '--workpath', 'build\desktop-pyinstaller', '--specpath', 'build',
     '--icon', (Join-Path $root 'app\resources\app_icon.ico'),
     '--collect-all', 'pymupdf',
@@ -33,6 +36,9 @@ $argsBuild = @(
 )
 & $Python -m PyInstaller @argsBuild
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller 构建失败' }
+& $Python -m PyInstaller --noconfirm --clean --onefile --windowed --name update-helper --workpath build/updater-pyinstaller --specpath build --distpath build/updater-bin run_updater.py
+if ($LASTEXITCODE -ne 0) { throw '更新助手构建失败' }
+Copy-Item -LiteralPath (Join-Path $root 'build/updater-bin/update-helper.exe') -Destination (Join-Path $root 'dist/答题卡生成器/update-helper.exe') -Force
 & $Python -m tools.package_desktop
 if ($LASTEXITCODE -ne 0) { throw '打包附属文件失败' }
 if (-not $SkipSmokeTest) {

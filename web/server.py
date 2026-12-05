@@ -247,6 +247,9 @@ def process_request(path: str, payload: object, allow_warnings: bool = False) ->
         return 400, {"error": f"项目数据无效：{exc}"}
 
 
+from web.assets import ASSET_NAMES, bundle_id, index_html, version_info
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "JYPaperWeb/1.0"
 
@@ -254,11 +257,11 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(20)
 
-    def _send(self, status: int, body: bytes, content_type: str, filename: str | None = None) -> None:
+    def _send(self, status: int, body: bytes, content_type: str, filename: str | None = None, cache_control: str = "no-store") -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'")
         if filename:
@@ -274,10 +277,25 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             self._json(200, {"status": "ok"})
             return
+        if path == "/version.json":
+            self._send(200, json.dumps(version_info()).encode(), "application/json", cache_control="no-cache")
+            return
+        if path in ("/", "/index.html"):
+            self._send(200, index_html(), "text/html; charset=utf-8", cache_control="no-cache")
+            return
+        if path.startswith("/assets/"):
+            parts = path.split("/")
+            if len(parts) != 4 or parts[2] != bundle_id() or parts[3] not in ASSET_NAMES:
+                self.send_error(404)
+                return
+            name = parts[3]
+            media = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
+            self._send(200, (ASSETS / name).read_bytes(), media[Path(name).suffix], cache_control="public, max-age=31536000, immutable")
+            return
         if path == "/api/default":
             self._json(200, {"project": WebProject.default().to_dict()})
             return
-        names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api-path.js": "api-path.js", "/editor-core.js": "editor-core.js", "/tiled-editor.js": "tiled-editor.js", "/fill-editor.js": "fill-editor.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
+        names = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/drafts.js": "drafts.js", "/updates.js": "updates.js", "/api-path.js": "api-path.js", "/editor-core.js": "editor-core.js", "/tiled-editor.js": "tiled-editor.js", "/fill-editor.js": "fill-editor.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
         name = names.get(path)
         if name is None:
             self.send_error(404)

@@ -11,6 +11,8 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
+  <div class="recovery-bar"><span id="draftStatus" role="status">草稿仅保存在本机</span><button id="recoverDraft" type="button">恢复草稿</button><button id="retryDraft" type="button" title="重试保存本机草稿">保存草稿</button><button id="applyWebUpdate" type="button" hidden>有新版，保存草稿并刷新</button><button id="retryPreview" type="button" hidden>重试预览</button></div>
+  <dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">恢复本机草稿</h2><p>选择要继续编辑的答题卡。草稿不会上传；请定期手动保存项目文件备份。</p><div id="draftList"></div><button id="closeRecovery" type="button">返回编辑</button></dialog>
   <div class="shell" inert>
     <aside class="sidebar" id="editorSidebar">
       <div class="sidebar-scroll" tabindex="0" role="region" aria-label="答题卡设置，可上下滚动">
@@ -18,9 +20,9 @@
         <div class="brand">
           <img src="./favicon.svg" alt="">
           <div class="brand-name"><strong title="供学生作答的空白答题卡生成器">答题卡生成器</strong></div>
-          <a id="downloadApp" class="app-download" href="https://47.109.153.33/answer-card/downloads/answer-card-windows.zip"
-             download="答题卡生成器-Windows.zip" target="_blank" rel="noopener noreferrer"
-             aria-label="下载 Windows 桌面 App" title="下载 Windows 离线版（约 224 MB）；完整解压后打开答题卡生成器.exe" hidden>
+          <a id="downloadApp" class="app-download" href="https://47.109.153.33/answer-card/downloads/answer-card-windows.exe"
+             download="答题卡生成器-安装版.exe" target="_blank" rel="noopener noreferrer"
+             aria-label="下载 Windows 桌面 App" title="下载 Windows 安装版；后续覆盖升级，保留本机草稿" hidden>
             <span data-icon="download" aria-hidden="true"></span>下载 App
           </a>
         </div>

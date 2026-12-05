@@ -1,7 +1,11 @@
 ﻿"""Private loopback service with a per-launch credential, never exposed in URLs."""
 from __future__ import annotations
 
+import json
 import logging
+from urllib.parse import urlsplit
+
+from desktop.drafts import DraftStore
 import secrets
 import threading
 
@@ -33,21 +37,54 @@ class DesktopHandler(Handler):
         return False
 
     def do_GET(self):
-        if self._authorized():
-            super().do_GET()
+        if not self._authorized():
+            return
+        path = urlsplit(self.path).path
+        if path.startswith('/api/local/drafts') and self.server.drafts is not None:
+            try:
+                data = ({'drafts': self.server.drafts.list()} if path == '/api/local/drafts'
+                        else self.server.drafts.read(path.removeprefix('/api/local/drafts/')))
+                self._json(200, data)
+            except ValueError as exc:
+                self._json(400, {'error': str(exc)})
+            return
+        super().do_GET()
 
     def do_POST(self):
-        if self._authorized():
-            super().do_POST()
+        if not self._authorized():
+            return
+        if urlsplit(self.path).path == '/api/local/drafts' and self.server.drafts is not None:
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+                if not 0 < length <= MAX_BODY:
+                    self.close_connection = True
+                    raise ValueError('草稿大小无效')
+                data = json.loads(self.rfile.read(length))
+                # A session can only write its own documents, never another running window's drafts.
+                if data['id'] not in self.server.draft_documents:
+                    self.server.draft_documents.add(data['id'])
+                    if self.server.drafts.path(data['id']).exists():
+                        self.server.draft_documents.discard(data['id'])
+                        raise ValueError('请将恢复的草稿另存为当前会话')
+                sequence = self.server.drafts.save(data['id'], data['sequence'], data['project'])
+                self._json(200, {'sequence': sequence})
+            except (ValueError, KeyError, TypeError, RecursionError) as exc:
+                self._json(400, {'error': str(exc)})
+            except OSError:
+                self._json(507, {'error': '本机草稿写入失败，请检查磁盘空间并手动保存项目'})
+            return
+        super().do_POST()
 
 
 class LocalService:
-    def __init__(self, workers=2):
+    def __init__(self, workers=2, *, draft_root=None):
         self.token = secrets.token_urlsafe(32)
         self.server = create_server('127.0.0.1', 0, workers, handler_class=DesktopHandler)
         self.origin = f'http://127.0.0.1:{self.server.server_port}'
         self.server.desktop_origin = self.origin
         self.server.desktop_token = self.token
+        self.server.drafts = DraftStore(draft_root) if draft_root is not None else None
+        self.server.draft_documents = set()
         self.thread = threading.Thread(target=self.server.serve_forever,
                                        kwargs={'poll_interval': .1}, name='local-web', daemon=True)
         self._stop_lock = threading.Lock()
