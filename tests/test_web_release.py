@@ -58,3 +58,15 @@ def test_static_routes_are_opt_in_and_do_not_poll_renderer():
     assert release_location(source)==source
     with pytest.raises(ValueError):release_location(source,'other-app:80',True)
 
+
+
+def test_static_home_rewrites_directory_uri_before_file_alias():
+    source=(Path(__file__).resolve().parents[1]/'deploy/nginx-cloud-location.conf').read_text()
+    text=release_location(source,'papercraft-next:8080',True)
+    directory=text.split('location = /answer-card/ {',1)[1].split('}',1)[0]
+    assert 'rewrite ^ /answer-card/index.html last;' in directory
+    assert 'alias' not in directory
+    entry=text.split('location = /answer-card/index.html {',1)[1].split('}',1)[0]
+    assert 'alias /srv/downloads/papercraft-web/index.html;' in entry
+    assert 'return 308' not in entry
+    assert 'no-cache' in entry and 'Content-Security-Policy' in entry

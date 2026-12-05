@@ -41,14 +41,16 @@ def release_location(location, backend=None, static=False):
         add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options nosniff always;
     }
-    location = /answer-card/ {
+    # A slash URI must be rewritten before aliasing a file; otherwise the index
+    # module appends index.html again (index.htmlindex.html) and returns 500.
+    location = /answer-card/ { rewrite ^ /answer-card/index.html last; }
+    location = /answer-card/index.html {
         alias /srv/downloads/papercraft-web/index.html;
         default_type text/html;
         add_header Cache-Control "no-cache";
         add_header X-Content-Type-Options nosniff always;
         add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'" always;
     }
-    location = /answer-card/index.html { return 308 /answer-card/; }
     location = /answer-card/version.json {
         alias /srv/downloads/papercraft-web/version.json;
         default_type application/json;
