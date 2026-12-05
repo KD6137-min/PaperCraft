@@ -61,28 +61,47 @@ def install_smoke_test(app, window, output: Path):
             wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'first-use tour')
             assert not js('window.paperDesktop.state().dirty')
             window.grab().save(str(output/'onboarding-first.png'))
-            for step in range(16):
+            for step in range(6):
+                QTest.qWait(100)  # Wait for the compositor before screenshots and real clicks.
                 assert js("document.querySelector('#onboarding').dataset.step")==str(step)
                 assert js("document.querySelector('#onboarding').contains(document.activeElement)")
-                native = js("document.querySelector('#onboarding').dataset.native")
-                wait_for(lambda:window.tour_overlay.target==(native or 'body'),'native spotlight updated')
-                if native:
-                    assert window.tour_overlay.highlights()
-                    window.grab().save(str(output/f'onboarding-native-{native}.png'))
-                demo = js("document.querySelector('#onboarding').dataset.demo")
-                if demo in ('short-menu', 'fill-menu'):
-                    assert js("!!document.querySelector('.action-card')")
-                    assert js("!document.querySelector('.tour-focus').hidden")
-                    window.grab().save(str(output/f'onboarding-{demo}-{step}.png'))
-                if demo=='fill-blank':
+                wait_for(lambda:window.tour_overlay.target=='body','menu stays dim without routine menu steps')
+                assert js("!!document.querySelector('.tour-leader-path').getAttribute('d')")
+                if step in (1,4):
+                    assert not js("!!document.querySelector('.action-card')")
+                    assert js("document.querySelector('#tourNext').disabled")
+                    js("document.querySelector('#tourNext').click()")
+                    assert js("document.querySelector('#onboarding').dataset.step")==str(step)
+                    window.grab().save(str(output/f'onboarding-click-{step}.png'))
+                    point=js("(()=>{const r=document.querySelector('#tourHotspot').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()")
+                    QTest.mouseClick(window.view.focusProxy(),Qt.LeftButton,pos=QPoint(round(point['x']),round(point['y'])))
+                    wait_for(lambda:js("!!document.querySelector('.action-card')"),'click opens real question popup')
+                    if step==1:
+                        assert js("document.querySelector('#onboarding').dataset.step")=='2'
+                        continue
+                    assert js("!!document.querySelector('.fill-action-card')")
                     assert js("!!document.querySelector('.blank-hit.selected')")
+                    assert not js("document.querySelector('#tourNext').disabled")
+                if step in (2,4):
+                    assert js("!!document.querySelector('.action-card')")
+                    QTest.qWait(100)
+                    window.grab().save(str(output/f'onboarding-menu-{step}.png'))
                 if step==3:
                     js("document.querySelector('#tourBack').click()")
                     assert js("document.querySelector('#onboarding').dataset.step")=='2'
                     js("document.querySelector('#tourNext').click()")
                     window.resize(1050,720);QTest.qWait(100)
                     assert js("(()=>{const r=document.querySelector('.tour-card').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()")
-                    window.grab().save(str(output/'onboarding-subjective.png'))
+                    assert not js("document.querySelector('.tour-drag-demo').hidden")
+                    # Observe movement, then pause it. No editor drag events are fired.
+                    transforms=[]
+                    for _ in range(3):
+                        transforms.append(js("getComputedStyle(document.querySelector('.tour-drag-moving')).transform"));QTest.qWait(550)
+                    assert len(set(transforms))>1
+                    js("document.querySelector('#tourMotion').click()")
+                    assert js("getComputedStyle(document.querySelector('.tour-drag-moving')).animationPlayState")=='paused'
+                    window.grab().save(str(output/'onboarding-drag.png'))
+                    js("document.querySelector('#tourMotion').click()")
                 js("document.querySelector('#tourNext').click()")
             wait_for(lambda:window.onboarding_preferences.hasSeen(),'tour persisted')
             assert not js("!!document.querySelector('#onboarding')")
@@ -104,7 +123,7 @@ def install_smoke_test(app, window, output: Path):
             assert not js("!!document.querySelector('#onboarding[open]')")
             assert window.onboarding_preferences.hasSeen()
             window.resize(1440,950)
-            report['checks'].append('first-use-tour-steps-resize-help-and-persistence')
+            report['checks'].append('six-step-tour-real-click-arrows-motion-and-persistence')
             assert js("getComputedStyle(document.querySelector('.sidebar-header')).display==='none'")
             edited('撤销验收')
             wait_for(lambda:window.editor_actions['undo'].isEnabled(),'native undo enabled')
@@ -184,7 +203,11 @@ def install_smoke_test(app, window, output: Path):
             before_state=js('window.paperDesktop.state()')
             window.onboarding_action.trigger()
             wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'replay from popup')
-            for _ in range(12):js("document.querySelector('#tourNext').click()")
+            js("document.querySelector('#tourNext').click()")
+            js("document.querySelector('#tourHotspot').click()")
+            js("document.querySelector('#tourNext').click()")
+            js("document.querySelector('#tourNext').click()")
+            js("document.querySelector('#tourHotspot').click()")
             js("document.querySelector('#tourSkip').click()")
             assert js("document.querySelector('.blank-hit.selected').dataset.blank")==selection
             assert js("!!document.querySelector('.fill-action-card')")
@@ -219,8 +242,13 @@ def install_smoke_test(app, window, output: Path):
             wait_for(lambda:ready() and not js("document.querySelectorAll('.hit-block').length"),'open no-subjective project')
             window.onboarding_action.trigger()
             wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'tour without subjective questions')
-            for _ in range(6):js("document.querySelector('#tourNext').click()")
+            js("document.querySelector('#tourNext').click()")
             assert '没有可演示' in js("document.querySelector('#tourText').textContent")
+            assert not js("document.querySelector('#tourNext').disabled")
+            for _ in range(3):js("document.querySelector('#tourNext').click()")
+            assert '没有可演示的填空题' in js("document.querySelector('#tourText').textContent")
+            assert js("document.querySelector('#tourHotspot').hidden")
+            assert not js("document.querySelector('#tourNext').disabled")
             assert not js("!!document.querySelector('.action-card')")
             assert not js('window.paperDesktop.state().dirty')
             js("document.querySelector('#tourSkip').click()")

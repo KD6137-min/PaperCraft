@@ -48,13 +48,14 @@ let zoomDock = {edge:"right", ratio:0};
 let cancelZoomDrag = null;
 let suppressZoomClickUntil = 0;
 let tourSelection=null;
+let tourDemo=null;
 const onboarding = window.__PAPER_DESKTOP__ ? new DesktopTour({
-  ready:()=>!!project && !$(".shell").inert && !$("#exportPdf").disabled && !desktopDownloads.size && !!$(".paper-page") && !document.querySelector('dialog[open]'),
+  ready:()=>!!project && renderedRevision===project.revision && !nativeSaving && !$(".shell").inert && !$("#exportPdf").disabled && !desktopDownloads.size && !!$(".paper-page") && !document.querySelector('dialog[open]'),
   notify, changed:publishDesktopState,
   beforeStart:()=>{cancelDrag?.();tourSelection={selectedId,selectedBlankId,selectionVisible,menu:menuState};closeActionCard();$("#autoLayoutConfirm").hidden=true;},
-  prepareStep:prepareTourStep,
+  prepareStep:prepareTourStep, activateStep:activateTourStep,
   afterFinish:()=>{
-    closeActionCard();
+    clearTourTarget();tourDemo=null;closeActionCard();
     if(tourSelection){({selectedId,selectedBlankId,selectionVisible}=tourSelection);renderQuestionList();drawSelection();if(tourSelection.menu)showActionCard(tourSelection.menu.id,tourSelection.menu.point);tourSelection=null;}
   },
 }) : null;
@@ -403,24 +404,37 @@ function selectQuestion(id, showCard = false, point = null) {
   else closeActionCard();
 }
 
-// Demonstrate existing controls only; never add example questions or invoke editing actions.
+// Selection-only guide callbacks: no editing command or project mutation.
+function clearTourTarget(){document.querySelectorAll('[data-tour-target]').forEach(el=>el.removeAttribute('data-tour-target'));}
 function prepareTourStep(step) {
-  closeActionCard();
+  clearTourTarget();closeActionCard();
   if(!step.demo)return true;
   const fill=step.demo.startsWith('fill');
   const q=project.subjective_questions.find(q=>(q.kind==='fill')===fill && document.querySelector(`.hit-block[data-id="${CSS.escape(q.id)}"]`));
   if(!q)return false;
   const block=document.querySelector(`.hit-block[data-id="${CSS.escape(q.id)}"]`);
-  block.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-  selectedId=q.id;selectedBlankId=null;selectionVisible=true;
-  if(fill){
-    const blanks=document.querySelectorAll(`.blank-hit[data-id="${CSS.escape(q.id)}"]`),blank=blanks[1]||blanks[0];
-    if(!blank)return false;
-    selectedBlankId=blank.dataset.blank;
+  let target=block,blank=null;
+  if(fill){const blanks=document.querySelectorAll(`.blank-hit[data-id="${CSS.escape(q.id)}"]`);blank=blanks[1]||blanks[0];if(!blank)return false;target=blank;}
+  tourDemo={questionId:q.id,blankId:blank?.dataset.blank};
+  if(step.demo.endsWith('pick')){
+    selectionVisible=false;renderQuestionList();drawSelection();
+  } else {
+    selectedId=q.id;selectedBlankId=null;selectionVisible=true;renderQuestionList();drawSelection();
+    if(step.demo==='short-menu'){
+      block.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});showActionCard(q.id);return true;
+    }
+    if(step.demo==='short-drag'){
+      target=block.closest('.paper-page').querySelector(`.boundary-hit[data-above="${CSS.escape(q.id)}"]:not(.start-edge-hit)`);
+      if(!target)return false;
+    }
   }
-  renderQuestionList();drawSelection();
-  if(step.demo.endsWith('menu') || step.demo==='fill-blank')showActionCard(q.id);
-  return true;
+  target.dataset.tourTarget='true';return true;
+}
+function activateTourStep(step){
+  const q=project.subjective_questions.find(q=>q.id===tourDemo?.questionId);if(!q)return false;
+  if(step.demo==='fill-pick')selectBlank(q.id,tourDemo.blankId);
+  else {selectedId=q.id;selectedBlankId=null;selectionVisible=true;renderQuestionList();drawSelection();showActionCard(q.id);}
+  return !!$('.action-card');
 }
 
 function selectBlank(questionId,blankId,point=null) {

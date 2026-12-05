@@ -15,3 +15,25 @@
 #tourSkip{border:0;padding:2px 0;background:transparent;color:#6c7f74}
 #tourProgress{font-size:12px;color:#7a8d82;white-space:nowrap}
 .tour-card .tour-footnote{font-size:11px;color:#8b9b91;margin:16px 0 0}
+
+/* Explicit visual direction and keyboard-accessible selection proxies in the modal.
+   Only the two selection callbacks are allowed through, never editing actions. */
+.tour-shade{z-index:1}.tour-focus{z-index:2}.tour-card{z-index:6}
+.tour-leader{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 2px #0007)}
+.tour-hotspot{position:absolute;z-index:3;border:0;padding:0;margin:0;background:transparent;cursor:pointer;border-radius:6px}
+.tour-hotspot:focus-visible{outline:3px solid #ffcc72;outline-offset:2px}
+.tour-click-ring{position:absolute;width:26px;height:26px;margin:-13px;border:3px solid #ffcc72;border-radius:50%;box-sizing:border-box;animation:tourClick 1.8s ease-out infinite;pointer-events:none}
+.tour-click-badge{position:absolute;background:#fff4d8;color:#805916;border:1px solid #f2cc7b;border-radius:20px;padding:6px 10px;white-space:nowrap;font:600 12px/1.4 sans-serif;pointer-events:none;box-shadow:0 2px 8px #0002}
+.tour-drag-demo{position:absolute;z-index:3;pointer-events:none;--edge-y:90px;overflow:visible}
+.tour-drag-area{position:absolute;left:0;right:0;top:0;height:var(--edge-y);border:1px dashed #d39a39;background:#ffdf8a26;animation:tourResize 3s ease-in-out infinite}
+.tour-drag-moving{position:absolute;left:0;right:0;top:var(--edge-y);animation:tourDrag 3s ease-in-out infinite}
+.tour-drag-line{height:3px;background:#f0ad38;box-shadow:0 0 0 2px #fff8}
+.tour-drag-cursor{position:absolute;width:28px;height:35px;left:50%;top:-9px;filter:drop-shadow(0 2px 2px #0004)}
+.tour-drag-caption{position:absolute;top:5px;left:8px;background:#fff5dc;color:#805916;border-radius:4px;padding:4px 7px;font-size:12px}
+.tour-drag-demo.paused *{animation-play-state:paused}
+#tourMotion{margin:0 0 18px;font-size:12px;padding:5px 9px}
+#onboarding [hidden]{display:none!important}
+@keyframes tourClick{0%,100%{transform:scale(.85);opacity:1}65%{transform:scale(1.5);opacity:.4}}
+@keyframes tourDrag{0%,15%,100%{transform:translateY(0)}50%,65%{transform:translateY(-42px)}}
+@keyframes tourResize{0%,15%,100%{height:var(--edge-y)}50%,65%{height:calc(var(--edge-y) - 42px)}}
+@media(prefers-reduced-motion:reduce){.tour-click-ring,.tour-drag-demo *{animation:none!important}}
