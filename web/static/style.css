@@ -280,3 +280,6 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 #recoveryDialog::backdrop{background:#132c3666}
 #draftList{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;margin-bottom:18px}
 #draftList button{text-align:left;overflow-wrap:anywhere}
+
+/* Native file menu and quick actions replace only the desktop sidebar header. */
+.desktop-editor .sidebar-header{display:none}

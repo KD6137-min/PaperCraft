@@ -53,7 +53,7 @@ if (-not $SkipSmokeTest) {
         $env:PYTHONPATH = $null
         $env:PYTHONHOME = $null
         $exe = Join-Path $root 'dist\答题卡生成器\答题卡生成器.exe'
-        $resultDir = Join-Path $root 'build\desktop-frozen-smoke'
+        $resultDir = Join-Path $root ('build\desktop-frozen-smoke-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
         $report = Join-Path $resultDir 'results.json'
         if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
         $proc = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"{0}"' -f $resultDir)) -PassThru -WindowStyle Hidden
