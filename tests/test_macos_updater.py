@@ -33,7 +33,12 @@ def test_only_installed_bundle_is_eligible(tmp_path):
 def test_symlinked_installation_is_not_replaced(tmp_path):
     home=tmp_path/'home';source=app_at(tmp_path/'source'/APP_NAME)
     target=home/'Applications'/APP_NAME;target.parent.mkdir(parents=True)
-    target.symlink_to(source.parent.parent.parent,target_is_directory=True)
+    try:
+        target.symlink_to(source.parent.parent.parent,target_is_directory=True)
+    except OSError as error:
+        if getattr(error, "winerror", None) == 1314:
+            pytest.skip("Windows 用户缺少创建符号链接权限；macOS 上仍需运行此回归")
+        raise
     assert installed_app(target/'Contents/MacOS/答题卡生成器',home=home) is None
 
 
