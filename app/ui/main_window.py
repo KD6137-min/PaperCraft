@@ -740,7 +740,15 @@ class MainWindow(QMainWindow):
         if self.project.has_manual_slots():
             blocks = [b for p in self.layout.pages for b in p.subjective_blocks]
             if blocks:
-                last = blocks[-1]
+                # Keep a newly added question in its own type group.  Using
+                # the last visual block here can anchor a new fill question
+                # after a later short/calculation question and make the
+                # following non-fill block appear to be squeezed.  The
+                # layout engine can then reflow the following questions and
+                # advance them to the next page when the current column is
+                # full.
+                last = next((block for block in reversed(blocks)
+                             if block.kind == kind), blocks[-1])
                 q.slot_page = last.page_index
                 q.slot_column = "R" if last.column_id.endswith("-R") else "L"
         self.project.touch()

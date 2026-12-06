@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QDialog, QPushButton
 
 from app.layout import build_layout
 from app.model.project import Project
@@ -497,6 +497,31 @@ def test_manual_layout_moves_selected_question_between_pages_and_columns(window)
     assert window.project.has_manual_slots()
     window._reset_manual_layout()
     assert not window.project.has_manual_slots()
+
+
+def test_new_fill_question_anchors_after_fill_group_not_last_visual_block(window, monkeypatch) -> None:
+    class FakeFillDialog:
+        def __init__(self, parent):
+            self.kind = "fill"
+            self.category = "subjective"
+            self.score = 2.0
+            self.height_mm = 14.0
+
+        def exec(self):
+            return QDialog.Accepted
+
+    window._select_from_panel(window.project.subjective_questions[0].id)
+    window._move_selected_slot(1, None)
+    assert window.project.has_manual_slots()
+    before = [b for page in window.layout.pages for b in page.subjective_blocks]
+    last_fill = next(b for b in reversed(before) if b.kind == "fill")
+    last_visual = before[-1]
+    assert last_fill.question_id != last_visual.question_id
+    monkeypatch.setattr("app.ui.main_window.AddQuestionDialog", FakeFillDialog)
+    window._add_question_dialog()
+    added = window.project.subjective_questions[-1]
+    assert (added.slot_page, added.slot_column) == (
+        last_fill.page_index, "R" if last_fill.column_id.endswith("-R") else "L")
 
 
 def test_manual_move_keeps_major_header_and_question_order(window) -> None:
