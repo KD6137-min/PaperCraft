@@ -192,6 +192,18 @@ def test_no_objective_subjective_starts_after_header_or_right_column() -> None:
     assert all(b.column_id != "p1-L" for p in layout.pages for b in p.subjective_blocks)
 
 
+def test_fill_questions_start_in_first_page_right_and_continue_to_next_page() -> None:
+    project = Project.capacity_example(0)
+    for _ in range(8):
+        project.add_subjective("fill", 2.0, 30.0)
+    layout = build_layout(project)
+    assert not layout.errors, [i.message for i in layout.errors]
+    blocks = [b for p in layout.pages for b in p.subjective_blocks]
+    assert blocks[0].column_id == "p1-R"
+    assert any(b.page_index >= 2 for b in blocks)
+    assert not any(b.column_id == "p1-L" for b in blocks)
+
+
 def test_too_small_paper_height_is_rejected() -> None:
     project = Project.capacity_example(20)
     project.paper_spec.height_mm = 120.0

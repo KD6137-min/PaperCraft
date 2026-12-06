@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -260,7 +261,11 @@ def main():
             screenshot('client-download-dialog.png')
             click('#clientDownloadDialog a[href$=".dmg"]')
             wait_for(lambda: bool(app_downloads), 'native macOS disk image download', 40)
-            assert app_downloads[0]['name'] == '答题卡生成器-macOS-arm64.dmg', app_downloads
+            # Qt may append " (1)" when the user's Downloads folder already
+            # contains the DMG; the server URL and attachment remain the same.
+            assert re.fullmatch(r'答题卡生成器-macOS-arm64(?: \([1-9][0-9]*\))?\.dmg',
+                                app_downloads[0]['name']), app_downloads
+            assert app_downloads[0]['url'].endswith('/answer-card/downloads/answer-card-macos-arm64.dmg')
             assert app_downloads[0]['size'] > 0, app_downloads
             assert page.url().toString() == target_url
             (OUTPUT / 'app-download.json').write_text(json.dumps(app_downloads, ensure_ascii=False, indent=2), encoding='utf-8')

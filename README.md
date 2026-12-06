@@ -127,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 
 项目默认保存到 `~/Documents/PaperCraft/我的答题卡`，PDF 默认导出到 `~/Documents/PaperCraft/导出文件`；设置、草稿、日志和临时缓存位于 `~/Library/Application Support/PaperCraft`，不会写入 `.app` 包。macOS 会从当前用户的 `~/Library/Fonts` 或系统的 `/Library/Fonts` 加载已安装的 `simsun.ttc`、`simhei.ttf`；字体文件不复制进应用包，其他 Mac 也需自行安装这两款字体才能得到同样的印刷字体。构建脚本的打包版验收会检查导出的 PDF 确实嵌入 SimSun 和 SimHei。当前构建只面向 Apple Silicon，未使用 Apple Developer ID 证书、未公证，其他 Mac 的 Gatekeeper 仍可能拦截；不能把这个本机包当作已获 Apple 信任的公开发行版。
 
-macOS 更新发行包需命名为 `answer-card-<版本>-macos-arm64.dmg`，与签名清单一起分别放到网关的 `answer-card-releases/` 和 `answer-card-updates/macos-arm64.json`；签名工具在保有既有发行私钥的 Windows 发行机运行：`python -m tools.release_signing sign answer-card-<版本>-macos-arm64.dmg --platform macos-arm64 --version <版本> --minimum <最低兼容版本> --output macos-arm64.json`。私钥不进入仓库和应用包。新版本必须增加 `app.APP_VERSION`，并在发布前完成构建、离线 smoke、人工安装/回退验收，以及面向其他 Mac 时所需的 Developer ID 签名和公证；最后再对最终 DMG 生成更新清单。当前本机没有私钥或服务器发布权限，不能在本机构造可信生产清单。
+macOS 更新发行包需命名为 `answer-card-<版本>-macos-arm64.dmg`，与签名清单一起分别放到网关的 `answer-card-releases/` 和 `answer-card-updates/macos-arm64.json`；签名工具在保有既有发行私钥的 Windows 发行机运行：`python -m tools.release_signing sign answer-card-<版本>-macos-arm64.dmg --platform macos-arm64 --version <版本> --minimum <最低兼容版本> --output macos-arm64.json`。私钥不进入仓库和应用包。新版本必须增加 `app.APP_VERSION`，并在发布前完成构建、离线 smoke、人工安装/回退验收，以及面向其他 Mac 时所需的 Developer ID 签名和公证；最后再对最终 DMG 生成更新清单。网页已提供首次安装 DMG，但 macOS 生产更新清单尚未发布，不能把当前下载等同于已启用线上自动升级。
 
 ## 已知限制与未验证项
 
