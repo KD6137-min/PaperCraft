@@ -201,6 +201,17 @@ def test_repeated_fill_insertions_reflow_without_column_capacity_error(qapp):
     assert r['summary']['page_count'] >= 3
 
 
+def test_moving_fill_question_moves_remaining_fill_group_to_next_page(qapp):
+    r = initial()
+    fills = [q['id'] for q in r['project']['subjective_questions'] if q['kind'] == 'fill']
+    r = render_project(edit(r, 'move-fill-page', id=fills[2], action='fill-next-page'))
+    clean(r)
+    b = blocks(r)
+    assert b[fills[0]]['page_index'] == b[fills[1]]['page_index'] == 1
+    assert all(b[qid]['page_index'] >= 2 for qid in fills[2:])
+    assert r['project']['web_tiling']['fill_breaks'] == [fills[2]]
+
+
 def test_fill_group_can_cover_intermediate_page_without_single_fill_monopoly(qapp):
     r=initial(1)
     first=shorts(r)[0]

@@ -87,6 +87,53 @@ export function moveTiledQuestion(project,id,action) {
   return true;
 }
 
+// Move the selected fill question and the remainder of its contiguous fill
+// group to an adjacent page.  A persisted break keeps the two portions of a
+// fill run separate while preserving the automatic height distribution.
+export function moveTiledFillGroup(project,id,action) {
+  const tile=project.web_tiling, list=project.subjective_questions;
+  const index=list.findIndex(q=>q.id===id), question=list[index], start=tile?.starts?.[id];
+  if(!question || question.kind!=='fill' || !start) throw new Error('请等待预览更新。');
+  if(!['fill-prev-page','fill-next-page'].includes(action)) throw new Error('未知移动操作。');
+  let first=index;
+  while(first>0 && list[first-1].kind==='fill') first--;
+  let last=index;
+  while(last+1<list.length && list[last+1].kind==='fill') last++;
+  const targetPage=action==='fill-prev-page'?start.page-1:start.page+1;
+  if(targetPage<1 || targetPage>30) throw new Error('最多支持 30 页。');
+  const targetColumn=(targetPage-1)*2+(action==='fill-prev-page'?1:0);
+  const geometry=tileGeometry(project,targetColumn);
+  const breaks=new Set(tile.fill_breaks || []);
+  if(index>first) breaks.add(id);
+  else breaks.delete(id);
+  tile.fill_breaks=[...breaks];
+  tile.starts[id]=tilePosition(targetColumn,geometry.top);
+  const next=list[last+1];
+  if(next) {
+    const followingPage=targetPage+1;
+    if(followingPage>30) throw new Error('最多支持 30 页。');
+    const followingColumn=(followingPage-1)*2;
+    const followingGeometry=tileGeometry(project,followingColumn);
+    const oldFollowingColumn=tileColumn(tile.starts[next.id]);
+    tile.starts[next.id]=tilePosition(followingColumn,followingGeometry.top);
+    const shift=followingColumn-oldFollowingColumn;
+    if(shift) for(let i=last+2;i<list.length;i++) {
+      const old=tile.starts[list[i].id], column=tileColumn(old)+shift;
+      if(column<0 || column>=60) throw new Error('最多支持 30 页。');
+      tile.starts[list[i].id]=tilePosition(column,old.y);
+    }
+    if(shift) {
+      const endColumn=tileColumn(tile.end)+shift;
+      if(endColumn<0 || endColumn>=60) throw new Error('最多支持 30 页。');
+      tile.end=tilePosition(endColumn,tile.end.y);
+    }
+  } else {
+    const endColumn=(targetPage-1)*2+1;
+    tile.end=tilePosition(endColumn,tileGeometry(project,endColumn).bottom);
+  }
+  return {first:list[first].id,last:list[last].id,movedFrom:index,targetPage};
+}
+
 function refreshHeaders(project) {
   const list=project.subjective_questions;
   project.web_tiling.headers=Object.fromEntries(list.map((q,i)=>[q.id,i===0 || list[i-1].kind!==q.kind?9:0]));

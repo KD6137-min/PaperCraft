@@ -91,6 +91,10 @@ body.resizing-sidebar { cursor: col-resize; user-select: none; }
   .objective-item .remove-type { flex-basis: 28px; width: 28px; }
 }
 .section-heading { display: flex; justify-content: space-between; }
+.section-heading-actions { display: flex; align-items: center; gap: 7px; }
+.collapse-toggle,.group-collapse-toggle { border: 1px solid #d7e5db; border-radius: 6px; padding: 2px 7px; color: #4f7861; background: #f2f7f3; font-size: 11px; }
+.collapse-toggle { width: 26px; height: 25px; padding: 0; font-size: 15px; line-height: 1; }
+.panel.collapsed > :not(.section-heading) { display: none; }
 .count { color: #98aaa0; font-size: 11px; }
 .add-row { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .panel .add-row label { flex: none; margin: 0; color: #617e6c; }
@@ -108,6 +112,10 @@ body.resizing-sidebar { cursor: col-resize; user-select: none; }
 .question-list { display: flex; flex-direction: column; gap: 9px; }
 .major-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; border-radius: 7px; }
 .major-row + .major-row { border-top: 1px solid #dfe8e2; padding-top: 9px; }
+.major-heading { display: flex; align-items: center; gap: 7px; }
+.major-heading .major-number { flex: 1; }
+.major-summary { color: #82958a; font-size: 10px; white-space: nowrap; }
+.major-row.collapsed .major-questions { display: none; }
 .major-number { display: flex; align-items: center; flex: none; height: 26px; padding: 0 3px; white-space: nowrap; color: #42715c; font-size: 12px; font-weight: 600; cursor: grab; }
 .major-questions { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .question-row { flex: none; width: 100%; min-width: 0; height: 34px; padding: 0 10px; border-radius: 7px; background: #f3f7f4; color: #345344; text-align: center; cursor: grab; }
@@ -268,6 +276,8 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 .fill-boundary.selected::after { opacity: .6; }
 .nav-break { grid-area: 3 / 1; }
 .fill-action-card .remote-button { font-size: 10px; }
+.fill-page-actions { grid-area: 4 / 1 / 5 / 4; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.fill-page-actions .remote-button { min-height: 45px; }
 .blank-delete-button { color: #9a624c; background: #f5ece6; }
 .fill-menu-help { color: #688074; font-size: 11px; line-height: 1.6; }
 .paper-actions { position: relative; }

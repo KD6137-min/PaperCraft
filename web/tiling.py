@@ -139,8 +139,9 @@ class TiledEngine(WebEngine):
         if any(q.id not in saved for q in questions):
             raise ValueError('题目位置不完整，请使用自动排版重新分配空间。')
         units = []
+        fill_breaks = set(self.tile.get('fill_breaks', []))
         for q in questions:
-            if q.kind == 'fill' and units and units[-1][0].kind == 'fill':
+            if q.kind == 'fill' and units and units[-1][0].kind == 'fill' and q.id not in fill_breaks:
                 units[-1].append(q)
             else:
                 units.append([q])
@@ -198,6 +199,7 @@ class TiledEngine(WebEngine):
         # Persist boundaries, not inferred heights or disposable extensions.
         self.project.web_tiling = {'version': 1, 'starts': self.starts,
             'end': deepcopy(self.tile['end']),
+            'fill_breaks': sorted(fill_breaks),
             'minimums': self.minimums,
             'headers': {q.id: (9 if major_map[q.id][1] == 1 else 0) for q in questions},
             'columns': [dict(self._position(i, self._top(i)), top=self._top(i),
