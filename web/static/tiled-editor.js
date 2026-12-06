@@ -138,12 +138,30 @@ export function insertTiledQuestion(project,selectedId,question,beforeId=null) {
   tile.starts[question.id]=before>=0?start:split;
   list.splice(at,0,question);
   refreshHeaders(project);
+  // Fill questions are grouped before later non-fill sections.  Once a fill
+  // group is edited, rebuild the automatic flow so the group can grow into
+  // later columns/pages instead of forcing the user to manage a boundary.
+  if(target.kind==='fill' && question.kind==='fill') {
+    project.web_tiling={version:1};
+    return;
+  }
   const c=tileColumn(tile.starts[question.id]);
   const ownEnd=endOf(project,question.id);
   const previous=list[at-1];
   const needsSpace=(tileColumn(ownEnd)===c && ownEnd.y-tile.starts[question.id].y<tileMinimum(project,question.id)) ||
     (previous && tileColumn(tile.starts[previous.id])===c && tile.starts[question.id].y-tile.starts[previous.id].y<tileMinimum(project,previous.id));
-  if(target.kind==='fill' && question.kind!=='fill' || needsSpace) rebalanceColumn(project,c);
+  if(target.kind==='fill' && question.kind!=='fill' || needsSpace) {
+    try {
+      rebalanceColumn(project,c);
+    } catch(error) {
+      // Insertion has priority over preserving hand-tuned tile boundaries.
+      // Rebuild the automatic flow so the fill group and following questions
+      // are packed into later columns/pages instead of rejecting the add.
+      if(question.kind==='fill' && target.kind==='fill') {
+        project.web_tiling={version:1};
+      } else throw error;
+    }
+  }
 }
 export function removeTiledQuestion(project,id) {
   const tile=project.web_tiling,list=project.subjective_questions;

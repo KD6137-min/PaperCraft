@@ -186,6 +186,21 @@ def test_inserting_short_inside_fill_group_rebalances_local_column(qapp):
     assert r['summary']['counts']['subjective_questions']==9
 
 
+def test_repeated_fill_insertions_reflow_without_column_capacity_error(qapp):
+    r = initial()
+    for index in range(12):
+        fill_id = [q['id'] for q in r['project']['subjective_questions']
+                   if q['kind'] == 'fill'][-1]
+        question = {
+            'id': f'added-fill-{index}', 'kind': 'fill', 'score': 2,
+            'height_mm': 14, 'slot_page': None, 'slot_column': None,
+        }
+        r = render_project(edit(r, 'insert', id=fill_id, question=question))
+    clean(r)
+    assert r['summary']['errors'] == []
+    assert r['summary']['page_count'] >= 3
+
+
 def test_fill_group_can_cover_intermediate_page_without_single_fill_monopoly(qapp):
     r=initial(1)
     first=shorts(r)[0]

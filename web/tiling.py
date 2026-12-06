@@ -267,10 +267,16 @@ class TiledEngine(WebEngine):
                 pending -= fixed
             for q, height in zip(group, heights):
                 major, minor = major_map[q.id]
+                # Keep adjacent fill blocks exactly edge-to-edge after
+                # distributing fractional spare space.  Accumulating the
+                # unrounded quotient can otherwise leave a 1e-6 overlap
+                # after enough newly-added fill questions.
+                top = round(top, 6)
+                height = round(height, 6)
                 self.starts[q.id] = self._position(index, top - (9 if needs_header and cursor == 0 else 0))
                 self._add_block_at(index // 2 + 1, 'R' if index % 2 else 'L',
                     replace(q, height_mm=height), major, minor, top, column_blocks)
-                top += height
+                top = round(top + height, 6)
                 cursor += 1
 
     def _finalize_column(self, col_blocks):
