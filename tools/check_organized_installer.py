@@ -52,17 +52,20 @@ try:
         assert Path(winreg.QueryValueEx(h,'InstallLocation')[0]).resolve()==layout.root
     report['checks'].append('in-place-reinstall-keeps-documents-and-identity')
     # Known legacy bytes are copied into an expendable test folder, never use the original directly.
-    old=out/'旧便携版';old.mkdir()
     original=ROOT/'build/installer-baseline/答题卡生成器'/EXE
-    shutil.copy2(original,old/EXE)
-    (old/'教师答题卡.jypaper').write_bytes(b'keep');(old/'题图.png').write_bytes(b'keep')
-    candidate=identify(old/EXE);assert candidate
-    migration_report=out/'migration.json';migration_report.write_text(json.dumps([candidate],ensure_ascii=False),encoding='utf-8')
-    run([layout.program/'update-helper.exe','--migration','finish','--root',layout.root,'--report',migration_report],out/'migration.log',env=env)
-    assert not (old/EXE).exists()
-    assert (old/'教师答题卡.jypaper').read_bytes()==b'keep' and (old/'题图.png').read_bytes()==b'keep'
-    assert not (layout.updates/'migration-validation').exists()
-    report['checks'].append('real-frozen-migration-removes-only-known-old-exe')
+    if original.is_file():
+        old=out/'旧便携版';old.mkdir()
+        shutil.copy2(original,old/EXE)
+        (old/'教师答题卡.jypaper').write_bytes(b'keep');(old/'题图.png').write_bytes(b'keep')
+        candidate=identify(old/EXE);assert candidate
+        migration_report=out/'migration.json';migration_report.write_text(json.dumps([candidate],ensure_ascii=False),encoding='utf-8')
+        run([layout.program/'update-helper.exe','--migration','finish','--root',layout.root,'--report',migration_report],out/'migration.log',env=env)
+        assert not (old/EXE).exists()
+        assert (old/'教师答题卡.jypaper').read_bytes()==b'keep' and (old/'题图.png').read_bytes()==b'keep'
+        assert not (layout.updates/'migration-validation').exists()
+        report['checks'].append('real-frozen-migration-removes-only-known-old-exe')
+    else:
+        report.setdefault('skipped',[]).append('legacy-portable-migration: verified 1.0.0 baseline exe unavailable')
     uninstaller=next(layout.program.glob('unins*.exe'))
     run([uninstaller,'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG='+str(out/'uninstall.log')],out/'uninstall-process.log',env=env)
     assert 'Process exit code: 0' in (out/'uninstall.log').read_text(encoding='utf-8-sig')

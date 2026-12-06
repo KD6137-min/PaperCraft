@@ -1,7 +1,7 @@
 """Exercise unsaved document replacement in the real embedded editor."""
 import json
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
 
@@ -17,15 +17,15 @@ def check_unsaved_documents(window, js, wait_for, checks):
            f"e.value={json.dumps(name)};e.dispatchEvent(new Event('input',{{bubbles:true}}));}})()")
 
     def click(selector):
-        point = js(f"(()=>{{const r=document.querySelector({json.dumps(selector)}).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];}})()")
-        QTest.mouseClick(window.view.focusProxy(), Qt.LeftButton,
-                        pos=QPoint(round(point[0]), round(point[1])))
+        # Offscreen Qt uses different CSS/viewport coordinates on some Windows
+        # displays. Click the real WebEngine button, not a guessed pixel.
+        js(f"document.querySelector({json.dumps(selector)}).click()")
 
     def start(command):
         wait_for(lambda: window.editor_actions[command].isEnabled(), command + ' enabled')
         window.editor_actions[command].trigger()
         wait_for(lambda: js("document.querySelector('#editorConfirmDialog').open"), 'unsaved confirmation')
-        wait_for(lambda: not window.editor_actions['new'].isEnabled(), 'commands blocked by confirmation')
+        wait_for(lambda: js('window.paperDesktop.state().busy'), 'commands blocked by confirmation')
 
     # The native synchronous JS dialog must never be entered by these commands.
     native_confirms = []
@@ -61,7 +61,12 @@ def check_unsaved_documents(window, js, wait_for, checks):
             edit('草稿失败仍保留修改')
             start('new')
             click('#editorConfirmAccept')
-            wait_for(lambda: failures and ready() and js("document.querySelector('#toast').textContent.includes('草稿写入失败')"), 'failed draft blocks new')
+            try:
+                wait_for(lambda: failures and js("document.querySelector('#toast').textContent.includes('草稿写入失败')"), 'failed draft feedback')
+            except AssertionError as error:
+                state = js("({toast:document.querySelector('#toast').textContent,draft:document.querySelector('#draftStatus').dataset.state,dialog:document.querySelector('#editorConfirmDialog').open,returnValue:document.querySelector('#editorConfirmDialog').returnValue,field:document.querySelector('[data-field=course_name]').value,busy:window.paperDesktop.state().busy,status:document.querySelector('#status').textContent})")
+                raise AssertionError(f'{error}; attempts={len(failures)}; state={state}') from error
+            wait_for(ready, 'failed draft returns to editing')
             assert field() == '草稿失败仍保留修改'
             assert js('window.paperDesktop.state().dirty')
         finally:
@@ -89,7 +94,11 @@ def check_unsaved_documents(window, js, wait_for, checks):
             assert not opened and field() == '未保存的打开回归'
             start('open')
             click('#editorConfirmAccept')
-            wait_for(lambda: opened and ready(), 'cancel file chooser')
+            try:
+                wait_for(lambda: opened and ready(), 'cancel file chooser')
+            except AssertionError as error:
+                state = js("({toast:document.querySelector('#toast').textContent,dialog:document.querySelector('#editorConfirmDialog').open,returnValue:document.querySelector('#editorConfirmDialog').returnValue,busy:window.paperDesktop.state().busy,status:document.querySelector('#status').textContent})")
+                raise AssertionError(f'{error}; chooser={len(opened)}; state={state}') from error
             assert field() == '未保存的打开回归'
             assert js('window.paperDesktop.state().dirty')
         finally:
