@@ -515,14 +515,14 @@ function showActionCard(id, point = null) {
   card.innerHTML = `<div class="image-actions"></div>
     <div class="remote-pad" aria-label="题目位置和分值">
       <label class="card-score">${fill?"本题分值":"分值"}<input type="number" min="0" max="1000" step="${fill?1:.5}" data-qfield="score" aria-label="本题分值"></label>
-      ${fill?button("fill-prev-page","up","上一页","从本题开始的填空题移到上一页","nav-prev"):button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
+      ${fill?button("fill-up","up","上移","与上一道填空题交换位置","nav-prev"):button("prev","up","上一页","移到上一页右栏末尾","nav-prev")}
       ${fill?button("blank-delete","trash","删除此空","删除选中的空","nav-upload blank-delete-button"):button("image","image","上传题图","上传题图","nav-upload upload-button")}
       ${fill?`<label class="card-score blank-card-score" hidden>此空分值<input type="number" min="0" max="1000" step="1" data-popup-blank-score aria-label="此空分值"></label>`:button("left","left","左栏","移到左栏","nav-left")}
       <div class="remote-center"><strong data-card-number></strong><span data-card-blank></span></div>
       ${fill?button("blank-add","plus","新增一空","新增一空并重新均分本题总分","nav-right"):button("right","right","右栏","移到右栏","nav-right")}
       ${fill?button("blank-break","down","移到下一行","从选中的空开始换行","nav-break"):''}
-      ${fill?button("fill-next-page","down","下一页","从本题开始的填空题移到下一页","nav-next"):button("next","down","下一页","移到下一页左栏","nav-next")}
-      ${fill?`<div class="fill-page-actions"><button type="button" class="remote-button" data-action="fill-up" title="与上一道填空题交换位置">${icon("up")}<span>题组内上移</span></button><button type="button" class="remote-button" data-action="fill-down" title="与下一道填空题交换位置">${icon("down")}<span>题组内下移</span></button></div>`:''}
+      ${fill?button("fill-down","down","下移","与下一道填空题交换位置","nav-next"):button("next","down","下一页","移到下一页左栏","nav-next")}
+      ${fill?`<div class="fill-page-actions"><button type="button" class="remote-button" data-action="fill-prev-page" title="将本题及本页前面的填空题移到上一页">${icon("up")}<span>上一页</span></button><button type="button" class="remote-button" data-action="fill-next-page" title="从本题开始的填空题移到下一页">${icon("down")}<span>下一页</span></button></div>`:''}
       ${button("delete","trash","删除本题","删除本题","nav-delete delete-button")}
       <div class="delete-confirm" role="alertdialog" aria-label="确认删除本题" hidden><p></p><div><button data-action="delete-cancel">取消</button><button data-action="delete-confirm">确定删除</button></div></div>
     </div>
@@ -1132,7 +1132,7 @@ async function moveFillGroup(action) {
   const id=selectedId, original=lastResult, point=menuState?.point;
   const candidate=structuredClone(project);
   try {
-    moveTiledFillGroup(candidate,id,action);
+    const movement=moveTiledFillGroup(candidate,id,action);
     candidate.revision=(candidate.revision || 1)+1;
     clearTimeout(renderTimer); renderSerial++; setBusy(true); setStatus("正在移动填空题组并重新排版…");
     const result=await (await api("/api/render",candidate)).json();
@@ -1141,7 +1141,9 @@ async function moveFillGroup(action) {
     if(!moving || moving.page_index!==requested.page || !moving.column_id.endsWith(`-${requested.side}`))
       throw new Error("目标页空间不足，填空题组未移动。");
     acceptResult(result,{record:"移动填空题组"});
-    notify(`已将第${displayNumbers()[id]}题及其后续填空题移到第${requested.page}页。`);
+    notify(action==="fill-prev-page"
+      ? `已将第${displayNumbers()[movement.first]}题${movement.first===id?'':`至第${displayNumbers()[id]}题`}移到第${requested.page}页，后续填空题留在原页。`
+      : `已将第${displayNumbers()[id]}题及其后续填空题移到第${requested.page}页。`);
   } catch(error) {
     if(original) setStatus(`${original.summary.page_count} 页 · ${original.summary.counts.objective_questions} 道客观题 · ${original.summary.counts.subjective_questions} 道主观题`);
     notify(error.message);

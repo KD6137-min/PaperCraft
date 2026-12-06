@@ -213,8 +213,33 @@ def test_moving_fill_question_moves_remaining_fill_group_to_next_page(qapp):
     r = render_project(edit(r, 'move-fill-page', id=fills[2], action='fill-prev-page'))
     clean(r)
     b = blocks(r)
-    assert all(b[fills[0]]['page_index'] == b[qid]['page_index'] for qid in fills)
-    assert r['project']['web_tiling']['fill_breaks'] == []
+    assert all(b[qid]['page_index'] == 1 for qid in fills[:3])
+    assert all(b[qid]['page_index'] == 2 for qid in fills[3:])
+    assert r['project']['web_tiling']['fill_breaks'] == [fills[3]]
+
+
+def test_fifteen_fills_move_eleventh_back_without_moving_later_fills(qapp):
+    r = initial()
+    base = copy.deepcopy(r['project']['subjective_questions'][0])
+    questions = []
+    for number in range(1, 16):
+        question = copy.deepcopy(base)
+        question['id'] = f'fill-{number}'
+        question['height_mm'] = 14
+        questions.append(question)
+    project = copy.deepcopy(r['project'])
+    project['subjective_questions'] = questions
+    project['web_tiling'] = {'version': 1, 'reset': True}
+    r = render_project(project)
+    assert all(blocks(r)[q['id']]['column_id'] == 'p1-R' for q in questions)
+
+    r = render_project(edit(r, 'move-fill-page', id='fill-11', action='fill-next-page'))
+    assert all(blocks(r)[f'fill-{n}']['page_index'] == 2 for n in range(11, 16))
+    r = render_project(edit(r, 'move-fill-page', id='fill-11', action='fill-prev-page'))
+    clean(r)
+    assert all(blocks(r)[f'fill-{n}']['column_id'] == 'p1-R' for n in range(1, 12))
+    assert all(blocks(r)[f'fill-{n}']['page_index'] == 2 for n in range(12, 16))
+    assert r['project']['web_tiling']['fill_breaks'] == ['fill-12']
 
 
 def test_fill_group_can_cover_intermediate_page_without_single_fill_monopoly(qapp):

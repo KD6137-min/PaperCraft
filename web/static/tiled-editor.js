@@ -87,9 +87,9 @@ export function moveTiledQuestion(project,id,action) {
   return true;
 }
 
-// Move the selected fill question and the remainder of its contiguous fill
-// group to an adjacent page.  A persisted break keeps the two portions of a
-// fill run separate while preserving the automatic height distribution.
+// Move a fill group suffix forward, or the current page's prefix backward.
+// Persisted breaks keep the resulting page portions separate while preserving
+// automatic height distribution within each portion.
 export function moveTiledFillGroup(project,id,action) {
   const tile=project.web_tiling, list=project.subjective_questions;
   const index=list.findIndex(q=>q.id===id), question=list[index], start=tile?.starts?.[id];
@@ -105,15 +105,29 @@ export function moveTiledFillGroup(project,id,action) {
   const geometry=tileGeometry(project,targetColumn);
   const breaks=new Set(tile.fill_breaks || []);
   if(action==='fill-prev-page' && index>first) {
-    // Moving a suffix back tries to merge it into the original fill run. The
-    // renderer can then flatten the whole run when the previous page has
-    // enough room; keeping the break here would make start and end coincide.
-    breaks.delete(id);
-    tile.starts[id]=structuredClone(tile.starts[list[first].id]);
-  } else if(index>first) breaks.add(id);
+    // A backward move takes the fill questions from the start of this page
+    // through the selected question. The later questions remain on this page.
+    // Moving the whole suffix back can report a false capacity error even
+    // when there is room for the selected question.
+    let pageFirst=index;
+    while(pageFirst>first && tile.starts[list[pageFirst-1].id].page===start.page) pageFirst--;
+    const movingFirst=list[pageFirst], following=list[index+1];
+    breaks.delete(movingFirst.id);
+    tile.starts[movingFirst.id]=structuredClone(tile.starts[list[first].id]);
+    if(following) {
+      if(following.kind==='fill') breaks.add(following.id);
+      const sourceColumn=(start.page-1)*2;
+      tile.starts[following.id]=tilePosition(sourceColumn,tileGeometry(project,sourceColumn).top);
+    } else {
+      tile.end=tilePosition(targetColumn,geometry.bottom);
+    }
+    tile.fill_breaks=[...breaks];
+    return {first:movingFirst.id,last:list[index].id,movedFrom:pageFirst,targetPage};
+  }
+  if(index>first) breaks.add(id);
   else breaks.delete(id);
   tile.fill_breaks=[...breaks];
-  if(!(action==='fill-prev-page' && index>first)) tile.starts[id]=tilePosition(targetColumn,geometry.top);
+  tile.starts[id]=tilePosition(targetColumn,geometry.top);
   const next=list[last+1];
   if(next) {
     const followingPage=targetPage+1;
