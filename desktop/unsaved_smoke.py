@@ -19,7 +19,9 @@ def check_unsaved_documents(window, js, wait_for, checks):
     def click(selector):
         # Offscreen Qt uses different CSS/viewport coordinates on some Windows
         # displays. Click the real WebEngine button, not a guessed pixel.
-        js(f"document.querySelector({json.dumps(selector)}).click()")
+        answer = js(f"(()=>{{const button=document.querySelector({json.dumps(selector)});button.click();return {{open:document.querySelector('#editorConfirmDialog').open,value:document.querySelector('#editorConfirmDialog').returnValue}};}})()")
+        if selector == '#editorConfirmAccept':
+            assert answer['value'] == 'confirm', f'Confirm click not registered: {answer}'
 
     def start(command):
         wait_for(lambda: window.editor_actions[command].isEnabled(), command + ' enabled')

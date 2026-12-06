@@ -239,9 +239,13 @@ function publishDesktopState() {
   queueMicrotask(async()=>{
     nativeStateQueued=false;
     if(!window.__PAPER_DESKTOP__){webToolbar?.sync(editorState());document.title=webDocumentName+(dirty?' *':'')+' — 答题卡生成器';return;}
-    const signature=JSON.stringify(editorState());
-    if(signature===nativeStateSignature)return;
-    try {const bridge=await window.__paperDesktopBridge;if(bridge){bridge.updateState(signature);nativeStateSignature=signature;}}
+    try {
+      const bridge=await window.__paperDesktopBridge;
+      // A dialog can open/close while the native bridge is resolving. Send the
+      // current state, never an earlier captured state that re-enables menus.
+      const signature=JSON.stringify(editorState());
+      if(bridge && signature!==nativeStateSignature){bridge.updateState(signature);nativeStateSignature=signature;}
+    }
     catch { /* A missing native bridge must not discard edits. */ }
   });
 }
@@ -258,9 +262,33 @@ async function askEditorConfirm(message,{title='确认操作',accept='继续'}={
   $('#editorConfirmMessage').textContent=message;
   $('#editorConfirmAccept').textContent=accept;
   dialog.returnValue='cancel';
-  const answer=new Promise(resolve=>dialog.addEventListener('close',()=>{
-    publishDesktopState();resolve(dialog.returnValue==='confirm');
-  },{once:true}));
+  const answer=new Promise(resolve=>{
+    // Some Qt WebEngine builds close a method=dialog form without delivering a
+    // reliable close event. Resolve on the actual button click/submit/cancel;
+    // otherwise native New/Open can silently do nothing after confirmation.
+    let settled=false;
+    const form=dialog.querySelector('form');
+    const finish=choice=>{
+      if(settled)return;
+      settled=true;
+      dialog.removeEventListener('click',onClick);
+      dialog.removeEventListener('cancel',onCancel);
+      form.removeEventListener('submit',onSubmit);
+      if(dialog.open)dialog.close(choice);
+      publishDesktopState();
+      resolve(choice==='confirm');
+    };
+    const onClick=event=>{
+      const button=event.target.closest('button[value]');
+      if(!button || !dialog.contains(button))return;
+      event.preventDefault();finish(button.value);
+    };
+    const onSubmit=event=>{event.preventDefault();finish(event.submitter?.value || 'cancel');};
+    const onCancel=event=>{event.preventDefault();finish('cancel');};
+    dialog.addEventListener('click',onClick);
+    dialog.addEventListener('cancel',onCancel);
+    form.addEventListener('submit',onSubmit);
+  });
   dialog.showModal();
   dialog.querySelector('[value="cancel"]').focus();
   publishDesktopState();
