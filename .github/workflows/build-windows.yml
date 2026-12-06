@@ -45,12 +45,15 @@ jobs:
           $version = python -c "from app import APP_VERSION; print(APP_VERSION)"
           python -m tools.release_signing sign "dist/releases/$version/answer-card-$version-windows-x64.exe" --version $version --output "dist/releases/$version/stable.json"
       - name: Upload artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: AnswerCard-Desktop-windows-x64
           path: |
             dist/答题卡生成器
             dist/releases
+            build/desktop-frozen-smoke-*/results.json
+            build/desktop-frozen-smoke-*/isolated-storage/软件数据/日志/desktop.log
           retention-days: 30
 
   release:

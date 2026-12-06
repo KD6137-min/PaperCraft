@@ -62,7 +62,13 @@ if (-not $SkipSmokeTest) {
             throw '打包后验收超时，请检查本地应用日志与残留进程'
         }
         $report = Join-Path $resultDir 'results.json'
-        if ($proc.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $report)) { throw '打包后应用验收失败' }
+        if ($proc.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $report)) {
+            Write-Host "打包版退出码：$($proc.ExitCode)；验收目录：$resultDir"
+            if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Raw -Encoding UTF8 | Write-Host }
+            $appLog = Join-Path $resultDir 'isolated-storage/软件数据/日志/desktop.log'
+            if (Test-Path -LiteralPath $appLog) { Get-Content -LiteralPath $appLog -Tail 80 -Encoding UTF8 | Write-Host }
+            throw '打包后应用验收失败'
+        }
         $result = Get-Content -LiteralPath $report -Raw -Encoding UTF8 | ConvertFrom-Json
         if (-not $result.ok) { throw "打包后验收失败：$($result.error)" }
     } finally {
