@@ -210,6 +210,11 @@ def test_moving_fill_question_moves_remaining_fill_group_to_next_page(qapp):
     assert b[fills[0]]['page_index'] == b[fills[1]]['page_index'] == 1
     assert all(b[qid]['page_index'] >= 2 for qid in fills[2:])
     assert r['project']['web_tiling']['fill_breaks'] == [fills[2]]
+    r = render_project(edit(r, 'move-fill-page', id=fills[2], action='fill-prev-page'))
+    clean(r)
+    b = blocks(r)
+    assert all(b[fills[0]]['page_index'] == b[qid]['page_index'] for qid in fills)
+    assert r['project']['web_tiling']['fill_breaks'] == []
 
 
 def test_fill_group_can_cover_intermediate_page_without_single_fill_monopoly(qapp):

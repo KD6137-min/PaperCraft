@@ -104,10 +104,16 @@ export function moveTiledFillGroup(project,id,action) {
   const targetColumn=(targetPage-1)*2+(action==='fill-prev-page'?1:0);
   const geometry=tileGeometry(project,targetColumn);
   const breaks=new Set(tile.fill_breaks || []);
-  if(index>first) breaks.add(id);
+  if(action==='fill-prev-page' && index>first) {
+    // Moving a suffix back tries to merge it into the original fill run. The
+    // renderer can then flatten the whole run when the previous page has
+    // enough room; keeping the break here would make start and end coincide.
+    breaks.delete(id);
+    tile.starts[id]=structuredClone(tile.starts[list[first].id]);
+  } else if(index>first) breaks.add(id);
   else breaks.delete(id);
   tile.fill_breaks=[...breaks];
-  tile.starts[id]=tilePosition(targetColumn,geometry.top);
+  if(!(action==='fill-prev-page' && index>first)) tile.starts[id]=tilePosition(targetColumn,geometry.top);
   const next=list[last+1];
   if(next) {
     const followingPage=targetPage+1;
