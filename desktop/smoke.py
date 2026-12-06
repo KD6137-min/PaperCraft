@@ -334,6 +334,8 @@ def install_smoke_test(app, window, output: Path):
             empty.write_text(json.dumps(empty_state,ensure_ascii=False),encoding='utf-8')
             window.choose_open_path=lambda:str(empty)
             js("window.paperDesktop.command('open')")
+            wait_for(lambda:js("document.querySelector('#editorConfirmDialog').open"),'confirm opening no-subjective project')
+            js("document.querySelector('#editorConfirmAccept').click()")
             wait_for(lambda:ready() and not js("document.querySelectorAll('.hit-block').length"),'open no-subjective project')
             window.onboarding_action.trigger()
             wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'tour without subjective questions')
