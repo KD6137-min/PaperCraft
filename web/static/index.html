@@ -15,6 +15,7 @@
 <body>
   <div class="recovery-bar"><span id="draftStatus" role="status">草稿仅保存在本机</span><button id="recoverDraft" type="button">恢复草稿</button><button id="retryDraft" type="button" title="重试保存本机草稿">保存草稿</button><button id="applyWebUpdate" type="button" hidden>有新版，刷新页面</button><button id="retryPreview" type="button" hidden>重试预览</button></div>
   <dialog id="recoveryDialog" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">恢复本机草稿</h2><p>选择要继续编辑的答题卡。草稿不会上传；请定期手动保存项目文件备份。</p><div id="draftList"></div><button id="closeRecovery" type="button">返回编辑</button></dialog>
+  <dialog id="editorConfirmDialog" class="editor-confirm" aria-labelledby="editorConfirmTitle"><h2 id="editorConfirmTitle">确认操作</h2><p id="editorConfirmMessage"></p><form method="dialog"><button type="submit" value="cancel">返回编辑</button><button id="editorConfirmAccept" type="submit" value="confirm">继续</button></form></dialog>
   <header id="webToolbar" class="sidebar-header web-toolbar" aria-label="顶部菜单栏" hidden>
     <div class="brand"><img src="./favicon.svg" alt=""><div class="brand-name"><strong title="供学生作答的空白答题卡生成器">答题卡生成器</strong></div>
       <button id="downloadApp" class="app-download" type="button" aria-haspopup="dialog" aria-controls="clientDownloadDialog" hidden><span data-icon="download" aria-hidden="true"></span>下载客户端</button>

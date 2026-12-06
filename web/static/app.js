@@ -250,6 +250,22 @@ async function desktopCall(method,...args) {
   if(!bridge)throw new Error('本机文件服务未就绪');
   return new Promise((resolve,reject)=>{try {bridge[method](...args,resolve);}catch(error){reject(error);}});
 }
+async function askEditorConfirm(message,{title='确认操作',accept='继续'}={}) {
+  if(!window.__PAPER_DESKTOP__)return window.confirm(message);
+  const dialog=$('#editorConfirmDialog');
+  if(dialog.open)return false;
+  $('#editorConfirmTitle').textContent=title;
+  $('#editorConfirmMessage').textContent=message;
+  $('#editorConfirmAccept').textContent=accept;
+  dialog.returnValue='cancel';
+  const answer=new Promise(resolve=>dialog.addEventListener('close',()=>{
+    publishDesktopState();resolve(dialog.returnValue==='confirm');
+  },{once:true}));
+  dialog.showModal();
+  dialog.querySelector('[value="cancel"]').focus();
+  publishDesktopState();
+  return answer;
+}
 function restoreHistory(direction) {
   if(editorState().busy || onboarding?.active)return false;
   if(cancelDrag){cancelDrag();notify('已取消本次拖动');return true;}
@@ -278,7 +294,7 @@ async function saveProjectFile(saveAs=false) {
 async function openNativeProject() {
   if(editorState().busy || onboarding?.active)return;
   document.activeElement?.blur();
-  if(dirty && !confirm('当前项目尚未保存，确定打开其他项目？'))return;
+  if(dirty && !await askEditorConfirm('当前项目尚未手动保存。打开其他项目之前会保存本机恢复草稿；建议先手动保存项目文件。确定继续？',{title:'打开其他项目',accept:'不保存项目并打开'}))return;
   nativeSaving=true;publishDesktopState();
   try {
     const result=await desktopCall('readProject');
@@ -1153,7 +1169,7 @@ async function moveFillGroup(action) {
   }
 }
 
-function performAction(action) {
+async function performAction(action) {
   if (action === "close") { closeActionCard(); return; }
   const q = selectedQuestion();
   const confirmation=$(".delete-confirm");
@@ -1208,7 +1224,7 @@ function performAction(action) {
     },action==='blank-add'?'已新增一空，各空已重新均分本题总分。':'已更新填空题。');return;
   }
   if (action === "remove-image") {
-    if (!q.stem_image?.data || !confirm("仅删除本题的题图？题目、分值和提示都会保留。")) return;
+    if (!q.stem_image?.data || !await askEditorConfirm("仅删除本题的题图？题目、分值和提示都会保留。",{title:'删除题图',accept:'删除题图'})) return;
     q.stem_image = null;
     renderQuestionEditor(); positionActionCard(); markChanged("删除题图");
     notify("题图已删除，题目、分值和提示已保留。");
@@ -1224,7 +1240,7 @@ async function exportPdf(allowWarnings = false, snapshot = structuredClone(proje
   try { const response = await api("/api/pdf",snapshot,{"X-Allow-Warnings":allowWarnings ? "1" : "0"}); const blob = await response.blob(); download(blob,name); if(!window.__PAPER_DESKTOP__)notify("PDF 已下载。"); }
   catch (error) {
     const visibleIssues=(error.issues || []).filter(issue=>issue.code!=="score_mismatch");
-    if(error.status===409 && !allowWarnings && (!visibleIssues.length || confirm(`${visibleIssues.map(i=>i.message).join("\n")}\n\n继续导出 PDF？`))) return await exportPdf(true,snapshot);
+    if(error.status===409 && !allowWarnings && (!visibleIssues.length || await askEditorConfirm(`${visibleIssues.map(i=>i.message).join("\n")}\n\n继续导出 PDF？`,{title:'确认导出',accept:'继续导出'}))) return await exportPdf(true,snapshot);
     notify([error.message,...visibleIssues.map(i=>i.message)].join("；"));
   }
   finally { exportingPdf=false;$("#exportPdf").disabled = false; publishDesktopState();scheduleRender(0); }
@@ -1275,7 +1291,7 @@ function bindEvents() {
     }
   });
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
-  document.addEventListener("click", event => {
+  document.addEventListener("click", async event => {
     if(onboarding?.active)return;
     const panelToggle=event.target.closest("[data-collapse-panel]");
     if(panelToggle) {
@@ -1299,7 +1315,7 @@ function bindEvents() {
     const removeType = event.target.closest("[data-remove-objective]");
     if (removeType) {
       const kind = removeType.dataset.removeObjective;
-      if (confirm(`删除${objectiveNames[kind]}及其中的 ${section(kind).question_ids.length} 道题？`)) {
+      if (await askEditorConfirm(`删除${objectiveNames[kind]}及其中的 ${section(kind).question_ids.length} 道题？`,{title:'删除题型',accept:'删除题型'})) {
         section(kind).question_ids = []; renderObjectiveFields(); renderQuestionList(); markChanged();
       }
       return;
@@ -1406,13 +1422,16 @@ function bindEvents() {
   $("#openProject").addEventListener("click",() => window.__PAPER_DESKTOP__ ? openNativeProject() : $("#projectFile").click());
   $("#projectFile").addEventListener("change",async event => {
     const file=event.target.files[0]; event.target.value="";
-    if(!file || (dirty && !confirm("当前项目尚未下载保存，确定打开其他项目？"))) return;
+    if(!file || (dirty && !await askEditorConfirm("当前项目尚未下载保存，确定打开其他项目？",{title:'打开其他项目',accept:'不保存并打开'}))) return;
     if(file.size>16*1024*1024) return notify("项目文件不能超过 16 MB。");
     try { await replaceProject(JSON.parse((await file.text()).replace(/^\uFEFF/,""))); webDocumentName=file.name;publishDesktopState();notify("项目已打开。"); }
     catch(error) { notify(`打开失败：${error.message}`); }
   });
   $("#newProject").addEventListener("click",async () => {
-    if(dirty && !confirm("当前项目尚未下载保存，确定新建？")) return;
+    document.activeElement?.blur();
+    if(dirty && !await askEditorConfirm(window.__PAPER_DESKTOP__?
+      '当前项目尚未手动保存。新建前会保存本机恢复草稿，但建议先手动保存项目文件。确定继续？':
+      '当前项目尚未下载保存，确定新建？',{title:'新建答题卡',accept:'不保存项目并新建'})) return;
     setBusy(true);
     try { const response=await fetch(apiUrl("/api/default")); await replaceProject((await response.json()).project); }
     catch(error) { notify(error.message); }
@@ -1535,10 +1554,10 @@ async function showRecovery() {
 async function init() {
   bindEvents();
   $("#retryPreview").onclick=()=>render();
-  $("#applyWebUpdate").onclick=()=>{
+  $("#applyWebUpdate").onclick=async()=>{
     if(window.__PAPER_DESKTOP__ || editorState().busy || onboarding.active)return;
     document.activeElement?.blur();
-    if(!confirm("网页不保存草稿。请确认已通过“保存项目”下载需要保留的答题卡，并检查文件已保存。刷新后将重新打开空白答题卡，当前编辑内容不会恢复。是否继续刷新？"))return;
+    if(!await askEditorConfirm("网页不保存草稿。请确认已通过“保存项目”下载需要保留的答题卡，并检查文件已保存。刷新后将重新打开空白答题卡，当前编辑内容不会恢复。是否继续刷新？"))return;
     dirty=false;location.reload();
   };
   watchWebUpdates(()=>{$("#applyWebUpdate").hidden=false;});

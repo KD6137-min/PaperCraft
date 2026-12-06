@@ -187,8 +187,11 @@ class DesktopWindow(QMainWindow):
     def editor_command(self, command):
         if self._closing:
             return
-        self.page.runJavaScript(f'Boolean(window.paperDesktop?.command?.({json.dumps(command)}))', 0,
-            lambda accepted: None if accepted else self.statusBar().showMessage('请等待当前操作完成后重试。', 5000))
+        # PySide6 6.7.3 on macOS can crash converting a boolean QVariant in
+        # runJavaScript's result callback. Cross this boundary as text, as we
+        # already do for the editor state, and compare explicitly ("false" is truthy).
+        self.page.runJavaScript(f'JSON.stringify(Boolean(window.paperDesktop?.command?.({json.dumps(command)})))', 0,
+            lambda accepted: None if accepted == 'true' or self._closing else self.statusBar().showMessage('请等待当前操作完成后重试。', 5000))
 
     def refresh_editor_actions(self, state):
         blocked = bool(state.get('busy') or state.get('tour'))
@@ -218,9 +221,9 @@ class DesktopWindow(QMainWindow):
         if self._closing:
             return
         def checked(started):
-            if not started and not self._closing:
+            if started != 'true' and not self._closing:
                 self.statusBar().showMessage('请先完成当前操作，等待预览加载后再打开新手引导。', 6000)
-        self.page.runJavaScript('Boolean(window.paperDesktop?.startOnboarding?.())', 0, checked)
+        self.page.runJavaScript('JSON.stringify(Boolean(window.paperDesktop?.startOnboarding?.()))', 0, checked)
 
     def open_document_folder(self, folder):
         try:

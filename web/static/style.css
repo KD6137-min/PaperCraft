@@ -293,6 +293,13 @@ body.resizing-question,body.resizing-question * { cursor: ns-resize !important; 
 #draftStatus[data-state="error"]{color:#b42318}
 #recoveryDialog{max-width:640px;width:80vw;border:1px solid #cbd7cf;border-radius:12px;padding:24px;color:#243d32}
 #recoveryDialog::backdrop{background:#132c3666}
+#editorConfirmDialog{width:min(440px,calc(100vw - 32px));border:1px solid #cbd7cf;border-radius:14px;padding:25px 27px;color:#243d32;box-shadow:0 22px 70px #102b3540}
+#editorConfirmDialog::backdrop{background:#132c3673}
+#editorConfirmDialog h2{margin:0 0 12px;font-size:18px}
+#editorConfirmDialog p{margin:0;line-height:1.65;white-space:pre-line;color:#52665d}
+#editorConfirmDialog form{display:flex;justify-content:flex-end;gap:9px;margin-top:24px}
+#editorConfirmDialog button{padding:9px 15px;border-radius:8px;background:#edf3ef;color:#315c49;font-weight:600}
+#editorConfirmDialog #editorConfirmAccept{background:#287d65;color:#fff}
 #draftList{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;margin-bottom:18px}
 #draftList button{text-align:left;overflow-wrap:anywhere}
 
