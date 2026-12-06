@@ -140,14 +140,20 @@ def install_smoke_test(app, window, output: Path):
                     window.resize(1050,720);QTest.qWait(100)
                     wait_for(lambda:js("(()=>{const r=document.querySelector('.tour-card').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()"),'tour card fits resized viewport')
                     assert not js("document.querySelector('.tour-drag-demo').hidden")
-                    transforms=[]
-                    for _ in range(3):
-                        transforms.append(js("getComputedStyle(document.querySelector('.tour-drag-moving')).transform"));QTest.qWait(550)
-                    assert len(set(transforms))>1
-                    js("document.querySelector('#tourMotion').click()")
-                    assert js("getComputedStyle(document.querySelector('.tour-drag-moving')).animationPlayState")=='paused'
+                    reduced_motion=js("matchMedia('(prefers-reduced-motion: reduce)').matches")
+                    animation=js("(()=>{const s=getComputedStyle(document.querySelector('.tour-drag-moving'));return {name:s.animationName,duration:s.animationDuration,playState:s.animationPlayState};})()")
+                    if reduced_motion:
+                        assert animation['name']=='none'
+                        assert js("document.querySelector('#tourMotion').disabled")
+                    else:
+                        assert animation=={'name':'tourDrag','duration':'3s','playState':'running'}
+                        js("document.querySelector('#tourMotion').click()")
+                        assert js("getComputedStyle(document.querySelector('.tour-drag-moving')).animationPlayState")=='paused'
+                        assert js("document.querySelector('#tourMotion').getAttribute('aria-pressed')")=='true'
                     window.grab().save(str(output/'onboarding-drag.png'))
-                    js("document.querySelector('#tourMotion').click()")
+                    if not reduced_motion:
+                        js("document.querySelector('#tourMotion').click()")
+                        assert js("getComputedStyle(document.querySelector('.tour-drag-moving')).animationPlayState")=='running'
                 js("document.querySelector('#tourNext').click()")
             assert js("document.querySelector('.position-switch').dataset.position")=='after'
             assert js("document.querySelector('#newQuestionKind').value")==''
