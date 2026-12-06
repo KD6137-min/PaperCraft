@@ -139,8 +139,9 @@ class TiledEngine(WebEngine):
         if any(q.id not in saved for q in questions):
             raise ValueError('题目位置不完整，请使用自动排版重新分配空间。')
         units = []
+        fill_breaks = set(self.tile.get('fill_breaks', []))
         for q in questions:
-            if q.kind == 'fill' and units and units[-1][0].kind == 'fill':
+            if q.kind == 'fill' and units and units[-1][0].kind == 'fill' and q.id not in fill_breaks:
                 units[-1].append(q)
             else:
                 units.append([q])
@@ -175,7 +176,10 @@ class TiledEngine(WebEngine):
                 pieces[0] = (index, top + 9, bottom)
                 used_headers.add(major.major_index)
             if unit[0].kind == 'fill':
-                self._fill_group(unit, pieces, major_map, column_blocks, needs_header)
+                if unit[0].id in fill_breaks and start['page'] > 1:
+                    self._compact_fill_group(unit, pieces, major_map, column_blocks, needs_header)
+                else:
+                    self._fill_group(unit, pieces, major_map, column_blocks, needs_header)
             else:
                 q = unit[0]
                 original = None
@@ -198,6 +202,7 @@ class TiledEngine(WebEngine):
         # Persist boundaries, not inferred heights or disposable extensions.
         self.project.web_tiling = {'version': 1, 'starts': self.starts,
             'end': deepcopy(self.tile['end']),
+            'fill_breaks': sorted(fill_breaks),
             'minimums': self.minimums,
             'headers': {q.id: (9 if major_map[q.id][1] == 1 else 0) for q in questions},
             'columns': [dict(self._position(i, self._top(i)), top=self._top(i),
@@ -209,6 +214,29 @@ class TiledEngine(WebEngine):
         self.project.fixed_height_ids = set()
         self.project.primary_end_ids = set()
         self.project.placement_base_heights = {}
+
+    def _compact_fill_group(self, unit, pieces, major_map, column_blocks, needs_header):
+        """Keep a manually moved later-page fill run at its natural heights.
+
+        A page break reserves the next page for these questions, but does not
+        turn all whitespace before the following section into fill height.
+        """
+        piece = 0
+        index, top, bottom = pieces[piece]
+        for number, q in enumerate(unit):
+            height = max(self.minimums[q.id], q.fill_height_mm or q.height_mm)
+            while top + height > bottom + .001:
+                piece += 1
+                if piece >= len(pieces):
+                    raise ValueError('目标页空间不足，无法容纳全部填空题。')
+                index, top, bottom = pieces[piece]
+            top = round(top, 6)
+            height = round(height, 6)
+            self.starts[q.id] = self._position(index, top - (9 if needs_header and number == 0 else 0))
+            major, minor = major_map[q.id]
+            self._add_block_at(index // 2 + 1, 'R' if index % 2 else 'L',
+                replace(q, height_mm=height), major, minor, top, column_blocks)
+            top = round(top + height, 6)
 
     def _fill_group(self, unit, pieces, major_map, column_blocks, needs_header):
         if len(pieces) > len(unit):

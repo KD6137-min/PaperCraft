@@ -173,6 +173,8 @@ def install_smoke_test(app, window, output: Path):
             assert window.onboarding_preferences.hasSeen()
             window.resize(1440,950)
             report['checks'].append('welcome-objective-four-insertion-actions-and-nonmutating-tour')
+            from desktop.unsaved_smoke import check_unsaved_documents
+            check_unsaved_documents(window, js, wait_for, report['checks'])
             assert js("getComputedStyle(document.querySelector('.sidebar-header')).display==='none'")
             edited('撤销验收')
             wait_for(lambda:window.editor_actions['undo'].isEnabled(),'native undo enabled')
@@ -237,9 +239,10 @@ def install_smoke_test(app, window, output: Path):
             window.grab().save(str(output/'desktop.png'))
             # Open through the native menu and keep its path for subsequent Save.
             window.choose_open_path=lambda:str(project)
-            window.page.javaScriptConfirm=lambda origin,message:True
             wait_for(lambda:ready() and not js('window.paperDesktop.state().busy') and window.editor_actions['open'].isEnabled(),'native open enabled after PDF')
             window.editor_actions['open'].trigger()
+            wait_for(lambda:js("document.querySelector('#editorConfirmDialog').open"),'unsaved open confirmation')
+            js("document.querySelector('#editorConfirmAccept').click()")
             wait_for(lambda:ready() and js("document.querySelector('[data-field=course_name]').value")=='离线验收课程','reopen project')
             assert not js('window.paperDesktop.state().dirty')
             assert not js('window.paperDesktop.state().canUndo')

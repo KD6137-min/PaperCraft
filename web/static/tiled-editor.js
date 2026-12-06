@@ -25,6 +25,45 @@ function fullPageEnd(project,page) {
   const c=(page-1)*2+1;
   return tilePosition(c,tileGeometry(project,c).bottom);
 }
+function compactFillEnd(project,first,last,column) {
+  const list=project.subjective_questions, tile=project.web_tiling;
+  let geometry=tileGeometry(project,column);
+  let y=geometry.top+(tile.headers?.[list[first].id] || 0);
+  for(let i=first;i<=last;i++) {
+    const q=list[i];
+    const height=Math.max(tile.minimums?.[q.id] || 14,q.fill_height_mm || q.height_mm || 14);
+    if(height>geometry.bottom-geometry.top+.001)throw new Error('填空题高度超过单栏可用空间。');
+    if(y+height>geometry.bottom+.001) {
+      column++;
+      geometry=tileGeometry(project,column);
+      y=geometry.top;
+    }
+    y+=height;
+  }
+  return tilePosition(column,y);
+}
+function settleFollowingStarts(project,first,afterFill) {
+  const tile=project.web_tiling,list=project.subjective_questions;
+  let required=afterFill;
+  for(let i=first;i<list.length;i++) {
+    const q=list[i],old=tile.starts[q.id];
+    let column=tileColumn(old),y=old.y;
+    if(tileCompare(old,required)<0) {column=tileColumn(required);y=required.y;}
+    let geometry=tileGeometry(project,column);
+    const minimum=tileMinimum(project,q.id);
+    if(y+minimum>geometry.bottom+.001) {
+      column++;
+      geometry=tileGeometry(project,column);
+      y=geometry.top;
+      if(y+minimum>geometry.bottom+.001)throw new Error('题目高度超过单栏可用空间。');
+    }
+    const position=tilePosition(column,y);
+    tile.starts[q.id]=position;
+    required=tilePosition(column,y+minimum);
+  }
+  if(tileCompare(tile.end,required)<0)
+    tile.end=fullPageEnd(project,tile.starts[list.at(-1).id].page);
+}
 export function addTiledPage(project) {
   const last=project.subjective_questions.at(-1);
   if(!last || last.kind==='fill') throw new Error('请先添加一道非填空主观题，再新增续答页。');
@@ -85,6 +124,65 @@ export function moveTiledQuestion(project,id,action) {
   if(id===last.id || tileCompare(lastStart,tile.end)>=0)
     tile.end=fullPageEnd(project,lastStart.page);
   return true;
+}
+
+// Move a fill group suffix forward, or the current page's prefix backward.
+// Persisted breaks keep the resulting page portions separate. Later-page fill
+// questions remain compact so following subjective questions can use the rest.
+export function moveTiledFillGroup(project,id,action) {
+  const tile=project.web_tiling, list=project.subjective_questions;
+  const index=list.findIndex(q=>q.id===id), question=list[index], start=tile?.starts?.[id];
+  if(!question || question.kind!=='fill' || !start) throw new Error('请等待预览更新。');
+  if(!['fill-prev-page','fill-next-page'].includes(action)) throw new Error('未知移动操作。');
+  let first=index;
+  while(first>0 && list[first-1].kind==='fill') first--;
+  let last=index;
+  while(last+1<list.length && list[last+1].kind==='fill') last++;
+  const targetPage=action==='fill-prev-page'?start.page-1:start.page+1;
+  if(targetPage<1 || targetPage>30) throw new Error('最多支持 30 页。');
+  const targetColumn=(targetPage-1)*2+(action==='fill-prev-page'?1:0);
+  const geometry=tileGeometry(project,targetColumn);
+  const breaks=new Set(tile.fill_breaks || []);
+  if(action==='fill-prev-page' && index>first) {
+    // A backward move takes the fill questions from the start of this page
+    // through the selected question. The later questions remain on this page.
+    // Moving the whole suffix back can report a false capacity error even
+    // when there is room for the selected question.
+    let pageFirst=index;
+    while(pageFirst>first && tile.starts[list[pageFirst-1].id].page===start.page) pageFirst--;
+    const movingFirst=list[pageFirst], following=list[index+1];
+    const next=list[last+1];
+    const sourceColumn=(start.page-1)*2;
+    const oldEnd=next?compactFillEnd(project,pageFirst,last,sourceColumn):null;
+    const nextWasAdjacent=next && tileCompare(tile.starts[next.id],oldEnd)===0;
+    breaks.delete(movingFirst.id);
+    tile.starts[movingFirst.id]=structuredClone(tile.starts[list[first].id]);
+    if(following) {
+      if(following.kind==='fill') breaks.add(following.id);
+      tile.starts[following.id]=tilePosition(sourceColumn,tileGeometry(project,sourceColumn).top);
+      if(nextWasAdjacent) {
+        tile.starts[next.id]=compactFillEnd(project,index+1,last,sourceColumn);
+        settleFollowingStarts(project,last+1,tile.starts[next.id]);
+      }
+    } else {
+      tile.end=tilePosition(targetColumn,geometry.bottom);
+    }
+    tile.fill_breaks=[...breaks];
+    return {first:movingFirst.id,last:list[index].id,movedFrom:pageFirst,targetPage};
+  }
+  if(index>first || targetPage>1) breaks.add(id);
+  else breaks.delete(id);
+  tile.fill_breaks=[...breaks];
+  tile.starts[id]=tilePosition(targetColumn,geometry.top);
+  const next=list[last+1];
+  if(next) {
+    const end=compactFillEnd(project,index,last,targetColumn);
+    settleFollowingStarts(project,last+1,end);
+  } else {
+    const endColumn=(targetPage-1)*2+1;
+    tile.end=tilePosition(endColumn,tileGeometry(project,endColumn).bottom);
+  }
+  return {first:list[first].id,last:list[last].id,movedFrom:index,targetPage};
 }
 
 function refreshHeaders(project) {

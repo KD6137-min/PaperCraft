@@ -35,6 +35,11 @@ def install_macos_smoke_test(app,window,output:Path):
             assert window.storage.root.is_relative_to(output)
             report['checks'].append('offline-qt-webengine-editor-and-isolated-storage')
 
+            wait_for(lambda:js("!!document.querySelector('#onboarding[open]')"),'first-use tour')
+            js("document.querySelector('#tourSkip').click()")
+            from desktop.unsaved_smoke import check_unsaved_documents
+            check_unsaved_documents(window, js, wait_for, report['checks'])
+
             from app.render.fonts import font_files,print_font_files,resources_dir
             resources=resources_dir()
             assert (resources/'translations/qtbase_zh_CN.qm').is_file()

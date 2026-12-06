@@ -6,7 +6,7 @@ import {watchWebUpdates} from "./updates.js";
 import {DraftWriter, nativeStore} from "./drafts.js";
 import {apiUrl} from "./api-path.js";
 import {ensureBlanks, setFillTotal, setBlankScore, addBlank, removeBlank, toggleBlankBreak, resizeBlank, fillBoundaryChange, applyFillBoundary} from "./fill-editor.js";
-import {addTiledPage, removeTiledQuestion, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
+import {addTiledPage, removeTiledQuestion, moveTiledFillGroup, tiledDragPosition, applyTiledBoundary} from "./tiled-editor.js";
 import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -47,6 +47,8 @@ let menuState = null;
 let pendingRevealId = null;
 let revealLastPage = false;
 let cancelSidebarDrag = null;
+const collapsedPanels = new Set();
+const collapsedQuestionGroups = new Set();
 const DEFAULT_SIDEBAR_WIDTH = 380;
 let preferredSidebarWidth = DEFAULT_SIDEBAR_WIDTH;
 let zoomDock = {edge:"right", ratio:0};
@@ -248,6 +250,22 @@ async function desktopCall(method,...args) {
   if(!bridge)throw new Error('本机文件服务未就绪');
   return new Promise((resolve,reject)=>{try {bridge[method](...args,resolve);}catch(error){reject(error);}});
 }
+async function askEditorConfirm(message,{title='确认操作',accept='继续'}={}) {
+  if(!window.__PAPER_DESKTOP__)return window.confirm(message);
+  const dialog=$('#editorConfirmDialog');
+  if(dialog.open)return false;
+  $('#editorConfirmTitle').textContent=title;
+  $('#editorConfirmMessage').textContent=message;
+  $('#editorConfirmAccept').textContent=accept;
+  dialog.returnValue='cancel';
+  const answer=new Promise(resolve=>dialog.addEventListener('close',()=>{
+    publishDesktopState();resolve(dialog.returnValue==='confirm');
+  },{once:true}));
+  dialog.showModal();
+  dialog.querySelector('[value="cancel"]').focus();
+  publishDesktopState();
+  return answer;
+}
 function restoreHistory(direction) {
   if(editorState().busy || onboarding?.active)return false;
   if(cancelDrag){cancelDrag();notify('已取消本次拖动');return true;}
@@ -276,7 +294,7 @@ async function saveProjectFile(saveAs=false) {
 async function openNativeProject() {
   if(editorState().busy || onboarding?.active)return;
   document.activeElement?.blur();
-  if(dirty && !confirm('当前项目尚未保存，确定打开其他项目？'))return;
+  if(dirty && !await askEditorConfirm('当前项目尚未手动保存。打开其他项目之前会保存本机恢复草稿；建议先手动保存项目文件。确定继续？',{title:'打开其他项目',accept:'不保存项目并打开'}))return;
   nativeSaving=true;publishDesktopState();
   try {
     const result=await desktopCall('readProject');
@@ -339,7 +357,9 @@ function renderQuestionList() {
   rebuildingQuestionList = true;
   $("#questionList").innerHTML = groups.map(group => {
     const firstId = escapeHtml(group.questions[0].id);
-    return `<div class="major-row" data-group="${firstId}"><span class="major-number" draggable="true" data-major-start="${firstId}" title="第${group.label}大题；拖动调整整组顺序">${group.label}、${kinds[group.kind].replace(/题$/, "")}</span><div class="major-questions">${group.questions.map((q,index) => {
+    const groupKey=group.questions[0].id, collapsed=collapsedQuestionGroups.has(groupKey);
+    const groupScore=group.questions.reduce((sum,q)=>sum+q.score,0);
+    return `<div class="major-row ${collapsed?'collapsed':''}" data-group="${firstId}"><div class="major-heading"><span class="major-number" draggable="true" data-major-start="${firstId}" title="第${group.label}大题；拖动调整整组顺序">${group.label}、${kinds[group.kind].replace(/题$/, "")}</span><span class="major-summary">${group.questions.length} 题 · ${groupScore} 分</span><button type="button" class="group-collapse-toggle" data-collapse-group="${escapeHtml(groupKey)}" aria-expanded="${!collapsed}" title="${collapsed?'展开':'折叠'}${kinds[group.kind]}">${collapsed?'展开':'折叠'}</button></div><div class="major-questions">${group.questions.map((q,index) => {
       const label = `${numbers[q.id]}·${kinds[q.kind].replace(/题$/, "")}·${q.score}分`;
       const blanks=q.kind==='fill'?ensureBlanks(q):[];
       const blankFields=blanks.length?`<div class="blank-scores">${blanks.map((b,i)=>`<label class="chip-score"><button type="button" data-select-blank="${escapeHtml(b.id)}" data-blank-question="${escapeHtml(q.id)}" title="选中第${i+1}空">第${i+1}空</button><input type="number" min="0" max="1000" step="1" data-blank-score="${escapeHtml(b.id)}" data-blank-question="${escapeHtml(q.id)}" value="${b.score}" aria-label="${numbers[q.id]} 第${i+1}空分值"><span>分</span></label>`).join('')}${blanks.some(b=>b.score===0)?'<span class="blank-score-warning">含0分空，请检查各空分值</span>':''}</div>`:'';
@@ -480,6 +500,8 @@ function activateTourStep(step,detail={}){
 }
 
 function selectBlank(questionId,blankId,point=null) {
+  const group=questionGroups(project).find(group=>group.questions.some(q=>q.id===questionId));
+  if(group) collapsedQuestionGroups.delete(group.questions[0].id);
   selectedId=questionId;selectedBlankId=blankId;selectionVisible=true;
   renderQuestionList();drawSelection();showActionCard(questionId,point);
 }
@@ -516,6 +538,7 @@ function showActionCard(id, point = null) {
       ${fill?button("blank-add","plus","新增一空","新增一空并重新均分本题总分","nav-right"):button("right","right","右栏","移到右栏","nav-right")}
       ${fill?button("blank-break","down","移到下一行","从选中的空开始换行","nav-break"):''}
       ${fill?button("fill-down","down","下移","与下一道填空题交换位置","nav-next"):button("next","down","下一页","移到下一页左栏","nav-next")}
+      ${fill?`<div class="fill-page-actions"><button type="button" class="remote-button" data-action="fill-prev-page" title="将本题及本页前面的填空题移到上一页">${icon("up")}<span>上一页</span></button><button type="button" class="remote-button" data-action="fill-next-page" title="从本题开始的填空题移到下一页">${icon("down")}<span>下一页</span></button></div>`:''}
       ${button("delete","trash","删除本题","删除本题","nav-delete delete-button")}
       <div class="delete-confirm" role="alertdialog" aria-label="确认删除本题" hidden><p></p><div><button data-action="delete-cancel">取消</button><button data-action="delete-confirm">确定删除</button></div></div>
     </div>
@@ -543,7 +566,7 @@ function updateMenuButtons() {
   if(q.kind==='fill') {
     const blanks=ensureBlanks(q), index=blanks.findIndex(b=>b.id===selectedBlankId);
     card.querySelector('[data-card-blank]').textContent=index>=0?`第${index+1}空`:'';
-    for(const [action,disabled] of [['fill-up',!adjacentQuestion(project,q.id,-1)],['fill-down',!adjacentQuestion(project,q.id,1)],['blank-add',blanks.length>=30],['blank-delete',index<0 || blanks.length===1],['blank-break',index<=0]])card.querySelector(`[data-action="${action}"]`).disabled=!ready || disabled;
+    for(const [action,disabled] of [['fill-up',!adjacentQuestion(project,q.id,-1)],['fill-down',!adjacentQuestion(project,q.id,1)],['blank-add',blanks.length>=30],['blank-delete',index<0 || blanks.length===1],['blank-break',index<=0],['fill-prev-page',!project.web_tiling || !project.web_tiling.starts?.[q.id] || project.web_tiling.starts[q.id].page<=1],['fill-next-page',!project.web_tiling || !project.web_tiling.starts?.[q.id] || project.web_tiling.starts[q.id].page>=30]])card.querySelector(`[data-action="${action}"]`).disabled=!ready || disabled;
     const br=card.querySelector('[data-action="blank-break"]');
     br.querySelector('span').textContent=blanks[index]?.break_before?'取消此处换行':'移到下一行';
     return;
@@ -1120,10 +1143,37 @@ async function moveSlot(action,{whole=false,showMenu=true}={}) {
   }
 }
 
-function performAction(action) {
+async function moveFillGroup(action) {
+  if (!geometryReady() || !project.web_tiling) return;
+  const id=selectedId, original=lastResult, point=menuState?.point;
+  const candidate=structuredClone(project);
+  try {
+    const movement=moveTiledFillGroup(candidate,id,action);
+    candidate.revision=(candidate.revision || 1)+1;
+    clearTimeout(renderTimer); renderSerial++; setBusy(true); setStatus("正在移动填空题组并重新排版…");
+    const result=await (await api("/api/render",candidate)).json();
+    const moving=result.pages.flatMap(page=>page.layout.subjective_blocks).find(block=>block.question_id===id);
+    const requested=candidate.web_tiling.starts[id];
+    if(!moving || moving.page_index!==requested.page || !moving.column_id.endsWith(`-${requested.side}`))
+      throw new Error("目标页空间不足，填空题组未移动。");
+    acceptResult(result,{record:"移动填空题组"});
+    notify(action==="fill-prev-page"
+      ? `已将第${displayNumbers()[movement.first]}题${movement.first===id?'':`至第${displayNumbers()[id]}题`}移到第${requested.page}页，后续填空题留在原页。`
+      : `已将第${displayNumbers()[id]}题及其后续填空题移到第${requested.page}页。`);
+  } catch(error) {
+    if(original) setStatus(`${original.summary.page_count} 页 · ${original.summary.counts.objective_questions} 道客观题 · ${original.summary.counts.subjective_questions} 道主观题`);
+    notify(error.message);
+  } finally {
+    setBusy(false);
+    if(selectedId===id) showActionCard(id,point);
+  }
+}
+
+async function performAction(action) {
   if (action === "close") { closeActionCard(); return; }
   const q = selectedQuestion();
   const confirmation=$(".delete-confirm");
+  if (["fill-prev-page","fill-next-page"].includes(action)) { moveFillGroup(action); return; }
   if (action === "delete-cancel") {
     if(confirmation) confirmation.hidden=true;
     $(".delete-button")?.setAttribute("aria-expanded","false");
@@ -1174,7 +1224,7 @@ function performAction(action) {
     },action==='blank-add'?'已新增一空，各空已重新均分本题总分。':'已更新填空题。');return;
   }
   if (action === "remove-image") {
-    if (!q.stem_image?.data || !confirm("仅删除本题的题图？题目、分值和提示都会保留。")) return;
+    if (!q.stem_image?.data || !await askEditorConfirm("仅删除本题的题图？题目、分值和提示都会保留。",{title:'删除题图',accept:'删除题图'})) return;
     q.stem_image = null;
     renderQuestionEditor(); positionActionCard(); markChanged("删除题图");
     notify("题图已删除，题目、分值和提示已保留。");
@@ -1190,7 +1240,7 @@ async function exportPdf(allowWarnings = false, snapshot = structuredClone(proje
   try { const response = await api("/api/pdf",snapshot,{"X-Allow-Warnings":allowWarnings ? "1" : "0"}); const blob = await response.blob(); download(blob,name); if(!window.__PAPER_DESKTOP__)notify("PDF 已下载。"); }
   catch (error) {
     const visibleIssues=(error.issues || []).filter(issue=>issue.code!=="score_mismatch");
-    if(error.status===409 && !allowWarnings && (!visibleIssues.length || confirm(`${visibleIssues.map(i=>i.message).join("\n")}\n\n继续导出 PDF？`))) return await exportPdf(true,snapshot);
+    if(error.status===409 && !allowWarnings && (!visibleIssues.length || await askEditorConfirm(`${visibleIssues.map(i=>i.message).join("\n")}\n\n继续导出 PDF？`,{title:'确认导出',accept:'继续导出'}))) return await exportPdf(true,snapshot);
     notify([error.message,...visibleIssues.map(i=>i.message)].join("；"));
   }
   finally { exportingPdf=false;$("#exportPdf").disabled = false; publishDesktopState();scheduleRender(0); }
@@ -1241,8 +1291,23 @@ function bindEvents() {
     }
   });
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
-  document.addEventListener("click", event => {
+  document.addEventListener("click", async event => {
     if(onboarding?.active)return;
+    const panelToggle=event.target.closest("[data-collapse-panel]");
+    if(panelToggle) {
+      const id=panelToggle.dataset.collapsePanel, collapsed=collapsedPanels.has(id);
+      if(collapsed) collapsedPanels.delete(id); else collapsedPanels.add(id);
+      const panel=document.getElementById(id); panel.classList.toggle("collapsed",!collapsed);
+      panelToggle.setAttribute("aria-expanded",String(collapsed)); panelToggle.title=`${collapsed?'折叠':'展开'}${id==='objectivePanel'?'客观题':'主观题'}`;
+      return;
+    }
+    const groupToggle=event.target.closest("[data-collapse-group]");
+    if(groupToggle) {
+      const id=groupToggle.dataset.collapseGroup, collapsed=collapsedQuestionGroups.has(id);
+      if(collapsed) collapsedQuestionGroups.delete(id); else collapsedQuestionGroups.add(id);
+      renderQuestionList();
+      return;
+    }
     if (event.target.closest("#questionList") && Date.now() < suppressListClickUntil) return;
     const blankButton=event.target.closest('[data-select-blank]');
     if(blankButton) {selectBlank(blankButton.dataset.blankQuestion,blankButton.dataset.selectBlank);return;}
@@ -1250,7 +1315,7 @@ function bindEvents() {
     const removeType = event.target.closest("[data-remove-objective]");
     if (removeType) {
       const kind = removeType.dataset.removeObjective;
-      if (confirm(`删除${objectiveNames[kind]}及其中的 ${section(kind).question_ids.length} 道题？`)) {
+      if (await askEditorConfirm(`删除${objectiveNames[kind]}及其中的 ${section(kind).question_ids.length} 道题？`,{title:'删除题型',accept:'删除题型'})) {
         section(kind).question_ids = []; renderObjectiveFields(); renderQuestionList(); markChanged();
       }
       return;
@@ -1357,13 +1422,16 @@ function bindEvents() {
   $("#openProject").addEventListener("click",() => window.__PAPER_DESKTOP__ ? openNativeProject() : $("#projectFile").click());
   $("#projectFile").addEventListener("change",async event => {
     const file=event.target.files[0]; event.target.value="";
-    if(!file || (dirty && !confirm("当前项目尚未下载保存，确定打开其他项目？"))) return;
+    if(!file || (dirty && !await askEditorConfirm("当前项目尚未下载保存，确定打开其他项目？",{title:'打开其他项目',accept:'不保存并打开'}))) return;
     if(file.size>16*1024*1024) return notify("项目文件不能超过 16 MB。");
     try { await replaceProject(JSON.parse((await file.text()).replace(/^\uFEFF/,""))); webDocumentName=file.name;publishDesktopState();notify("项目已打开。"); }
     catch(error) { notify(`打开失败：${error.message}`); }
   });
   $("#newProject").addEventListener("click",async () => {
-    if(dirty && !confirm("当前项目尚未下载保存，确定新建？")) return;
+    document.activeElement?.blur();
+    if(dirty && !await askEditorConfirm(window.__PAPER_DESKTOP__?
+      '当前项目尚未手动保存。新建前会保存本机恢复草稿，但建议先手动保存项目文件。确定继续？':
+      '当前项目尚未下载保存，确定新建？',{title:'新建答题卡',accept:'不保存项目并新建'})) return;
     setBusy(true);
     try { const response=await fetch(apiUrl("/api/default")); await replaceProject((await response.json()).project); }
     catch(error) { notify(error.message); }
@@ -1486,10 +1554,10 @@ async function showRecovery() {
 async function init() {
   bindEvents();
   $("#retryPreview").onclick=()=>render();
-  $("#applyWebUpdate").onclick=()=>{
+  $("#applyWebUpdate").onclick=async()=>{
     if(window.__PAPER_DESKTOP__ || editorState().busy || onboarding.active)return;
     document.activeElement?.blur();
-    if(!confirm("网页不保存草稿。请确认已通过“保存项目”下载需要保留的答题卡，并检查文件已保存。刷新后将重新打开空白答题卡，当前编辑内容不会恢复。是否继续刷新？"))return;
+    if(!await askEditorConfirm("网页不保存草稿。请确认已通过“保存项目”下载需要保留的答题卡，并检查文件已保存。刷新后将重新打开空白答题卡，当前编辑内容不会恢复。是否继续刷新？"))return;
     dirty=false;location.reload();
   };
   watchWebUpdates(()=>{$("#applyWebUpdate").hidden=false;});

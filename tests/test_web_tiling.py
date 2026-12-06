@@ -201,6 +201,124 @@ def test_repeated_fill_insertions_reflow_without_column_capacity_error(qapp):
     assert r['summary']['page_count'] >= 3
 
 
+def test_moving_fill_question_moves_remaining_fill_group_to_next_page(qapp):
+    r = initial()
+    fills = [q['id'] for q in r['project']['subjective_questions'] if q['kind'] == 'fill']
+    r = render_project(edit(r, 'move-fill-page', id=fills[2], action='fill-next-page'))
+    clean(r)
+    b = blocks(r)
+    assert b[fills[0]]['page_index'] == b[fills[1]]['page_index'] == 1
+    assert all(b[qid]['page_index'] >= 2 for qid in fills[2:])
+    assert r['project']['web_tiling']['fill_breaks'] == [fills[2]]
+    r = render_project(edit(r, 'move-fill-page', id=fills[2], action='fill-prev-page'))
+    clean(r)
+    b = blocks(r)
+    assert all(b[qid]['page_index'] == 1 for qid in fills[:3])
+    assert all(b[qid]['page_index'] == 2 for qid in fills[3:])
+    assert r['project']['web_tiling']['fill_breaks'] == [fills[3]]
+
+
+def test_fifteen_fills_move_eleventh_back_without_moving_later_fills(qapp):
+    r = initial()
+    base = copy.deepcopy(r['project']['subjective_questions'][0])
+    questions = []
+    for number in range(1, 16):
+        question = copy.deepcopy(base)
+        question['id'] = f'fill-{number}'
+        question['height_mm'] = 14
+        questions.append(question)
+    project = copy.deepcopy(r['project'])
+    project['subjective_questions'] = questions
+    project['web_tiling'] = {'version': 1, 'reset': True}
+    r = render_project(project)
+    assert all(blocks(r)[q['id']]['column_id'] == 'p1-R' for q in questions)
+
+    r = render_project(edit(r, 'move-fill-page', id='fill-11', action='fill-next-page'))
+    assert all(blocks(r)[f'fill-{n}']['page_index'] == 2 for n in range(11, 16))
+    r = render_project(edit(r, 'move-fill-page', id='fill-11', action='fill-prev-page'))
+    clean(r)
+    assert all(blocks(r)[f'fill-{n}']['column_id'] == 'p1-R' for n in range(1, 12))
+    assert all(blocks(r)[f'fill-{n}']['page_index'] == 2 for n in range(12, 16))
+    assert r['project']['web_tiling']['fill_breaks'] == ['fill-12']
+
+
+def test_moved_fifteenth_fill_does_not_stretch_later_page(qapp):
+    r = render_project(WebProject.default().to_dict())
+    for number in range(6, 20):
+        last_fill = [q['id'] for q in r['project']['subjective_questions']
+                     if q['kind'] == 'fill'][-1]
+        question = {'id': f'fill-{number}', 'kind': 'fill', 'score': 2,
+                    'height_mm': 14, 'slot_page': None, 'slot_column': None}
+        r = render_project(edit(r, 'insert', id=last_fill, question=question))
+    clean(r)
+    before = blocks(r)
+    assert all(before[f'fill-{n}']['column_id'] == 'p1-R' for n in range(6, 16))
+    assert all(before[f'fill-{n}']['column_id'] == 'p2-L' for n in range(16, 20))
+    next_subjective = shorts(r)[0]
+    assert before[next_subjective]['column_id'] == 'p2-L'
+
+    r = render_project(edit(r, 'move-fill-page', id='fill-15', action='fill-next-page'))
+    clean(r)
+    after = blocks(r)
+    assert all(after[f'fill-{n}']['column_id'] == 'p2-L' for n in range(15, 20))
+    assert all(after[f'fill-{n}']['question_rect']['h'] == pytest.approx(14)
+               for n in range(15, 20))
+    assert after['fill-19']['question_rect']['y'] + after['fill-19']['question_rect']['h'] < 100
+    assert after[next_subjective]['column_id'] == 'p2-L'
+    assert after[next_subjective]['question_rect']['y'] >= after['fill-19']['question_rect']['y'] + after['fill-19']['question_rect']['h'] + 9
+    assert r['project']['web_tiling']['fill_breaks'] == ['fill-15']
+    with fitz.open(stream=export_project_pdf(r['project'], True), filetype='pdf') as pdf:
+        assert len(pdf) == r['summary']['page_count']
+
+    r = render_project(edit(r, 'move-fill-page', id='fill-15', action='fill-prev-page'))
+    clean(r)
+    back = blocks(r)
+    assert back['fill-15']['column_id'] == 'p1-R'
+    assert all(back[f'fill-{n}']['column_id'] == 'p2-L' for n in range(16, 20))
+    assert all(back[f'fill-{n}']['question_rect']['h'] == pytest.approx(14)
+               for n in range(16, 20))
+    assert back[next_subjective]['column_id'] == 'p2-L'
+
+
+def test_compact_moved_fills_use_next_column_only_after_first_is_full(qapp):
+    r = initial()
+    base = copy.deepcopy(r['project']['subjective_questions'][0])
+    questions = [dict(copy.deepcopy(base), id=f'fill-{n}', height_mm=14)
+                 for n in range(1, 19)]
+    project = copy.deepcopy(r['project'])
+    project['subjective_questions'] = questions
+    project['web_tiling'] = {'version': 1, 'reset': True}
+    r = render_project(project)
+    r = render_project(edit(r, 'move-fill-page', id='fill-3', action='fill-next-page'))
+    clean(r)
+    moved = [blocks(r)[f'fill-{n}'] for n in range(3, 19)]
+    left = [b for b in moved if b['column_id'] == 'p2-L']
+    right = [b for b in moved if b['column_id'] == 'p2-R']
+    assert len(left) == 15 and len(right) == 1
+    assert all(b['question_rect']['h'] == pytest.approx(14) for b in moved)
+
+
+def test_following_short_uses_second_page_right_when_fills_spill_across_columns(qapp):
+    r = initial()
+    base = copy.deepcopy(r['project']['subjective_questions'][0])
+    questions = [dict(copy.deepcopy(base), id=f'fill-{n}', height_mm=14)
+                 for n in range(1, 19)]
+    short = copy.deepcopy(next(q for q in r['project']['subjective_questions']
+                               if q['kind'] == 'short'))
+    short['id'] = 'following-short'
+    project = copy.deepcopy(r['project'])
+    project['subjective_questions'] = questions + [short]
+    project['web_tiling'] = {'version': 1, 'reset': True}
+    r = render_project(project)
+    r = render_project(edit(r, 'move-fill-page', id='fill-3', action='fill-next-page'))
+    clean(r)
+    b = blocks(r)
+    assert b['fill-18']['column_id'] == 'p2-R'
+    assert b['following-short']['column_id'] == 'p2-R'
+    assert b['following-short']['question_rect']['y'] >= (
+        b['fill-18']['question_rect']['y'] + b['fill-18']['question_rect']['h'] + 9)
+
+
 def test_fill_group_can_cover_intermediate_page_without_single_fill_monopoly(qapp):
     r=initial(1)
     first=shorts(r)[0]
