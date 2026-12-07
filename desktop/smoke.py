@@ -237,11 +237,16 @@ def install_smoke_test(app, window, output: Path):
             assert not window._closing
             wait_for(lambda:pdf.exists() and not window._downloads,'native PDF download',90)
             import fitz
+            from web.pdf_cut_manifest import read_cut_layout
             with fitz.open(pdf) as doc:
                 assert len(doc)==3
                 assert '1-20' in doc[0].get_text()
                 assert '保存期间的新修改' in doc[0].get_text()
-            report['checks'].append('native-pdf-export')
+                embedded=read_cut_layout(doc)
+                assert embedded is not None
+                assert embedded['layout']['page_count']==len(doc)
+                assert embedded['layout']['segments']
+            report['checks'].append('native-pdf-export-with-cut-layout')
             window.grab().save(str(output/'desktop.png'))
             # Open through the native menu and keep its path for subsequent Save.
             window.choose_open_path=lambda:str(project)
