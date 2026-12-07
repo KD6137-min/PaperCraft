@@ -38,6 +38,7 @@ let dirty = false;
 let projectEpoch = 0;
 const desktopDownloads = new Map();
 let rebuildingQuestionList = false;
+let deferredQuestionListRender = false;
 let renderTimer = null;
 let renderSerial = 0;
 let toastTimer = null;
@@ -377,9 +378,13 @@ function renderObjectiveFields() {
 function displayNumbers() { return projectNumbers(project); }
 
 function renderQuestionList() {
-  // A preview response must not discard another score currently being typed.
-  const focused = document.activeElement?.matches("[data-question-score],[data-blank-score]") ? document.activeElement : null;
-  const draft = focused ? {id:focused.dataset.questionScore || focused.dataset.blankQuestion, blank:focused.dataset.blankScore, value:focused.value} : null;
+  // Replacing a focused number input resets its caret in Chromium. Keep the
+  // actual element until editing ends; a preview may finish while it is open.
+  if (document.activeElement?.matches("#questionList [data-question-score],#questionList [data-blank-score]")) {
+    deferredQuestionListRender = true;
+    return;
+  }
+  deferredQuestionListRender = false;
   const numbers = displayNumbers(), groups = questionGroups(project);
   $("#questionCount").textContent = `${project.subjective_questions.length} 题`;
   rebuildingQuestionList = true;
@@ -394,10 +399,6 @@ function renderQuestionList() {
       return `<div class="question-row ${blanks.length?"fill-question-row":""} ${selectionVisible && selectedId === q.id ? "active" : ""}" role="group" draggable="true" data-select="${escapeHtml(q.id)}" title="${label}；拖动排序" aria-label="${label}"><button type="button" class="question-select" aria-label="选中${label}" title="点击题号选题；拖动小框排序"><span class="chip-number">${index+1}.</span></button><label class="chip-score">${blanks.length?"总分":""}<input type="number" min="0" max="1000" step="${blanks.length?1:.5}" data-question-score="${escapeHtml(q.id)}" value="${q.score}" aria-label="${numbers[q.id]} ${kinds[q.kind]}分值" title="直接修改分值；回车确认，Esc 取消"><span class="chip-score-unit">分</span></label>${blankFields}</div>`;
     }).join("")}</div></div>`;
   }).join("") || `<div class="empty-state">选择题型添加第一道主观题</div>`;
-  if (draft) {
-    const input = Array.from(document.querySelectorAll("[data-question-score],[data-blank-score]")).find(el => draft.blank?el.dataset.blankScore===draft.blank && el.dataset.blankQuestion===draft.id:el.dataset.questionScore===draft.id);
-    if (input) { input.value = draft.value; input.focus({preventScroll:true}); }
-  }
   rebuildingQuestionList = false;
 }
 
@@ -1301,9 +1302,14 @@ function bindEvents() {
     const input = event.target;
     if (!input.matches("[data-question-score],[data-blank-score]")) return;
     input.closest(".question-row").draggable = true;
-    // Restored drafts are programmatic values: browsers may not emit a native
-    // change on blur. Commit explicitly, except during a list rebuild.
+    // Programmatic edits may not emit a native change on blur. Commit them
+    // explicitly, except during a list rebuild.
     if (!rebuildingQuestionList) input.dispatchEvent(new Event("change", {bubbles:true}));
+    // A preview may have been deferred while the number input had focus.
+    // Wait until blur completes, so committing the value cannot lose focus.
+    if (deferredQuestionListRender) queueMicrotask(() => {
+      if (deferredQuestionListRender) renderQuestionList();
+    });
   });
   questionList.addEventListener("keydown", event => {
     const input = event.target;

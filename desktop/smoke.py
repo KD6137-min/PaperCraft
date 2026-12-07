@@ -1,4 +1,4 @@
-﻿"""Native shell acceptance test, also runnable inside the frozen executable."""
+"""Native shell acceptance test, also runnable inside the frozen executable."""
 from __future__ import annotations
 
 import json
@@ -192,6 +192,22 @@ def install_smoke_test(app, window, output: Path):
             wait_for(lambda:ready() and js("document.querySelector('[data-field=course_name]').value")=='撤销验收','redo restores text')
             edited('离线验收课程')
             assert js('window.paperDesktop.state().dirty')
+            # A delayed preview must not replace the focused number input:
+            # doing so resets Chromium's caret before the teacher can erase it.
+            for selector in ('#questionList [data-question-score]', '#questionList [data-blank-score]'):
+                js("(()=>{const i=document.querySelector(" + json.dumps(selector) + ");"
+                   "i.value='24';i.focus();window.__scoreFocusRef=i;"
+                   "const title=document.querySelector('[data-field=course_name]');"
+                   "title.dispatchEvent(new Event('input',{bubbles:true}));})()")
+                QTest.keyClick(window.view.focusProxy(), Qt.Key_End)
+                QTest.qWait(650)
+                wait_for(ready, 'preview while editing inline score')
+                assert js('window.__scoreFocusRef.isConnected && document.activeElement===window.__scoreFocusRef')
+                QTest.keyClick(window.view.focusProxy(), Qt.Key_Backspace)
+                assert js('window.__scoreFocusRef.value')=='2', 'Backspace must erase the last digit'
+                js('document.activeElement.blur()')
+                wait_for(lambda:not js('window.__scoreFocusRef.isConnected'), 'deferred score list repaint on blur')
+            report['checks'].append('inline-score-caret-survives-preview-and-backspace')
             report['checks'].append('native-menu-pdf-order-and-undo-redo')
             confirms=[]
             window.confirm_discard=lambda:confirms.append(True) or False
