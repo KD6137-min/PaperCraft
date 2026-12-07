@@ -20,6 +20,7 @@ from app.render.titles import course_title
 from app.render.qtapp import ensure_qt_app
 from web.spec import WEB_FOOTER_Y_FROM_BOTTOM_MM, WEB_TITLE_Y_MM
 from web.cut_qr import first_page_qr
+from web.pdf_cut_manifest import attach_cut_layout
 
 
 class ScoreTableProjectView:
@@ -284,6 +285,7 @@ def web_pdf_bytes(layout: LayoutResult) -> bytes:
             old_height = page.rect.height
             page.set_mediabox(fitz.Rect(0, max(0, old_height - spec.height_mm * PT_PER_MM),
                                        spec.width_mm * PT_PER_MM, old_height))
+        attach_cut_layout(document, layout)
         return document.tobytes(garbage=3, deflate=True)
 
 
