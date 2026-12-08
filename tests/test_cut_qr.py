@@ -112,3 +112,28 @@ def test_pdf_layout_attachment_rejects_mismatched_geometry_and_missing_data(qapp
         pdf.embfile_add(ATTACHMENT_NAME, attached)
         with pytest.raises(ValueError, match="页数"):
             read_cut_layout(pdf)
+
+
+def test_blank_page_export_uses_one_final_layout_in_print_and_attachment(qapp):
+    project = Project.default().to_dict()
+    project["blank_pages"] = 1
+    layout = build_layout(parse_project(project))
+    with fitz.open(stream=export_project_pdf(project, True), filetype="pdf") as pdf:
+        attached = read_cut_layout(pdf)
+        assert attached["layout"]["page_count"] == pdf.page_count == layout.page_count
+        assert attached["qr_payload"] == first_page_qr(layout).payload
+        pix = pdf[0].get_pixmap(dpi=300, colorspace=fitz.csGRAY)
+        image = Image.frombytes('L', (pix.width, pix.height), pix.samples)
+        assert [code.text for code in zxingcpp.read_barcodes(image)] == [attached['qr_payload']]
+        assert layout.pages[-1].blank is True
+
+def test_export_refuses_to_attach_stale_payload(qapp):
+    from web.pdf_cut_manifest import attach_cut_layout
+    layout = build_layout(parse_project(Project.default().to_dict()))
+    modified = Project.default().to_dict()
+    modified["blank_pages"] = 1
+    new_layout = build_layout(parse_project(modified))
+    with fitz.open(stream=web_pdf_bytes(new_layout), filetype="pdf") as pdf:
+        pdf.embfile_del(ATTACHMENT_NAME)
+        with pytest.raises(ValueError, match="不一致"):
+            attach_cut_layout(pdf, new_layout, qr_payload=first_page_qr(layout).payload)

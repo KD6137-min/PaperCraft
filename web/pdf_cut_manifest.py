@@ -15,10 +15,20 @@ SCHEMA = "papercraft.pd1-cut-layout.v1"
 MAX_ATTACHMENT_BYTES = 65536
 
 
-def attach_cut_layout(document, layout) -> None:
-    payload = encode_layout(layout)
+def attach_cut_layout(document, layout, *, qr_payload: str | None = None) -> None:
+    # The attachment uses exactly the payload drawn on the first page.
+    payload = qr_payload if qr_payload is not None else encode_layout(layout)
+    decoded = decode_manifest(payload)
+    if decoded["layout_id"] != layout.layout_hash[:32].lower():
+        raise ValueError("二维码版式编号与最终排版不一致。")
+    if decoded["page_count"] != layout.page_count or decoded["page_count"] != document.page_count:
+        raise ValueError("二维码、最终排版与导出的 PDF 页数不一致。")
+    width_mm, height_mm = decoded["paper_mm"]
+    if any(abs(page.rect.width / PT_PER_MM - width_mm) > .05 or
+           abs(page.rect.height / PT_PER_MM - height_mm) > .05 for page in document):
+        raise ValueError("导出的 PDF 页面尺寸与二维码版式信息不一致。")
     contents = json.dumps({"schema": SCHEMA, "qr_payload": payload,
-                           "layout": decode_manifest(payload)},
+                           "layout": decoded},
                           ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     if len(contents) > MAX_ATTACHMENT_BYTES:
         raise ValueError("切题信息超过 PDF 附件大小限制。")

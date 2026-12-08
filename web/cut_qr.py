@@ -119,8 +119,8 @@ class CutQr:
         return self.rect.w / len(self.matrix)
 
 
-def first_page_qr(layout) -> CutQr:
-    payload = encode_layout(layout)
+def first_page_qr(layout, payload: str | None = None) -> CutQr:
+    payload = payload if payload is not None else encode_layout(layout)
     matrix = _matrix(payload)
     # Keep both top-left scan anchors and the perforated seal line clear.
     seal_x = layout.pages[0].frame.seal_line_x

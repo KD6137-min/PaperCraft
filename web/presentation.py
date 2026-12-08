@@ -146,7 +146,7 @@ def draw_web_info(painter: QPainter, layout: LayoutResult, page) -> None:
               note, 7.8, max_width_mm=box_w - 3.4)
 
 
-def draw_web_page(painter: QPainter, layout: LayoutResult, page) -> None:
+def draw_web_page(painter: QPainter, layout: LayoutResult, page, *, cut_qr=None) -> None:
     print_layout = for_web_print(layout, hide_seal=True)
     # Draw the header separately so alternating column backgrounds precede the
     # existing vector glyphs and brackets, without rasterizing or obscuring them.
@@ -225,7 +225,7 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page) -> None:
             _line(painter, x1, baseline, x2, baseline, 0.35, BLACK)
         finally:
             painter.restore()
-    qr = first_page_qr(layout) if page.page_index == 1 else None
+    qr = (cut_qr or first_page_qr(layout)) if page.page_index == 1 else None
     if layout.project.seal_line:
         draw_web_seal(painter, layout, page, qr)
     if qr is not None:
@@ -258,6 +258,7 @@ def web_pdf_bytes(layout: LayoutResult) -> bytes:
     """
     ensure_qt_app()
     spec = layout.project.paper_spec
+    cut_qr = first_page_qr(layout)
     buffer = QBuffer()
     buffer.open(QIODevice.WriteOnly)
     writer = QPdfWriter(buffer)
@@ -276,7 +277,7 @@ def web_pdf_bytes(layout: LayoutResult) -> bytes:
                 writer.newPage()
             painter.resetTransform()
             painter.scale(scale, scale)
-            draw_web_page(painter, layout, page)
+            draw_web_page(painter, layout, page, cut_qr=cut_qr)
     finally:
         painter.end()
     del writer  # Finish the PDF trailer before reading the buffer.
@@ -285,7 +286,9 @@ def web_pdf_bytes(layout: LayoutResult) -> bytes:
             old_height = page.rect.height
             page.set_mediabox(fitz.Rect(0, max(0, old_height - spec.height_mm * PT_PER_MM),
                                        spec.width_mm * PT_PER_MM, old_height))
-        attach_cut_layout(document, layout)
+        attach_cut_layout(document, layout, qr_payload=cut_qr.payload)
+        from web.pdf_cut_manifest import read_cut_layout
+        read_cut_layout(document)  # Verify before it reaches the teacher.
         return document.tobytes(garbage=3, deflate=True)
 
 
