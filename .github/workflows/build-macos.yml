@@ -1,4 +1,4 @@
-name: build-macos
+﻿name: build-macos
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15-arm64
+    runs-on: macos-15
     permissions:
       contents: read
     steps:
@@ -45,3 +45,4 @@ jobs:
           path: dist/answer-card-*-macos-arm64.dmg
           if-no-files-found: error
           retention-days: 30
+
