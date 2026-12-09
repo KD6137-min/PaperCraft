@@ -1,4 +1,4 @@
-﻿"""Versioned .jygrade bundle builder and validator.
+"""Versioned .jygrade bundle builder and validator.
 
 This module deliberately does not import the PaperCraft runtime.  The prototype
 reads the public .jypaper JSON shape and therefore cannot change the production
@@ -172,6 +172,8 @@ def build_bundle(payload: dict[str, Any]) -> tuple[bytes, dict[str, Any]]:
         allowed = set(question["options"])
         if question["objective"] and any(choice not in allowed for choice in choices):
             raise BundleError(f"题目 {question['display_number']} 包含无效选项。")
+        if len(choices) != len(set(choices)) or (question["kind"] != "multi" and len(choices) > 1):
+            raise BundleError(f"题目 {question['display_number']} 的正确选项数量无效。")
         accepted = [str(value).strip()[:2000] for value in (source.get("accepted_answers") or []) if str(value).strip()]
         text = str(source.get("text", "")).strip()[:20000]
         rubric = []
@@ -201,6 +203,8 @@ def build_bundle(payload: dict[str, Any]) -> tuple[bytes, dict[str, Any]]:
         complete = bool(choices if question["objective"] else (accepted or text or assets))
         if not complete:
             warnings.append(f"{question['display_number']}尚未录入参考答案。")
+        if not source.get("teacher_confirmed", False):
+            warnings.append(f"{question['display_number']}尚未由教师核对。")
         answers.append({
             **question,
             "answer": {

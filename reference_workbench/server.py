@@ -1,4 +1,4 @@
-﻿"""Standalone local HTTP server for the isolated V0.1 workbench."""
+"""Standalone local HTTP server for the isolated V0.1 workbench."""
 from __future__ import annotations
 
 import argparse
@@ -15,6 +15,7 @@ MAX_BODY = 64 * 1024 * 1024
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/session.js": ("session.js", "text/javascript; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
@@ -54,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, (STATIC / name).read_bytes(), media)
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/api/package":
+        if urlsplit(self.path).path not in ("/api/package", "/api/check"):
             self.send_error(404)
             return
         try:
@@ -63,6 +64,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise BundleError("导出请求必须在 1 字节到 64 MB 之间。")
             payload = json.loads(self.rfile.read(length))
             package, manifest = build_bundle(payload)
+            if urlsplit(self.path).path == "/api/check":
+                self._json(200, manifest["validation"])
+                return
             self._send(200, package, "application/vnd.easygrade.reference+zip",
                        filename="reference-answer.jygrade")
         except (BundleError, ValueError, TypeError, json.JSONDecodeError) as exc:

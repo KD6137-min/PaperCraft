@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
@@ -9,10 +9,13 @@
 <body>
 <header>
   <div>
-    <h1>参考答案工作台 <span>V0.1 隔离原型</span></h1>
+    <h1>参考答案工作台 <span>V0.1.1 隔离原型</span></h1>
     <p>只读取现有 .jypaper，不修改答题卡项目，不连接生产 EasyGrade。</p>
   </div>
-  <div class="baseline">PaperCraft 1.1.2 基线隔离</div>
+  <div class="header-actions">
+    <label class="file-button small">打开工作台 / 答题卡<input id="openSession" type="file" accept=".jyref,.jypaper"></label>
+    <button id="saveSession" type="button" hidden>保存工作台 .jyref</button>
+  </div>
 </header>
 <section id="start" class="start-card">
   <h2>1. 打开现有答题卡项目</h2>
@@ -70,11 +73,12 @@
     </section>
 
     <div class="export-bar">
-      <span id="status" role="status">答案暂存在当前页面内存中</span>
+      <span id="status" role="status">请保存 .jyref 工作台文件，关闭页面不会自动保存</span>
       <button id="exportPackage" class="primary" type="button">导出 .jygrade</button>
     </div>
   </section>
 </main>
+<script src="session.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

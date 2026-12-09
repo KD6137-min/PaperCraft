@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 import io
 import json
 import zipfile
@@ -36,7 +36,7 @@ def payload():
         "project": project(),
         "answers": {
             "q-objective-1": {"choices": ["B"], "teacher_confirmed": True},
-            "q-fill-1": {"accepted_answers": ["42", "四十二"]},
+            "q-fill-1": {"accepted_answers": ["42", "四十二"], "teacher_confirmed": True},
             "q-calc-1": {
                 "text": "由公式计算得到 12N",
                 "assets": [{
@@ -158,3 +158,17 @@ def test_standalone_server_exposes_version_and_package_without_papercraft_routes
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+def test_unconfirmed_answers_have_visible_export_warnings():
+    data = payload()
+    data["answers"]["q-calc-1"]["teacher_confirmed"] = False
+    _, manifest = build_bundle(data)
+    assert any("尚未由教师核对" in w for w in manifest["validation"]["warnings"])
+
+
+@pytest.mark.parametrize("choices", [["A", "B"], ["B", "B"]])
+def test_single_choice_must_not_have_multiple_or_duplicate_answers(choices):
+    data = payload()
+    data["answers"]["q-objective-1"]["choices"] = choices
+    with pytest.raises(BundleError, match="数量无效"):
+        build_bundle(data)

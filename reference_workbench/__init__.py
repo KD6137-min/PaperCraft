@@ -1,5 +1,5 @@
-﻿"""Isolated reference-answer workbench prototype."""
+"""Isolated reference-answer workbench prototype."""
 
-WORKBENCH_VERSION = "0.1.0"
+WORKBENCH_VERSION = "0.1.1"
 BUNDLE_FORMAT = "easygrade-reference"
 BUNDLE_SCHEMA_VERSION = 1
