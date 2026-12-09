@@ -12,6 +12,8 @@ from web import WEB_APP_NAME
 from app.layout.types import LayoutResult
 from app.model.project import Project
 from app.model.units import PT_PER_MM
+from app.model.units import Rect
+from app.render.writing_lines import writing_line_segments
 from app.render.draw_page import (
     U, BLACK, LIGHT, GRAY, DARK, _line, _text, _vtext, _rect, _brackets, _fill,
     _text_width_mm, draw_page, _stem_image, _draw_score_table, _draw_course_header,
@@ -199,6 +201,11 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page, *, cut_qr=None)
                 painter.restore()
             if block.kind == "fill":
                 _line(painter, x + 24, y + h - 2.2, x + w - 12, y + h - 2.2, 0.35, BLACK)
+            elif block.kind == "english_writing":
+                answer = part.get("answer_roi")
+                roi = Rect(**answer) if answer else Rect(x + 8, y + 2, w - 16, h - 4)
+                for x1, baseline, x2 in writing_line_segments(roi, header_bottom=y + 8):
+                    _line(painter, x1, baseline, x2, baseline, 0.18, GRAY)
     for block in page.subjective_blocks:
         if block.kind != "fill":
             continue

@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QImageReader, QP
 
 from app.layout.types import LayoutResult, PageLayout
 from app.model.template_spec import PaperSpec
+from app.render.writing_lines import writing_line_segments
 
 U = 10.0  # 1 mm = 10 绘制单位
 
@@ -433,6 +434,10 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
             if image is not None and not image.isNull():
                 sr = b.stem_image_rect
                 painter.drawImage(QRectF(_u(sr.x), _u(sr.y), _u(sr.w), _u(sr.h)), image)
+        if b.kind == "english_writing":
+            for x1, y, x2 in writing_line_segments(
+                    b.answer_roi, header_bottom=b.header_rect.bottom, image=b.stem_image_rect):
+                _line(painter, x1, y, x2, y, 0.18, GRAY)
         if b.kind == "fill":
             _text(painter, rect.x + 10.0, rect.y + 5.0, f"{b.minor_number}、", 9.5,
                   bold=True, template=True)

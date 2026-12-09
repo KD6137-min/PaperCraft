@@ -11,7 +11,7 @@ export function tileGeometry(project,index) {
 export function tileMinimum(project,id) {
   const q=project.subjective_questions.find(q=>q.id===id);
   if(!q) return CONTINUATION_MIN_MM;
-  const base={fill:14,short:37,calculation:47,drawing:47,essay:52,other:37}[q.kind] || 37;
+  const base={fill:14,short:37,calculation:47,drawing:47,essay:52,english_writing:52,other:37}[q.kind] || 37;
   const rect=q.stem_image?.rect;
   return Math.max(base,project.web_tiling.minimums?.[id] || 0,
     q.stem_image?.data?(rect?rect[1]+rect[3]+4:62):0,
