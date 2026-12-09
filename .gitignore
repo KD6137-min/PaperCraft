@@ -29,3 +29,6 @@ deploy/.env*
 
 # Generated manual image test fixtures
 /题图测试素材/
+
+# Versioned Windows and macOS installer collection (binary artifacts).
+/安装包/

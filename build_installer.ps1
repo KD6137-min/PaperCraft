@@ -22,3 +22,6 @@ if (-not $Unsigned) {
     if ($LASTEXITCODE -ne 0) { throw '签名失败，不可发布自动更新' }
 }
 Write-Output ('安装包已生成：'+$output)
+
+& $Python -m tools.manage_installers (Join-Path $output ('answer-card-'+$version+'-windows-x64.exe'))
+if ($LASTEXITCODE -ne 0) { throw 'Installer archive failed' }

@@ -106,3 +106,8 @@ mv -f "$DMG_TEMP" "$DMG"
 echo "构建完成：$APP"
 echo "下载包：$DMG"
 echo "未使用 Apple Developer ID 证书，未公证；Apple Silicon 二进制仅含 PyInstaller 所需的 ad-hoc 签名。"
+
+VERSION="$($PYTHON -c 'from app import APP_VERSION;print(APP_VERSION)')"
+VERSIONED="$ROOT/dist/answer-card-${VERSION}-macos-arm64.dmg"
+cp "$DMG" "$VERSIONED"
+"$PYTHON" -m tools.manage_installers "$VERSIONED"
