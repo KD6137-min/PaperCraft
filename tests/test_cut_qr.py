@@ -124,7 +124,11 @@ def test_blank_page_export_uses_one_final_layout_in_print_and_attachment(qapp):
         assert attached["qr_payload"] == first_page_qr(layout).payload
         pix = pdf[0].get_pixmap(dpi=300, colorspace=fitz.csGRAY)
         image = Image.frombytes('L', (pix.width, pix.height), pix.samples)
-        assert [code.text for code in zxingcpp.read_barcodes(image)] == [attached['qr_payload']]
+        # Other printed digits may be decoded as non-QR barcodes on macOS.
+        # Require exactly one matching layout QR; ignore unrelated symbologies.
+        qr_codes = [code.text for code in zxingcpp.read_barcodes(image)
+                    if code.format == zxingcpp.BarcodeFormat.QRCode]
+        assert qr_codes == [attached['qr_payload']]
         assert layout.pages[-1].blank is True
 
 def test_export_refuses_to_attach_stale_payload(qapp):
