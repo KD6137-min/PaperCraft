@@ -1,0 +1,80 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>参考答案工作台 V0.1</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>参考答案工作台 <span>V0.1 隔离原型</span></h1>
+    <p>只读取现有 .jypaper，不修改答题卡项目，不连接生产 EasyGrade。</p>
+  </div>
+  <div class="baseline">PaperCraft 1.1.2 基线隔离</div>
+</header>
+<section id="start" class="start-card">
+  <h2>1. 打开现有答题卡项目</h2>
+  <p>选择由答题卡生成器保存的 <code>.jypaper</code> 文件。项目只在当前页面中处理。</p>
+  <label class="file-button">选择 .jypaper<input id="projectFile" type="file" accept=".jypaper,application/json"></label>
+  <p id="startError" class="error" role="alert"></p>
+</section>
+<main id="workspace" hidden>
+  <aside>
+    <div class="paper-summary">
+      <strong id="courseName"></strong>
+      <span id="paperMeta"></span>
+    </div>
+    <div class="progress"><span id="progressText"></span><div><i id="progressBar"></i></div></div>
+    <nav id="questionList" aria-label="题目列表"></nav>
+  </aside>
+  <section class="editor">
+    <div class="editor-head">
+      <div><small id="sectionLabel"></small><h2 id="questionTitle"></h2><code id="questionId"></code></div>
+      <label class="confirm"><input id="confirmed" type="checkbox"> 教师已核对</label>
+    </div>
+
+    <section id="objectiveEditor" class="panel" hidden>
+      <h3>正确答案</h3>
+      <div id="optionChoices" class="option-choices"></div>
+    </section>
+
+    <section id="subjectiveEditor" hidden>
+      <div class="panel">
+        <h3>参考答案文本 <small>可选，图片仍作为视觉原件</small></h3>
+        <textarea id="answerText" rows="5" placeholder="可录入纯文本或 OCR 校对文本；不在这里做富文本排版。"></textarea>
+        <label id="acceptedWrap">可接受答案（每行一个）
+          <textarea id="acceptedAnswers" rows="3" placeholder="适合填空题或存在多种等价表达的题目"></textarea>
+        </label>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><div><h3>答案图片与切题</h3><p>支持 PNG/JPEG/WebP，可直接粘贴截图。裁剪是非破坏性的，原图会保留在答案包中。</p></div>
+          <label class="file-button small">添加图片<input id="answerImages" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+        </div>
+        <div id="dropZone" tabindex="0">拖入图片或按 Ctrl+V 粘贴截图</div>
+        <div id="assetList" class="asset-list"></div>
+        <div id="cropEditor" hidden>
+          <div class="crop-toolbar"><strong id="cropName"></strong><button id="resetCrop" type="button">恢复整图</button><button id="removeAsset" class="danger" type="button">删除图片</button></div>
+          <div id="cropStage"><img id="cropImage" alt="待裁剪答案图片"><div id="cropBox"><span title="拖动调整大小"></span></div></div>
+          <p class="crop-help">拖动蓝色框移动裁剪区域，拖动右下角圆点调整大小。</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><div><h3>评分点</h3><p>评分点总分建议与题目满分一致。</p></div><button id="addRubric" type="button">添加评分点</button></div>
+        <div id="rubricList"></div>
+        <div id="rubricTotal" class="rubric-total"></div>
+      </div>
+    </section>
+
+    <div class="export-bar">
+      <span id="status" role="status">答案暂存在当前页面内存中</span>
+      <button id="exportPackage" class="primary" type="button">导出 .jygrade</button>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
