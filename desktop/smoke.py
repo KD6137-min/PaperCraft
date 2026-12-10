@@ -199,12 +199,15 @@ def install_smoke_test(app, window, output: Path):
                    "i.value='24';i.focus();window.__scoreFocusRef=i;"
                    "const title=document.querySelector('[data-field=course_name]');"
                    "title.dispatchEvent(new Event('input',{bubbles:true}));})()")
+                # DOM focus and native WebEngine keyboard focus cross processes.
+                QTest.qWait(50)
                 QTest.keyClick(window.view.focusProxy(), Qt.Key_End)
                 QTest.qWait(650)
                 wait_for(ready, 'preview while editing inline score')
                 assert js('window.__scoreFocusRef.isConnected && document.activeElement===window.__scoreFocusRef')
                 QTest.keyClick(window.view.focusProxy(), Qt.Key_Backspace)
-                assert js('window.__scoreFocusRef.value')=='2', 'Backspace must erase the last digit'
+                wait_for(lambda:js('window.__scoreFocusRef.value')=='2',
+                         'Backspace erases the last digit: '+selector, 5)
                 js('document.activeElement.blur()')
                 wait_for(lambda:not js('window.__scoreFocusRef.isConnected'), 'deferred score list repaint on blur')
             report['checks'].append('inline-score-caret-survives-preview-and-backspace')

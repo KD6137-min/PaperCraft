@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 OBJECTIVE_KINDS: tuple[str, ...] = ("single", "multi", "judge")
-SUBJECTIVE_KINDS: tuple[str, ...] = ("fill", "short", "calculation", "drawing", "essay", "english_writing", "other")
+SUBJECTIVE_KINDS: tuple[str, ...] = ("fill", "short", "calculation", "drawing", "essay", "comprehensive", "english_writing", "other")
 
 OBJECTIVE_KIND_LABELS = {
     "single": "单选题",
@@ -27,6 +27,7 @@ SUBJECTIVE_KIND_LABELS = {
     "calculation": "计算",
     "drawing": "作图",
     "essay": "论述",
+    "comprehensive": "综合",
     "english_writing": "英语作文",
     "other": "其他",
 }
@@ -37,6 +38,7 @@ SUBJECTIVE_TYPE_NAMES = {
     "calculation": "calculation",
     "drawing": "drawing",
     "essay": "essay",
+    "comprehensive": "comprehensive",
     "english_writing": "english_writing",
     "other": "other",
 }
@@ -55,6 +57,7 @@ DEFAULT_SUBJECTIVE_SCORE = {
     "calculation": 10.0,
     "drawing": 10.0,
     "essay": 15.0,
+    "comprehensive": 20.0,
     "english_writing": 15.0,
     "other": 10.0,
 }
@@ -66,6 +69,7 @@ DEFAULT_SUBJECTIVE_HEIGHT = {
     "calculation": 58.0,
     "drawing": 58.0,
     "essay": 65.0,
+    "comprehensive": 65.0,
     "english_writing": 65.0,
     "other": 45.0,
 }
@@ -76,6 +80,7 @@ MIN_SUBJECTIVE_ANSWER = {
     "calculation": 35.0,
     "drawing": 35.0,
     "essay": 40.0,
+    "comprehensive": 40.0,
     "english_writing": 40.0,
     "other": 25.0,
 }

@@ -37,7 +37,7 @@ def cn_number(n: int) -> str:
 OBJECTIVE_MAJOR_NAMES = {"single": "选择题", "multi": "多选题", "judge": "判断题"}
 SUBJECTIVE_MAJOR_NAMES = {
     "fill": "填空题", "short": "简答题", "calculation": "计算题",
-    "drawing": "作图题", "essay": "论述题", "english_writing": "英语作文题", "other": "其他",
+    "drawing": "作图题", "essay": "论述题", "comprehensive": "综合题", "english_writing": "英语作文题", "other": "其他",
 }
 
 

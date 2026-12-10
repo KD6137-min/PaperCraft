@@ -1,6 +1,6 @@
 import {moveTiledQuestion, insertTiledQuestion, reorderTiledQuestions} from "./tiled-editor.js";
 // Pure editing operations, shared by the UI and its regression tests.
-export const MIN_QUESTION_HEIGHTS = {fill:14,short:37,calculation:47,drawing:47,essay:52,english_writing:52,other:37};
+export const MIN_QUESTION_HEIGHTS = {fill:14,short:37,calculation:47,drawing:47,essay:52,comprehensive:52,english_writing:52,other:37};
 export const EDGE_SNAP_MM = 8;
 
 export function normalizeQuestionScore(value) {

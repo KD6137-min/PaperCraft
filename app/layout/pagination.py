@@ -452,8 +452,15 @@ class _Engine:
         for index, block in enumerate(blocks):
             key = (block.column_id, round(block.rect.y, 6))
             top = top_by_bottom.get(key)
+            # y and height are independently rounded to six decimal places.
+            # Equal redistribution (e.g. thirds after a page move) can put the
+            # same physical edge in adjacent quantization buckets. Reuse the
+            # preceding bottom rather than creating a second anchor pair.
+            is_shared = index > 0 and abs(blocks[index - 1].rect.bottom - block.rect.y) <= 2e-6
+            if top is None and is_shared:
+                previous = blocks[index - 1]
+                top = top_by_bottom.get((previous.column_id, round(previous.rect.bottom, 6)))
             if top is None:
-                is_shared = index > 0 and abs(blocks[index - 1].rect.bottom - block.rect.y) < 1e-6
                 top = make(blocks[index - 1].question_id if is_shared else None,
                            block.question_id, block.rect.y,
                            shared=is_shared, draggable=is_shared,

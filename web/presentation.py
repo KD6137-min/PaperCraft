@@ -28,8 +28,8 @@ from web.pdf_cut_manifest import attach_cut_layout
 class ScoreTableProjectView:
     """Supply dotted score-table headings to the existing page painter.
 
-    The painter reads major_sections only for the score table; printed section
-    titles and question positions already come from the unchanged layout.
+    Only multi-question score-table headings receive a dot; singleton
+    sections keep their major label. Layout and question identities stay unchanged.
     This view must only be applied after layout construction, never saved or
     passed back into the layout engine.
     """
@@ -53,7 +53,7 @@ class ScoreTableProjectView:
     def major_sections(self):
         return [
             replace(section, major_label=section.major_label + ".")
-            if section.score_mode == "per_question" else section
+            if section.score_mode == "per_question" and section.count > 1 else section
             for section in self._project.major_sections()
         ]
 
@@ -181,6 +181,8 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page, *, cut_qr=None)
     # The shared painter places fill underlines near the top of each block.
     # Relocate them only in the web print view, preserving the desktop painter.
     by_id = {q.id: q for q in layout.project.subjective_questions}
+    singleton_ids = {section.question_ids[0] for section in layout.project.major_sections()
+                     if section.category == 'subjective' and section.count == 1}
     for block in (b for source in layout.pages for b in source.subjective_blocks):
         parts = getattr(block, "continuations", [])
         if not parts and getattr(block, "continuation_rect", None):
@@ -195,7 +197,7 @@ def draw_web_page(painter: QPainter, layout: LayoutResult, page, *, cut_qr=None)
             try:
                 painter.setClipRect(QRectF(x * U, y * U, w * U, h * U))
                 _text(painter, x + 4, y + min(4, h / 2),
-                      f"（续第{block.minor_number}题）", min(8, h * 2), color=DARK,
+                      ('（续答）' if block.question_id in singleton_ids else f"（续第{block.minor_number}题）"), min(8, h * 2), color=DARK,
                       max_width_mm=max(1, w - 8))
             finally:
                 painter.restore()

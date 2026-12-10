@@ -312,7 +312,7 @@ def _draw_score_table(painter: QPainter, result: LayoutResult, page: PageLayout)
     majors = project.major_sections()
     columns: list[tuple[str, str]] = []
     for major in majors:
-        if major.score_mode == "per_question":
+        if major.score_mode == "per_question" and major.count > 1:
             for qid in major.question_ids:
                 columns.append((f"{major.major_label}{major.minor_numbers[qid]}", ""))
         else:
@@ -416,6 +416,8 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
                      spec: PaperSpec) -> None:
     project = result.project
     by_id = {q.id: q for q in project.subjective_questions}
+    singleton_ids = {section.question_ids[0] for section in project.major_sections()
+                     if section.category == 'subjective' and section.count == 1}
     for bound in page.boundaries:
         # 填空题用横线，不画题框分隔线；其他题只在相邻两题之间画分隔线
         if not (bound.above_question_id and bound.below_question_id):
@@ -439,13 +441,15 @@ def _draw_subjective(painter: QPainter, result: LayoutResult, page: PageLayout,
                     b.answer_roi, header_bottom=b.header_rect.bottom, image=b.stem_image_rect):
                 _line(painter, x1, y, x2, y, 0.18, GRAY)
         if b.kind == "fill":
-            _text(painter, rect.x + 10.0, rect.y + 5.0, f"{b.minor_number}、", 9.5,
-                  bold=True, template=True)
+            if b.question_id not in singleton_ids:
+                _text(painter, rect.x + 10.0, rect.y + 5.0, f"{b.minor_number}、", 9.5,
+                      bold=True, template=True)
             if getattr(b, "fill_slots", None) is None:
                 _line(painter, rect.x + 24.0, rect.y + 5.8, rect.right - 12.0,
                       rect.y + 5.8, 0.35, BLACK)
             continue
-        text = f"第{b.minor_number}题（{b.score:g}分）"
+        prefix = '' if b.question_id in singleton_ids else f"第{b.minor_number}题"
+        text = f"{prefix}（{b.score:g}分）"
         w = _text(painter, rect.x + 10.0, rect.y + 4.0, text, 9.5, bold=True,
                   template=True)
         if q and q.hint:

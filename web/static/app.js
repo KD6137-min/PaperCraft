@@ -10,9 +10,9 @@ import {addTiledPage, removeTiledQuestion, moveTiledFillGroup, tiledDragPosition
 import {normalizeQuestionScore, sectionScoreTotals, MIN_QUESTION_HEIGHTS, EDGE_SNAP_MM, boundaryResize, applyBoundaryResize, applyContinuationResize, freezeQuestionSlots, settlePinnedStarts, newQuestionId, questionGroups, displayNumbers as projectNumbers, insertQuestion, reorderQuestions, moveQuestion, adjacentQuestion, swapQuestion, previewSize, fitImageRect, initialImageRect, resizeImageRect} from "./editor-core.js";
 
 const $ = (selector) => document.querySelector(selector);
-const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",english_writing:"英语作文题",other:"其他"};
+const kinds = {fill:"填空题",short:"简答题",calculation:"计算题",drawing:"作图题",essay:"论述题",comprehensive:"综合题",english_writing:"英语作文题",other:"其他"};
 const objectiveNames = {single:"单选题",multi:"多选题",judge:"判断题"};
-const defaults = {fill:[2,14],short:[10,45],calculation:[10,58],drawing:[10,58],essay:[15,65],english_writing:[15,65],other:[10,45]};
+const defaults = {fill:[2,14],short:[10,45],calculation:[10,58],drawing:[10,58],essay:[15,65],comprehensive:[20,65],english_writing:[15,65],other:[10,45]};
 const minHeights = MIN_QUESTION_HEIGHTS;
 let project = null;
 const history = new ProjectHistory();

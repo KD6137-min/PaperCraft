@@ -126,7 +126,8 @@ def test_multiple_continuations_qr_pdf_and_terminal_retraction(qapp):
     manifest = decode_manifest(encode_layout(layout))
     assert [s['part'] for s in manifest['segments'] if s['part'] > 0] == [1,2,3,4]
     with fitz.open(stream=export_project_pdf(r['project'],True),filetype='pdf') as pdf:
-        assert sum(p.get_text().count('（续第1题）') for p in pdf) == 4
+        assert sum(p.get_text().count('（续答）') for p in pdf) == 4
+        assert all('（续第1题）' not in p.get_text() for p in pdf)
     r = render_project(edit(r,'drag',id=None,column=5,y=23))
     assert r['project']['web_tiling']['end']['side'] == 'L'
     r = render_project(edit(r,'drag',id=None,column=4,y=23))
@@ -402,3 +403,38 @@ def test_growing_objective_section_rebases_subjective_start_without_overlap(qapp
     clean(r)
     assert r['summary']['counts']['objective_questions']==200
     assert_complete_ownership(r)
+
+
+def test_third_question_moved_previous_page_shares_fractional_boundary(qapp):
+    r = initial(3)
+    data = copy.deepcopy(r['project'])
+    ids = shorts(r)
+    for section in data['objective_sections']:
+        section['question_ids'] = []
+    data['subjective_questions'] = [q for q in data['subjective_questions'] if q['kind'] == 'short']
+    data['web_tiling']['starts'] = {
+        ids[0]: {'page': 1, 'side': 'R', 'y': 22},
+        ids[1]: {'page': 1, 'side': 'R', 'y': 128},
+        ids[2]: {'page': 2, 'side': 'L', 'y': 22},
+    }
+    data['web_tiling']['end'] = {'page': 2, 'side': 'R', 'y': 242}
+    r = render_project(data)
+    r = render_project(edit(r, 'move', id=ids[2], action='prev'))
+    for result in (r, render_project(copy.deepcopy(r['project']))):
+        clean(result)
+        assert result['summary']['page_count'] == 1
+        b = blocks(result)
+        for above, below in zip(ids, ids[1:]):
+            assert b[above]['bottom_boundary_id'] == b[below]['top_boundary_id']
+            assert set(b[above]['marker_ids']) & set(b[below]['marker_ids'])
+        page = result['pages'][0]['layout']
+        boundaries = [x for x in page['boundaries'] if x['column_id'] == 'p1-R']
+        assert len(boundaries) == 4  # top + 2 shared edges + bottom
+        assert sum(x['shared'] for x in boundaries) == 2
+        owners = {x['id'] for x in boundaries}
+        assert sum(m['role'] == 'subjective_boundary_anchor' and m['owner_id'] in owners
+                   for m in page['markers']) == 8
+    from web.presentation import web_pdf_bytes
+    from web.pdf_cut_manifest import read_cut_layout
+    with fitz.open(stream=web_pdf_bytes(build_layout(parse_project(r['project']))), filetype='pdf') as pdf:
+        assert len(pdf) == 1 and read_cut_layout(pdf)
