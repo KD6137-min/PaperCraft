@@ -4,8 +4,11 @@ if __name__ == '__main__':
     from multiprocessing import freeze_support
     freeze_support()
     import sys
+    experiment = '--reference-experiment' in sys.argv
+    if experiment and (getattr(sys, 'frozen', False) or '--smoke-test' in sys.argv):
+        raise SystemExit('Reference experiment requires a source launch without --smoke-test')
     running=None
-    if sys.platform=='win32' and '--smoke-test' not in sys.argv:
+    if sys.platform=='win32' and '--smoke-test' not in sys.argv and not experiment:
         from desktop.windows_lifecycle import register_running
         try:running=register_running(probe='--smoke-test' in sys.argv)
         except (RuntimeError,OSError) as error:
@@ -18,7 +21,8 @@ if __name__ == '__main__':
         from desktop.storage_layout import select_layout, TempSession
         smoke = sys.argv[sys.argv.index('--smoke-test') + 1] if '--smoke-test' in sys.argv else None
         storage = select_layout(sys.executable, frozen=getattr(sys, 'frozen', False),
-                                smoke=smoke, development_root=Path(__file__).resolve().parent)
+                                smoke=smoke, development_root=Path(__file__).resolve().parent,
+                                preview=Path(__file__).resolve().parent / 'build' / 'reference-experiment' if experiment else None)
         session = TempSession(storage.cache)
         from desktop.app import main
         raise SystemExit(main(running=running, storage=storage))

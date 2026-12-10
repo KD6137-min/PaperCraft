@@ -64,7 +64,7 @@ def install_smoke_test(app, window, output: Path):
             assert window.storage.root.is_relative_to(output)
             assert Path(window.prefs.fileName()) == window.storage.preferences
             assert window.profile.httpCacheType() == type(window.profile).NoCache
-            assert [action.text() for action in window.menuBar().actions()] == ['文件','编辑','帮助']
+            assert [action.text() for action in window.menuBar().actions()] == ['模式','文件','编辑','帮助']
             assert all(action.menu() is None for action in window.file_menu.actions())
             assert [action.text() for action in window.file_menu.actions() if not action.isSeparator()]==['新建','打开…','保存','另存为…','导出 PDF…','恢复自动草稿…','打开我的答题卡','打开导出文件']
             assert 'saveDraft' not in window.editor_actions

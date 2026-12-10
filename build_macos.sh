@@ -56,6 +56,7 @@ fi
   --add-data "$ROOT/app/resources:app/resources" \
   --add-data "$ROOT/desktop/macos_update_helper.sh:desktop" \
   --add-data "$ROOT/web/static:web/static" \
+  --add-data "$ROOT/reference_workbench/desktop:reference_workbench/desktop" \
   "$ROOT/run_desktop.py"
 
 APP="$ROOT/dist/答题卡生成器.app"

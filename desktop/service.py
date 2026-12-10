@@ -43,6 +43,16 @@ class DesktopHandler(Handler):
         if not self._authorized():
             return
         path = urlsplit(self.path).path
+        if path.startswith('/reference/desktop/'):
+            name = path.removeprefix('/reference/desktop/')
+            allowed = {'index.html': 'text/html', 'style.css': 'text/css',
+                       'model.js': 'text/javascript', 'app.js': 'text/javascript'}
+            if name not in allowed:
+                self._json(404, {'error': '页面不存在'})
+                return
+            file = Path(__file__).resolve().parents[1] / 'reference_workbench' / 'desktop' / name
+            self._send(200, file.read_bytes(), allowed[name] + '; charset=utf-8')
+            return
         if path.startswith('/api/local/images/'):
             try:
                 digest=path.removeprefix('/api/local/images/')

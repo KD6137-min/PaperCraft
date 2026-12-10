@@ -12,14 +12,16 @@ import time
 
 from app import APP_VERSION
 
-from PySide6.QtCore import QByteArray, QSettings, QStandardPaths, QTimer, QUrl, Qt
+from PySide6.QtCore import QByteArray, QFile, QIODevice, QSettings, QStandardPaths, QTimer, QUrl, Qt
 from PySide6.QtGui import QAction, QFont, QIcon, QDesktopServices
-from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox, QStackedWidget
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile,
     QWebEngineScript, QWebEngineSettings, QWebEngineUrlRequestInterceptor,
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWebChannel import QWebChannel
+from desktop.reference_files import ReferenceFiles
 
 from app.i18n import install_translations
 from app.render.fonts import ui_families
@@ -77,7 +79,7 @@ class DesktopPage(QWebEnginePage):
 
 
 class DesktopWindow(QMainWindow):
-    def __init__(self, service, *, page_class=DesktopPage, settings=None, updater=None, storage=None):
+    def __init__(self, service, *, page_class=DesktopPage, settings=None, updater=None, storage=None, reference_example=False):
         super().__init__()
         self.service = service
         self.updater = updater
@@ -101,7 +103,9 @@ class DesktopWindow(QMainWindow):
         if geometry:
             self.restoreGeometry(geometry)
         self.view = QWebEngineView(self)
-        self.setCentralWidget(self.view)
+        self.modes = QStackedWidget(self)
+        self.modes.addWidget(self.view)
+        self.setCentralWidget(self.modes)
         # Off-the-record profile: no remote cookies, browsing history, or cached papers.
         self.profile = QWebEngineProfile(self)
         self.profile.setHttpCacheType(QWebEngineProfile.NoCache)
@@ -110,6 +114,36 @@ class DesktopWindow(QMainWindow):
         self.page = page_class(self.profile, self)
         self.view.setPage(self.page)
         self.view.setContextMenuPolicy(Qt.NoContextMenu)
+        self.reference_view = QWebEngineView(self)
+        self.reference_page = DesktopPage(self.profile, self)
+        self.reference_view.setPage(self.reference_page)
+        self.reference_channel = QWebChannel(self.reference_page)
+        self.reference_files = ReferenceFiles(self)
+        self.reference_channel.registerObject('referenceFiles', self.reference_files)
+        self.reference_page.setWebChannel(self.reference_channel)
+        resource = QFile(':/qtwebchannel/qwebchannel.js')
+        if not resource.open(QIODevice.ReadOnly):
+            raise RuntimeError('Cannot load Qt WebChannel')
+        channel_script = QWebEngineScript()
+        channel_script.setName('reference-channel')
+        channel_script.setInjectionPoint(QWebEngineScript.DocumentCreation)
+        channel_script.setWorldId(QWebEngineScript.MainWorld)
+        channel_script.setSourceCode(bytes(resource.readAll()).decode('utf-8') +
+                                     f'\nwindow.__REFERENCE_EXAMPLE__ = {json.dumps(reference_example)};')
+        resource.close()
+        self.reference_page.scripts().insert(channel_script)
+        self.reference_page.settings().setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, False)
+        self.reference_page.settings().setAttribute(QWebEngineSettings.LocalContentCanAccessFileUrls, False)
+
+        self.modes.addWidget(self.reference_view)
+        self.reference_view.load(QUrl(service.origin + '/reference/desktop/index.html'))
+        mode_menu = self.menuBar().addMenu('模式')
+        design_mode = QAction('答题卡设计', self)
+        answer_mode = QAction('参考答案（考后）', self)
+        design_mode.triggered.connect(lambda: self.set_mode(False))
+        answer_mode.triggered.connect(lambda: self.set_mode(True))
+        mode_menu.addActions([design_mode, answer_mode])
+
         settings = self.page.settings()
         settings.setAttribute(QWebEngineSettings.JavascriptCanOpenWindows, False)
         settings.setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, False)
@@ -145,7 +179,7 @@ class DesktopWindow(QMainWindow):
             QTimer.singleShot(15000,updater.check)
         self.editor_commands.stateChanged.connect(self.refresh_editor_actions)
         self.tour_overlay = MenuTourOverlay(self.menuBar(), {'files': self.file_menu, 'history': self.edit_menu, 'help': help_menu}, self.quick_buttons)
-        self.editor_commands.tourHighlighted.connect(self.tour_overlay.highlight)
+        self.editor_commands.tourHighlighted.connect(self.highlight_design_tour)
         self.refresh_editor_actions({"busy": True})
         self.view.load(QUrl(service.origin + '/'))
 
@@ -184,8 +218,24 @@ class DesktopWindow(QMainWindow):
         self.quick_buttons = self.quick_toolbar.buttons
         return files
 
+    def highlight_design_tour(self, target):
+        self._design_tour_target = target
+        self.tour_overlay.highlight('' if self.modes.currentWidget() is self.reference_view else target)
+
+    def set_mode(self, reference):
+        self.modes.setCurrentWidget(self.reference_view if reference else self.view)
+        self.tour_overlay.highlight('' if reference else getattr(self, '_design_tour_target', ''))
+        self.refresh_editor_actions(self.editor_commands.state)
+
     def editor_command(self, command):
         if self._closing:
+            return
+        if self.modes.currentWidget() is self.reference_view:
+            if command in ('save', 'saveAs', 'open'):
+                method = {'save': 'save', 'saveAs': 'saveAs', 'open': 'openAnswer'}[command]
+                self.reference_page.runJavaScript(f'window.referenceDesktop?.{method}()')
+            else:
+                self.statusBar().showMessage('此操作仅在答题卡设计模式中提供。', 5000)
             return
         # PySide6 6.7.3 on macOS can crash converting a boolean QVariant in
         # runJavaScript's result callback. Cross this boundary as text, as we
@@ -194,6 +244,11 @@ class DesktopWindow(QMainWindow):
             lambda accepted: None if accepted == 'true' or self._closing else self.statusBar().showMessage('请等待当前操作完成后重试。', 5000))
 
     def refresh_editor_actions(self, state):
+        if getattr(self, 'modes', None) is not None and self.modes.currentWidget() is self.reference_view:
+            for key, action in self.editor_actions.items():
+                action.setEnabled(key in ('open', 'save', 'saveAs'))
+            self.setWindowTitle('参考答案（实验版） — ' + TITLE)
+            return
         blocked = bool(state.get('busy') or state.get('tour'))
         for key, action in self.editor_actions.items():
             if key == 'recoverDraft':
@@ -325,10 +380,49 @@ class DesktopWindow(QMainWindow):
         if self._closing or self._checking_close:
             return
         self._checking_close = True
+        settled = False
+        def checked(value):
+            nonlocal settled
+            if settled or not self._checking_close:
+                return
+            settled = True
+            self._checking_close = False
+            try:
+                state = json.loads(value) if value else None
+                dirty = state['dirty'] if isinstance(state, dict) else bool(self.reference_files.paper_path)
+                busy = state.get('busy', False) if isinstance(state, dict) else False
+            except (ValueError, TypeError, AttributeError, KeyError):
+                dirty, busy = bool(self.reference_files.paper_path), False
+            if busy:
+                self.statusBar().showMessage('参考答案正在保存，请完成后再退出。', 6000)
+                return
+            if dirty:
+                box = QMessageBox(QMessageBox.Warning, TITLE, '参考答案尚未保存。退出前请保存单独的 .jyref 文件。', parent=self)
+                save = box.addButton('返回并保存', QMessageBox.AcceptRole)
+                discard = box.addButton('不保存并退出', QMessageBox.DestructiveRole)
+                box.addButton('取消退出', QMessageBox.RejectRole)
+                box.exec()
+                if box.clickedButton() == save:
+                    self.set_mode(True)
+                    self.reference_page.runJavaScript('window.referenceDesktop?.save()')
+                    return
+                if box.clickedButton() != discard:
+                    return
+            self._check_design_close()
+        QTimer.singleShot(3000, lambda: checked(None))
+        self.reference_page.runJavaScript('window.referenceDesktop?.state()', 0, checked)
+
+    def _check_design_close(self):
+        if self._closing or self._checking_close:
+            return
+        self._checking_close = True
         self._close_serial += 1
         serial = self._close_serial
+        settled = False
         def received(payload):
-            if serial == self._close_serial and self._checking_close:
+            nonlocal settled
+            if not settled and serial == self._close_serial and self._checking_close:
+                settled = True
                 self.check_close(payload)
         # Even a crashed renderer must not trap the user in an unclosable window.
         QTimer.singleShot(3000, lambda: received(None))
@@ -343,7 +437,9 @@ class DesktopWindow(QMainWindow):
             state = json.loads(payload or '{}')
         except (TypeError, ValueError):
             state = {'dirty': True}
-        if state.get('busy') or self._downloads:
+        # Modal editor UI blocks editing, not application shutdown. It may be
+        # invisible behind the reference mode; actual saves/exports still block.
+        if state.get('closeBusy', state.get('busy')) or self._downloads:
             self.statusBar().showMessage('正在生成预览或保存文件，请完成后再关闭。', 6000)
             return
         if state.get('dirty', True) and not self.confirm_discard():
@@ -387,6 +483,7 @@ class DesktopWindow(QMainWindow):
         self.prefs.setValue('window_geometry', self.saveGeometry())
         self.view.setEnabled(False)
         self.view.stop()
+        self.reference_view.stop()
         self.statusBar().showMessage('正在关闭本机排版服务…')
         self._shutdown_timer = QTimer(self)
         self._shutdown_timer.timeout.connect(self.finish_shutdown)
@@ -407,7 +504,13 @@ class DesktopWindow(QMainWindow):
 def main(argv=None, *, running=None, storage=None):
     parser = argparse.ArgumentParser(description=TITLE)
     parser.add_argument('--smoke-test', metavar='DIRECTORY', help=argparse.SUPPRESS)
+    parser.add_argument('--reference-experiment', action='store_true', help='隔离数据目录运行考后参考答案实验版')
+    parser.add_argument('--reference-example', action='store_true', help='实验模式启动后打开内置参考答案示例')
     args = parser.parse_args(argv)
+    if args.reference_example and not args.reference_experiment:
+        parser.error('--reference-example 需要配合 --reference-experiment 使用')
+    if args.reference_experiment and getattr(sys, 'frozen', False):
+        parser.error('实验模式只能从源码启动，不能替换已安装版本')
     app = QApplication([sys.argv[0]])
     app.setApplicationName('PaperCraftDesktop')
     app.setApplicationVersion(APP_VERSION)
@@ -417,7 +520,8 @@ def main(argv=None, *, running=None, storage=None):
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('PaperCraft.AnswerCard.Offline')
     from desktop.storage_layout import select_layout
     storage = storage or select_layout(sys.executable, frozen=getattr(sys, 'frozen', False),
-                                       smoke=args.smoke_test, development_root=ROOT)
+                                       smoke=args.smoke_test, development_root=ROOT,
+                                       preview=ROOT / 'build' / 'reference-experiment' if args.reference_experiment else None)
     data_root = storage.data
     logs = storage.logs
     logs.mkdir(parents=True, exist_ok=True)
@@ -426,7 +530,7 @@ def main(argv=None, *, running=None, storage=None):
     service = None
     updater = None
     try:
-        if sys.platform == 'win32' and running is None and not args.smoke_test:
+        if sys.platform == 'win32' and running is None and not args.smoke_test and not args.reference_experiment:
             from desktop.windows_lifecycle import register_running
             running=register_running(probe=bool(args.smoke_test))
         if sys.platform == 'win32' and getattr(sys,'frozen',False) and not args.smoke_test:
@@ -453,7 +557,10 @@ def main(argv=None, *, running=None, storage=None):
             old = QSettings('PaperCraft', 'OfflineAnswerCard')
             if old.contains('window_geometry'): preferences.setValue('window_geometry', old.value('window_geometry'))
             preferences.setValue('layout_initialized', True)
-        window = DesktopWindow(service, settings=preferences, updater=updater, storage=storage)
+        window = DesktopWindow(service, settings=preferences, updater=updater, storage=storage,
+                               reference_example=args.reference_example)
+        if args.reference_experiment:
+            window.set_mode(True)
         if args.smoke_test:
             if sys.platform == 'darwin':
                 from desktop.macos_smoke import install_macos_smoke_test
@@ -465,6 +572,8 @@ def main(argv=None, *, running=None, storage=None):
         result = app.exec()
         # Delete the page before its profile (Qt WebEngine lifetime requirement).
         window.view.setPage(None)
+        window.reference_view.setPage(None)
+        window.reference_page.deleteLater()
         window.page.deleteLater()
         app.processEvents()
         if updater:

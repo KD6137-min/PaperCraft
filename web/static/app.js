@@ -232,8 +232,12 @@ function recordHistory(label='修改答题卡',mergeKey=null) {
 }
 function markChanged(label='修改答题卡',mergeKey=null) { recordHistory(label,mergeKey); project.revision = (project.revision || 1) + 1; renderSerial++; renderSectionTotals(); updateMenuButtons(); drafts?.changed(project); scheduleRender(); }
 function draftCommandReady(){return !!window.__PAPER_DESKTOP__ && !!drafts && !!draftStore && !nativeSaving && !draftPending && !desktopDownloads.size && !$('.shell')?.inert && !onboarding?.active && !document.querySelector('dialog[open]');}
-function editorState() {return {canRecoverDraft:draftCommandReady(),dirty,busy:!project || !!$('.shell')?.inert || exportingPdf || desktopDownloads.size>0 || nativeSaving || draftPending || !!document.querySelector('dialog[open]'),
-  canUndo:history.canUndo,canRedo:history.canRedo,undoLabel:history.undoLabel,redoLabel:history.redoLabel,tour:!!onboarding?.active};}
+function editorState() {
+  // A hidden modal blocks editor commands, but must not block closing the app.
+  const closeBusy=!project || !!$('.shell')?.inert || exportingPdf || desktopDownloads.size>0 || nativeSaving || draftPending;
+  return {canRecoverDraft:draftCommandReady(),dirty,closeBusy,busy:closeBusy || !!document.querySelector('dialog[open]'),
+    canUndo:history.canUndo,canRedo:history.canRedo,undoLabel:history.undoLabel,redoLabel:history.redoLabel,tour:!!onboarding?.active};
+}
 function publishDesktopState() {
   if(nativeStateQueued)return;
   nativeStateQueued=true;

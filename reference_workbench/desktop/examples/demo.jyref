@@ -1,0 +1,580 @@
+{
+  "format": "papercraft-desktop-reference",
+  "schema_version": 2,
+  "project_sha256": "5702ed59516ee68d144426ab29ccc81784193a8a3326e305017cc5c4a01964f1",
+  "question_snapshot": [
+    {
+      "id": "demo-single-1",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-2",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-3",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-4",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-5",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-6",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-7",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-8",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-9",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-single-10",
+      "kind": "single",
+      "score": 2,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-multi-1",
+      "kind": "multi",
+      "score": 3,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-multi-2",
+      "kind": "multi",
+      "score": 3,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-multi-3",
+      "kind": "multi",
+      "score": 3,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-multi-4",
+      "kind": "multi",
+      "score": 3,
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-judge-1",
+      "kind": "judge",
+      "score": 2,
+      "options": [
+        "对",
+        "错"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-judge-2",
+      "kind": "judge",
+      "score": 2,
+      "options": [
+        "对",
+        "错"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-judge-3",
+      "kind": "judge",
+      "score": 2,
+      "options": [
+        "对",
+        "错"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-judge-4",
+      "kind": "judge",
+      "score": 2,
+      "options": [
+        "对",
+        "错"
+      ],
+      "blanks": []
+    },
+    {
+      "id": "demo-fill",
+      "kind": "fill",
+      "score": 10,
+      "options": [],
+      "blanks": [
+        {
+          "id": "demo-blank-1",
+          "score": 2
+        },
+        {
+          "id": "demo-blank-2",
+          "score": 3
+        },
+        {
+          "id": "demo-blank-3",
+          "score": 5
+        }
+      ]
+    },
+    {
+      "id": "demo-short",
+      "kind": "short",
+      "score": 10,
+      "options": [],
+      "blanks": []
+    },
+    {
+      "id": "demo-calculation",
+      "kind": "calculation",
+      "score": 20,
+      "options": [],
+      "blanks": []
+    },
+    {
+      "id": "demo-english",
+      "kind": "english_writing",
+      "score": 20,
+      "options": [],
+      "blanks": []
+    }
+  ],
+  "common_rubrics": {
+    "fill": "每空独立计分；接受列出的等价答案。满分与原答题卡的小空分值一致。",
+    "short": "按要点给分，意思相同即可；不因表述顺序不同扣分。",
+    "calculation": "先列关系式，再代入求解，保留必要过程。方法正确但出现计算错误时，已正确完成的步骤仍按标准给分。"
+  },
+  "objective_inputs": {
+    "single": "ABBABCDACD",
+    "multi": "AB ACD BC ABC",
+    "judge": "TFTF"
+  },
+  "answers": {
+    "demo-single-1": {
+      "id": "demo-single-1",
+      "kind": "single",
+      "score": 2,
+      "objective": "A",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-2": {
+      "id": "demo-single-2",
+      "kind": "single",
+      "score": 2,
+      "objective": "B",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-3": {
+      "id": "demo-single-3",
+      "kind": "single",
+      "score": 2,
+      "objective": "B",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-4": {
+      "id": "demo-single-4",
+      "kind": "single",
+      "score": 2,
+      "objective": "A",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-5": {
+      "id": "demo-single-5",
+      "kind": "single",
+      "score": 2,
+      "objective": "B",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-6": {
+      "id": "demo-single-6",
+      "kind": "single",
+      "score": 2,
+      "objective": "C",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-7": {
+      "id": "demo-single-7",
+      "kind": "single",
+      "score": 2,
+      "objective": "D",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-8": {
+      "id": "demo-single-8",
+      "kind": "single",
+      "score": 2,
+      "objective": "A",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-9": {
+      "id": "demo-single-9",
+      "kind": "single",
+      "score": 2,
+      "objective": "C",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-single-10": {
+      "id": "demo-single-10",
+      "kind": "single",
+      "score": 2,
+      "objective": "D",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-multi-1": {
+      "id": "demo-multi-1",
+      "kind": "multi",
+      "score": 3,
+      "objective": "AB",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-multi-2": {
+      "id": "demo-multi-2",
+      "kind": "multi",
+      "score": 3,
+      "objective": "ACD",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-multi-3": {
+      "id": "demo-multi-3",
+      "kind": "multi",
+      "score": 3,
+      "objective": "BC",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-multi-4": {
+      "id": "demo-multi-4",
+      "kind": "multi",
+      "score": 3,
+      "objective": "ABC",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-judge-1": {
+      "id": "demo-judge-1",
+      "kind": "judge",
+      "score": 2,
+      "objective": "T",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-judge-2": {
+      "id": "demo-judge-2",
+      "kind": "judge",
+      "score": 2,
+      "objective": "F",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-judge-3": {
+      "id": "demo-judge-3",
+      "kind": "judge",
+      "score": 2,
+      "objective": "T",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-judge-4": {
+      "id": "demo-judge-4",
+      "kind": "judge",
+      "score": 2,
+      "objective": "F",
+      "blanks": [],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-fill": {
+      "id": "demo-fill",
+      "kind": "fill",
+      "score": 10,
+      "objective": "",
+      "blanks": [
+        {
+          "id": "demo-blank-1",
+          "score": 2,
+          "standard": "H₂O",
+          "alternatives": "H2O",
+          "rubric": "准确写出化学式得 2 分，下标格式不影响得分。"
+        },
+        {
+          "id": "demo-blank-2",
+          "score": 3,
+          "standard": "New York",
+          "alternatives": "New York City\nNYC",
+          "rubric": "城市名称正确得 3 分；接受列出的等价写法。"
+        },
+        {
+          "id": "demo-blank-3",
+          "score": 5,
+          "standard": "S = πr²",
+          "alternatives": "πr²\nS=pi*r^2",
+          "rubric": "圆面积公式正确得 5 分；字母记号可不同，需明确半径。"
+        }
+      ],
+      "content": [],
+      "rubric": "",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-short": {
+      "id": "demo-short",
+      "kind": "short",
+      "score": 10,
+      "objective": "",
+      "blanks": [],
+      "content": [
+        {
+          "type": "text",
+          "text": "【演示题】简述对照实验中控制变量的基本原则。\n\n1. 明确研究对象，确定需要检验的自变量与观察的因变量。\n2. 设置实验组和对照组，只改变待研究的一个因素，其余条件保持相同。\n3. 使用相同的测量方法和评价标准，记录并比较结果。\n4. 进行重复实验，减少偶然误差，使结论更可靠。"
+        }
+      ],
+      "rubric": "明确自变量与因变量 2 分；提出对照组与单一变量原则 4 分；统一测量和比较方法 2 分；重复实验并说明目的 2 分。合计不超过本题 10 分。",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-calculation": {
+      "id": "demo-calculation",
+      "kind": "calculation",
+      "score": 20,
+      "objective": "",
+      "blanks": [],
+      "content": [
+        {
+          "type": "text",
+          "text": "【演示题】直线经过 A(0,1)、B(2,5)，求解析式与截距三角形面积。\n\n① 设 y = kx + b。由 A(0,1) 得 b = 1；由 B(2,5) 得 5 = 2k + 1，因此 k = 2。\n所以直线解析式为 y = 2x + 1。\n\n"
+        },
+        {
+          "type": "image",
+          "name": "line.png",
+          "mime": "image/png",
+          "data": "data:image/png;base64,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",
+          "crop": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "type": "text",
+          "text": "\n\n② 令 y = 0，得 x = −1/2；令 x = 0，得 y = 1。\n三角形面积 S = 1/2 × 1/2 × 1 = 1/4（平方单位）。"
+        }
+      ],
+      "rubric": "列出一次函数并求出 b：4 分；代入求 k：4 分；写出解析式：2 分；求出两个截距：6 分；正确列面积式并得 1/4：4 分。",
+      "extra": "",
+      "no_common": false,
+      "confirmed": true
+    },
+    "demo-english": {
+      "id": "demo-english",
+      "kind": "english_writing",
+      "score": 20,
+      "objective": "",
+      "blanks": [],
+      "content": [],
+      "rubric": "演示题：A Greener Campus，约 100 词。\n内容（8 分）：围绕校园环保提出至少两项具体建议，并说明理由。\n语言（6 分）：词汇使用恰当，语法基本准确，错误不妨碍理解。\n结构（4 分）：开头、主体与结尾清晰，衔接自然。\n规范（2 分）：拼写、标点和书写基本规范。\n离题或篇幅明显不足时，结合实际完成程度给分；不要求采用固定范文。",
+      "extra": "reduce waste / save energy / reusable bottles\nIn addition, … / By doing so, … / Small actions can make a difference.\n以上仅供判断表达质量，不按词条机械加分。",
+      "no_common": false,
+      "confirmed": true
+    }
+  }
+}

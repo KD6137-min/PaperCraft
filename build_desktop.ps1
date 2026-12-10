@@ -32,6 +32,7 @@ $argsBuild = @(
     '--copy-metadata', 'PySide6', '--copy-metadata', 'PyMuPDF',
     '--add-data', ((Join-Path $root 'app/resources') + ';app/resources'),
     '--add-data', ((Join-Path $root 'web/static') + ';web/static'),
+    '--add-data', ((Join-Path $root 'reference_workbench/desktop') + ';reference_workbench/desktop'),
     'run_desktop.py'
 )
 & $Python -m PyInstaller @argsBuild

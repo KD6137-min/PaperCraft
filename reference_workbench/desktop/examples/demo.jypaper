@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.0",
+  "template_id": "jypaper-standard-v1",
+  "school_name": "参考答案 · 演示样卷",
+  "course_name": "综合练习（仅演示）",
+  "class_names": "演示班级",
+  "exam_duration_min": 120,
+  "variant": "A",
+  "target_total_score": 100.0,
+  "seal_line": true,
+  "show_score_table": true,
+  "student_id": {
+    "digits": 11,
+    "handwrite_row": true
+  },
+  "objective_sections": [
+    {
+      "kind": "single",
+      "score_per_question": 2.0,
+      "option_labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "question_ids": [
+        "demo-single-1",
+        "demo-single-2",
+        "demo-single-3",
+        "demo-single-4",
+        "demo-single-5",
+        "demo-single-6",
+        "demo-single-7",
+        "demo-single-8",
+        "demo-single-9",
+        "demo-single-10"
+      ]
+    },
+    {
+      "kind": "multi",
+      "score_per_question": 3.0,
+      "option_labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "question_ids": [
+        "demo-multi-1",
+        "demo-multi-2",
+        "demo-multi-3",
+        "demo-multi-4"
+      ]
+    },
+    {
+      "kind": "judge",
+      "score_per_question": 2.0,
+      "option_labels": [
+        "对",
+        "错"
+      ],
+      "question_ids": [
+        "demo-judge-1",
+        "demo-judge-2",
+        "demo-judge-3",
+        "demo-judge-4"
+      ]
+    }
+  ],
+  "subjective_questions": [
+    {
+      "id": "demo-fill",
+      "kind": "fill",
+      "score": 10.0,
+      "height_mm": 24.0,
+      "fill_blanks": [
+        {
+          "id": "demo-blank-1",
+          "score": 2
+        },
+        {
+          "id": "demo-blank-2",
+          "score": 3
+        },
+        {
+          "id": "demo-blank-3",
+          "score": 5
+        }
+      ],
+      "fill_height_mm": null,
+      "hint": "演示：依次填写水的化学式、美国城市“纽约”的英文名称、圆的面积公式。",
+      "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
+      "stem_image": null
+    },
+    {
+      "id": "demo-short",
+      "kind": "short",
+      "score": 10.0,
+      "height_mm": 55.0,
+      "hint": "演示：简述对照实验中控制变量的基本原则。",
+      "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
+      "stem_image": null
+    },
+    {
+      "id": "demo-calculation",
+      "kind": "calculation",
+      "score": 20.0,
+      "height_mm": 70.0,
+      "hint": "演示：直线通过 A(0,1)、B(2,5)，求解析式及与坐标轴围成的三角形面积。",
+      "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
+      "stem_image": null
+    },
+    {
+      "id": "demo-english",
+      "kind": "english_writing",
+      "score": 20.0,
+      "height_mm": 80.0,
+      "hint": "演示：以 A Greener Campus 为题写一篇约 100 词的短文。",
+      "start_new_page": false,
+      "slot_page": null,
+      "slot_column": null,
+      "stem_image": null
+    }
+  ],
+  "paper_spec": {
+    "width_mm": 364.0,
+    "height_mm": 257.0,
+    "seal_width_mm": 36.0,
+    "outer_margin_mm": 12.0,
+    "top_margin_mm": 14.0,
+    "bottom_margin_mm": 11.0,
+    "frame_line_width_mm": 0.55,
+    "divider_line_width_mm": 0.45,
+    "table_line_width_mm": 0.3,
+    "subjective_line_width_mm": 0.35,
+    "corner_marker_size_mm": 5.0,
+    "corner_marker_inset_mm": 8.0,
+    "direction_marker_w_mm": 2.5,
+    "direction_marker_h_mm": 5.0,
+    "direction_marker_x_mm": 13.0,
+    "direction_marker_y_mm": 5.5,
+    "column_padding_mm": 2.0,
+    "header_top_mm": 17.0,
+    "header_band_height_mm": 58.0,
+    "score_table_height_mm": 19.0,
+    "title_height_mm": 7.0,
+    "objective_header_height_mm": 7.0,
+    "block_gap_mm": 2.0,
+    "objective_rows_per_line": 20,
+    "objective_slot_width_mm": 6.8,
+    "objective_group_size": 5,
+    "objective_group_gap_mm": 1.8,
+    "objective_side_band_mm": 6.0,
+    "objective_bubble_w_mm": 3.9,
+    "objective_bubble_h_mm": 2.3,
+    "objective_option_pitch_mm": 4.0,
+    "objective_row_height_4opt_mm": 23.0,
+    "objective_number_center_y_mm": 4.6,
+    "objective_q_anchor_y_mm": 1.8,
+    "objective_q_anchor_w_mm": 1.2,
+    "objective_q_anchor_h_mm": 1.6,
+    "objective_q_anchor_dx_mm": 2.15,
+    "objective_row_anchor_w_mm": 3.0,
+    "objective_row_anchor_h_mm": 1.5,
+    "objective_row_top_boundary_y_mm": 1.5,
+    "objective_bottom_clearance_mm": 1.0,
+    "objective_side_band_center_offset_mm": 3.0,
+    "objective_subjective_gap_mm": 4.0,
+    "subjective_side_band_mm": 7.0,
+    "subjective_boundary_marker_w_mm": 4.0,
+    "subjective_boundary_marker_h_mm": 2.5,
+    "subjective_header_height_mm": 8.0,
+    "subjective_answer_inset_mm": 8.0,
+    "subjective_min_answer_mm": 12.0,
+    "student_region_band_mm": 5.0,
+    "student_column_pitch_mm": 5.5,
+    "student_row_pitch_mm": 4.0,
+    "student_bubble_w_mm": 3.7,
+    "student_bubble_h_mm": 2.3,
+    "student_handwrite_h_mm": 5.0,
+    "student_title_h_mm": 5.5,
+    "student_column_index_h_mm": 2.0,
+    "student_corner_marker_w_mm": 4.0,
+    "student_corner_marker_h_mm": 2.5,
+    "student_row_marker_w_mm": 3.0,
+    "student_row_marker_h_mm": 1.5,
+    "student_min_info_width_mm": 48.0,
+    "student_info_gap_mm": 6.0
+  },
+  "layout_options": {
+    "rows_per_line": 20,
+    "first_page_subjective_slack": true,
+    "fill_last_block": true
+  },
+  "font_family": "Droid Sans Fallback",
+  "blank_pages": 0,
+  "revision": 1
+}
